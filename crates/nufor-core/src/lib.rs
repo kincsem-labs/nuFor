@@ -43,6 +43,7 @@ pub mod cutcell_axi_geom;
 pub mod cutcell_combustion;
 mod cutcell_march;
 pub mod cutcell_planar_geom;
+pub mod cutcell_planar_march;
 pub mod cutcell_viscous;
 mod eos;
 pub mod eos2d;
@@ -122,9 +123,10 @@ pub mod wall_flux;
 pub mod wide_combustion;
 
 pub use axi::{
-    advance2d_axi, advance2d_axi_lts, advance2d_axi_rk2, advance2d_model, advance2d_model_rk2,
-    advance2d_model_visc_lts, advance2d_model_visc_rk2, advance2d_sa_model_rk2, face_flow_area,
-    injector_mass_flow, internal_energy_floor, model_local_dts, reservoir_eqair_at,
+    advance2d_axi, advance2d_axi_lts, advance2d_axi_rk2, advance2d_model,
+    advance2d_model_capped_dts_for_test, advance2d_model_rk2, advance2d_model_visc_lts,
+    advance2d_model_visc_lts_heun, advance2d_model_visc_rk2, advance2d_sa_model_rk2,
+    face_flow_area, injector_mass_flow, internal_energy_floor, model_local_dts, reservoir_eqair_at,
     reservoir_real_gas, reservoir_real_gas_at,
 };
 pub use blasius::{BlasiusProfile, BlasiusTable, CF_CONST};

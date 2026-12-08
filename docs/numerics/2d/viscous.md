@@ -91,24 +91,26 @@ On a clustered wall mesh the explicit diffusion bound at the first wall
 cell is orders below the acoustic bound everywhere else, and a global
 time step cannot cross the shock layer in reasonable wall clock. The
 viscous lane honors `local_time_stepping = true` in the case numerics for
-exactly this, in two halves: the inviscid stage advances every cell at its
-own acoustic bound (one forward-Euler stage; Heun's neighbor-consistent
-stages are unstable under per-cell increments) in the standard residual
-form, while the viscous stage holds the whole field at the minimum fluid
-increment. A diffusion update under per-cell increments manufactures
-momentum and energy at cells whose neighbors step several decades away
-(the wall layer vs the freestream), so the diffusive half of the operator
-cannot ride the local increments; holding it at the field minimum costs
-nothing in the converged state because the near-wall cells own that
-minimum anyway. The intermediate states of a residual-form march are not
-conservative - that is the price of the acceleration, and it bounds the
+exactly this: every cell advances at its own acoustic and diffusion bound
+through a two-stage Heun sweep, in the standard residual form, and the
+viscous term advances at the same per-cell bound. The intermediate states
+of a residual-form march are not conservative - that is the price of the
+acceleration, and it bounds the
 method to steady targets where only the converged field is read. Solid
 cells behind the mask step at the minimum fluid increment, the wake keeps
 a positivity floor, and on sharp-featured transients (an impulsive start
-past a blunt body at Mach 20) even this split scheme can drive undisturbed
+past a blunt body at Mach 20) even this scheme can drive undisturbed
 cells into the floor, so treat LTS on new case classes as experimental
 until the run holds its freestream. The default global-dt march is always
 the validated path.
+
+The two-stage form is what the flag selects because the one-stage form
+turns upward on a mesh whose cell widths span a large ratio. Measured on a
+1286x438 graded mesh with the showcase airfoil, over 200 sweeps: the
+one-stage form ends at a density ratio of 1.5588 with a rising residual,
+while the two-stage form ends at 1.1155 with a falling residual. The
+one-stage form remains available as `advance2d_model_visc_lts` for the
+axisymmetric lane.
 
 ## Stability
 

@@ -16,17 +16,17 @@ use nufor_core::ffi_mpi::{
     mpi_bcast_state, mpi_launched, mpi_rank, mpi_shutdown,
 };
 use nufor_core::{
-    advance2d_axi_lts, advance2d_axi_rk2, advance2d_model_rk2, advance2d_model_visc_lts,
-    advance2d_model_visc_rk2, advance2d_sa_lts, advance2d_sa_model_rk2, advance3d_rk2,
-    advance_ugrid, advance_ugrid_recon, apply_solid_combustion, apply_solid_fn, apply_solid_ref,
-    body_cache, cons_to_prim2d, eos_pressure2d, euler_solve, face_flow_area, grid1d, grid2d,
-    grid3d, prim_to_cons, prim_to_cons2d, prim_to_cons3d, read_restart, read_restart2d,
-    read_restart2d_species, render_png, wall_distance2d, write_csv, write_h5, write_restart,
-    write_restart2d, write_restart2d_aux, write_restart2d_species, write_vtk,
-    write_vtk2d_combustion, write_vtk2d_model, write_vtk2d_park5, write_vtk3d, Bc2d, Boundaries2d,
-    Boundary, Bounds3d, ConservedState, ConservedState2d, ConservedState3d, Error, EulerConfig,
-    Grid1d, Grid2d, Grid3d, OutputState, Restart2dMeta, SaParams, SolidPolygon, SolidShape,
-    SphereCone, SphereConeSdf, Sponge, SpongeSide, SpongeTarget, TurbState, Ugrid,
+    advance2d_axi_lts, advance2d_axi_rk2, advance2d_model_rk2, advance2d_model_visc_rk2,
+    advance2d_sa_lts, advance2d_sa_model_rk2, advance3d_rk2, advance_ugrid, advance_ugrid_recon,
+    apply_solid_combustion, apply_solid_fn, apply_solid_ref, body_cache, cons_to_prim2d,
+    eos_pressure2d, euler_solve, face_flow_area, grid1d, grid2d, grid3d, prim_to_cons,
+    prim_to_cons2d, prim_to_cons3d, read_restart, read_restart2d, read_restart2d_species,
+    render_png, wall_distance2d, write_csv, write_h5, write_restart, write_restart2d,
+    write_restart2d_aux, write_restart2d_species, write_vtk, write_vtk2d_combustion,
+    write_vtk2d_model, write_vtk2d_park5, write_vtk3d, Bc2d, Boundaries2d, Boundary, Bounds3d,
+    ConservedState, ConservedState2d, ConservedState3d, Error, EulerConfig, Grid1d, Grid2d, Grid3d,
+    OutputState, Restart2dMeta, SaParams, SolidPolygon, SolidShape, SphereCone, SphereConeSdf,
+    Sponge, SpongeSide, SpongeTarget, TurbState, Ugrid,
 };
 use nufor_core::{model_from_config, park2t, ThermoModel};
 
@@ -3595,7 +3595,7 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
                 } else if cfg.numerics.local_time_stepping {
                     // steady-state acceleration: per-cell increments, so
                     // only the converged state is meaningful.
-                    advance2d_model_visc_lts(
+                    nufor_core::advance2d_model_visc_lts_heun(
                         &mut st,
                         &g,
                         model,

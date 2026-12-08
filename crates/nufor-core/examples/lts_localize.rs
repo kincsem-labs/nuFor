@@ -91,7 +91,11 @@ fn main() {
     };
 
     // the body polygon, read from the file the caller named.
-    let base_verts = read_body(&body_path);
+    let base_verts = if with_body && !mode.starts_with("residloc") {
+        read_body(&body_path)
+    } else {
+        Vec::new()
+    };
     let poly = nufor_core::SolidPolygon::new(
         base_verts
             .into_iter()
@@ -136,6 +140,76 @@ fn main() {
         p: p0,
         gamma,
     };
+
+    if mode.starts_with("residloc") {
+        // load the restart the caller named in the body slot, take one
+        // global step, and report where the per-step change is largest.
+        let rd = nufor_core::read_restart2d(std::path::Path::new(&body_path)).expect("restart");
+        println!(
+            "restart {} cells {}x{} step {} t {:.6e}",
+            body_path, rd.nx, rd.ny, rd.step, rd.time
+        );
+        let g = nufor_core::rectilinear_grid2d(&fx, &fy).expect("grid");
+        let mut st = rd.state;
+        let before = st.clone();
+        advance2d_model_visc_rk2(
+            &mut st,
+            &g,
+            ThermoModel::Perfect { gamma: 1.4 },
+            0.4,
+            true,
+            &bc,
+            1.716e-5,
+            273.15,
+            110.4,
+            0.72,
+            0.0,
+            4,
+            wall,
+        )
+        .expect("step");
+        // per-cell change, ranked.
+        let mut worst: Vec<(f64, usize, usize)> = (0..st.rho.len())
+            .map(|k| {
+                let d = (st.rho[k] - before.rho[k])
+                    .abs()
+                    .max((st.mx[k] - before.mx[k]).abs())
+                    .max((st.my[k] - before.my[k]).abs())
+                    .max((st.e[k] - before.e[k]).abs());
+                (d, k % g.nx, k / g.nx)
+            })
+            .collect();
+        worst.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap());
+        println!("total residual {:.6e}", worst[0].0);
+        for (d, i, j) in worst.iter().take(12) {
+            let k = j * g.nx + i;
+            println!(
+                "  d={:.6e} i={} j={} x={:.6e} y={:.6e} rho={:.6e} u={:.4e} v={:.4e}",
+                d,
+                i,
+                j,
+                g.centers_x[k],
+                g.centers_y[k],
+                st.rho[k],
+                st.mx[k] / st.rho[k],
+                st.my[k] / st.rho[k]
+            );
+        }
+        // the residual split by field, and the share of the worst cells that
+        // sit in the wake (behind the trailing edge, x > 0.09).
+        let mut per_field = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
+        for k in 0..st.rho.len() {
+            per_field.0 = per_field.0.max((st.rho[k] - before.rho[k]).abs());
+            per_field.1 = per_field.1.max((st.mx[k] - before.mx[k]).abs());
+            per_field.2 = per_field.2.max((st.my[k] - before.my[k]).abs());
+            per_field.3 = per_field.3.max((st.e[k] - before.e[k]).abs());
+        }
+        println!(
+            "max change per field: rho {:.6e} mx {:.6e} my {:.6e} e {:.6e}",
+            per_field.0, per_field.1, per_field.2, per_field.3
+        );
+        return;
+    }
 
     if mode.contains("dumpwall") {
         let cache = nufor_core::body_cache(
@@ -207,6 +281,111 @@ fn main() {
         );
     }
 
+    if mode.contains("dumpdts") {
+        // the per-cell increments the local scheme would use, with the
+        // same state the first step sees.
+        let mu_cells: Vec<f64> = vec![1.716e-5; n];
+        let kappa_cells: Vec<f64> = vec![1.4 / (0.4 * 0.72); n];
+        let dts = nufor_core::model_local_dts(
+            &st,
+            &g,
+            ThermoModel::Perfect { gamma },
+            cfl,
+            &mu_cells,
+            &kappa_cells,
+            wall,
+        )
+        .expect("dts");
+        let mut sorted = dts.clone();
+        sorted.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        println!(
+            "dt min {:.6e} p1 {:.6e} median {:.6e} max {:.6e}",
+            sorted[0],
+            sorted[n / 100],
+            sorted[n / 2],
+            sorted[n - 1]
+        );
+        // the ratio of the largest to the smallest, and where they live.
+        let (imin, imax) = (
+            dts.iter()
+                .enumerate()
+                .min_by(|a, b| a.1.partial_cmp(b.1).unwrap())
+                .unwrap()
+                .0,
+            dts.iter()
+                .enumerate()
+                .max_by(|a, b| a.1.partial_cmp(b.1).unwrap())
+                .unwrap()
+                .0,
+        );
+        println!(
+            "min at cell {imin} i={} j={} x={:.4e} y={:.4e}",
+            imin % g.nx,
+            imin / g.nx,
+            g.centers_x[imin],
+            g.centers_y[imin]
+        );
+        println!(
+            "max at cell {imax} i={} j={} x={:.4e} y={:.4e}",
+            imax % g.nx,
+            imax / g.nx,
+            g.centers_x[imax],
+            g.centers_y[imax]
+        );
+        // the fluid cells next to the body, and their dt against their
+        // neighbours' dt.
+        let mut near: Vec<(usize, f64)> = Vec::new();
+        for (k, dt) in dts.iter().enumerate().take(n) {
+            let d = poly.signed_distance(g.centers_x[k], g.centers_y[k]);
+            if d > 0.0 && d < 3.0 * g.dx.min(g.dy) {
+                near.push((k, *dt));
+            }
+        }
+        near.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap());
+        println!("{} fluid cells within 3 cells of the wall", near.len());
+        for (k, dt) in near.iter().take(5).chain(near.iter().rev().take(5)) {
+            println!(
+                "  cell {k} i={} j={} dt={:.6e} dist={:.4e}",
+                k % g.nx,
+                k / g.nx,
+                dt,
+                poly.signed_distance(g.centers_x[*k], g.centers_y[*k])
+            );
+        }
+        // the components of the increment for the cells at the extremes.
+        for k in [imin, imax] {
+            let rho = st.rho[k];
+            let mx = st.mx[k];
+            let my = st.my[k];
+            let e = st.e[k];
+            let u = mx / rho;
+            let v = my / rho;
+            let et = e / rho;
+            let e_int = et - 0.5 * (u * u + v * v);
+            let p = (gamma - 1.0) * rho * e_int;
+            let a = (gamma * p / rho).sqrt();
+            let h = g.dxs[k % g.nx].min(g.dys[k / g.nx]);
+            let s = u.abs().max(v.abs()) + a;
+            let dt_ac = cfl * h / s.max(1e-9);
+            let nu = (1.716e-5 / rho) * (1.0 + 1.4 / (0.4 * 0.72));
+            let dt_dif = 0.25 * h * h / nu;
+            println!(
+                "cell {k}: rho={rho:.6e} u={u:.6e} v={v:.6e} p={p:.6e} a={a:.6e} s={s:.6e} dt_ac={dt_ac:.6e} dt_dif={dt_dif:.6e} solid={} final_dt={:.6e}",
+                poly.signed_distance(g.centers_x[k], g.centers_y[k]) <= 0.0,
+                dts[k]
+            );
+        }
+        return;
+    }
+
+    // the wall temperature: the showcase case runs adiabatic (0), and the
+    // 273.15 K wall is the ablation that drives the thermal gradient.
+    let tw = if mode.contains("wall273") {
+        273.15
+    } else {
+        0.0
+    };
+
     let mut worst = (rho0, 0usize);
     for step in 1..=steps {
         let (dt, resid) = if euler {
@@ -237,6 +416,54 @@ fn main() {
                 )
                 .expect("euler step")
             }
+        } else if mode.starts_with("ltsmin") {
+            // ablation: clamp every cell's increment to the field's
+            // smallest, which turns the local scheme into the global one
+            // while keeping the same viscous operator and body handling.
+            let mu_cells: Vec<f64> = vec![1.716e-5; n];
+            let kappa_cells: Vec<f64> = vec![1.4 / (0.4 * 0.72); n];
+            let dts = nufor_core::model_local_dts(
+                &st,
+                &g,
+                ThermoModel::Perfect { gamma },
+                cfl,
+                &mu_cells,
+                &kappa_cells,
+                wall,
+            )
+            .expect("dts");
+            let dt_min = dts.iter().cloned().fold(f64::INFINITY, f64::min);
+            let clamped: Vec<f64> = vec![dt_min; n];
+            nufor_core::advance2d_model_capped_dts_for_test(
+                &mut st,
+                &g,
+                ThermoModel::Perfect { gamma },
+                cfl,
+                true,
+                &bc,
+                &clamped,
+                4,
+                wall,
+            )
+            .expect("ltsmin")
+        } else if mode.starts_with("ltsheun") {
+            // the two-stage local scheme: heun with per-cell increments.
+            nufor_core::advance2d_model_visc_lts_heun(
+                &mut st,
+                &g,
+                ThermoModel::Perfect { gamma },
+                cfl,
+                true,
+                &bc,
+                1.716e-5,
+                273.15,
+                110.4,
+                0.72,
+                tw,
+                4,
+                wall,
+            )
+            .expect("ltsheun step")
         } else if lts {
             advance2d_model_visc_lts(
                 &mut st,
@@ -249,7 +476,7 @@ fn main() {
                 273.15,
                 110.4,
                 0.72,
-                0.0,
+                tw,
                 4,
                 wall,
             )
@@ -266,7 +493,7 @@ fn main() {
                 273.15,
                 110.4,
                 0.72,
-                0.0,
+                tw,
                 4,
                 wall,
             )
@@ -286,7 +513,9 @@ fn main() {
                 !slip_band,
             );
         }
-        sponge.relax(&mut st, &g, &sponge_target, dt);
+        if !mode.contains("nosp") {
+            sponge.relax(&mut st, &g, &sponge_target, dt);
+        }
         let rmax = st.rho.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
         let rmin = st.rho.iter().cloned().fold(f64::INFINITY, f64::min);
         let arg = st
