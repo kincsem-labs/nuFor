@@ -28,11 +28,15 @@ struct Sample {
     p_max: f64,
     wall: f64,
     // the cae readout: drag/lift coefficients and the peak wall heat
-    // flux when the case carries a body, plus a march residual and the
+    // flux when the case carries a body, plus the march residual and the
     // peak temperature through the run's own thermo closure.
     cd: Option<f64>,
     cl: Option<f64>,
     q_max: Option<f64>,
+    // the march's convergence residual: the largest absolute change the
+    // step made to any cell's conserved variables. this is the same
+    // number `time.residual_target` is measured against, so the viewer
+    // and the stop criterion agree.
     residual: f64,
     t_max: Option<f64>,
 }

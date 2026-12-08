@@ -198,6 +198,66 @@ pub fn stretched_grid2d(
     rectilinear_grid2d(&fx, &fy)
 }
 
+/// a symmetric grid clustered toward the midplane: the two central cells
+/// have height `first_cell`, and each half grows geometrically toward its
+/// outer boundary. `growth` is the maximum permitted ratio; the exact ratio
+/// is reduced as needed to span the half-domain with the available cells.
+/// `ny` must be even so the midplane is a face, not a cell center.
+pub fn midplane_grid2d(
+    nx: usize,
+    x0: f64,
+    x1: f64,
+    ny: usize,
+    y0: f64,
+    y1: f64,
+    c: Clustering,
+) -> Result<Grid2d, Error> {
+    if ny < 2 || ny % 2 != 0 || c.first_cell <= 0.0 || c.growth < 1.0 {
+        return Err(Error::InvalidArgs);
+    }
+    let half = ny / 2;
+    let mid = 0.5 * (y0 + y1);
+    let span = 0.5 * (y1 - y0);
+    if span <= half as f64 * c.first_cell {
+        return Err(Error::InvalidArgs);
+    }
+    let ratio = if (c.growth - 1.0).abs() < 1.0e-12 {
+        1.0
+    } else {
+        let mut lo = 1.0;
+        let mut hi = c.growth;
+        for _ in 0..100 {
+            let r = 0.5 * (lo + hi);
+            let width = if (r - 1.0).abs() < 1.0e-12 {
+                half as f64 * c.first_cell
+            } else {
+                c.first_cell * (r.powi(half as i32) - 1.0) / (r - 1.0)
+            };
+            if width < span {
+                lo = r;
+            } else {
+                hi = r;
+            }
+        }
+        0.5 * (lo + hi)
+    };
+    let mut lower = Vec::with_capacity(half + 1);
+    lower.push(y0);
+    for k in 0..half {
+        lower.push(lower[k] + c.first_cell * ratio.powi((half - 1 - k) as i32));
+    }
+    lower[half] = mid;
+    let mut fy = lower.clone();
+    for &y in lower.iter().rev().skip(1) {
+        fy.push(2.0 * mid - y);
+    }
+    fy[ny] = y1;
+    let fx: Vec<f64> = (0..=nx)
+        .map(|i| x0 + (x1 - x0) * i as f64 / nx as f64)
+        .collect();
+    rectilinear_grid2d(&fx, &fy)
+}
+
 /// a channel grid clustered toward both walls: the half-height is clustered
 /// bottom-up and mirrored, so the first cell at each wall is `first_cell`
 /// with growth `growth`. `ny` must be even so the channel halves split cleanly.

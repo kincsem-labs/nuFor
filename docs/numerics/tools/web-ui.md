@@ -66,9 +66,14 @@ display).
 The march writes a heartbeat (`progress.json`, next to the case) every 50
 steps, step 1 included. On those emit steps it also integrates the surface
 force coefficients over the body band, the peak wall heat flux when the
-case is viscous with a wall temperature, and the density residual. The
+case is viscous with a wall temperature, and the march residual. The
 console polls that heartbeat once a second, so the readout, plots, and
 force panels fill while the run is still marching.
+
+The residual in the heartbeat is the march's own convergence metric: the
+largest absolute change the step made to any cell's conserved variables.
+It is the same number `time.residual_target` is measured against, so the
+plotted residual and the stop criterion agree.
 
 The finished run's fields come from the written vtk: the console recovers
 the state through the same reader the results pipeline uses and renders on

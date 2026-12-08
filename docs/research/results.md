@@ -30,7 +30,7 @@ the deceleration. The 42.5 km station pays the most: its thin, hot shock
 layer needs the smallest time steps, and its 14700 K peak temperature is the
 sternest test of the march's positivity.
 
-Lift-to-drag across the sweep runs 0.372, 0.391, 0.381, 0.386 from the
+Lift-to-drag across the sweep runs 0.318, 0.341, 0.330, 0.329 from the
 30 km station to the 42.5 km edge: the shell holds its attitude ratio as the
 freestream thins, and the wall heat flux climbs from 15 to 77 kW/m2 as the
 boundary layer heats up.
@@ -42,18 +42,18 @@ other angles rotate the body about the trailing-edge pivot:
 
 | station | steps | wall (s) | max density ratio | peak p (Pa) | max T (K) | peak wall flux (MW/m^2) | L/D |
 |---------|-------|----------|-------------------|-------------|-----------|---------------------------|------|
-| 25.0 km, 22.5 deg | 619  | 67.3     | 6.01              | 9.91e4      | 2383      | 0.0045                    | 0.377 |
-| 30.0 km, 15.0 deg | 1855 | 209.7    | 11.13             | 3.68e5      | 5097      | 0.0154                    | 0.265 |
-| 30.0 km, 30.0 deg | 1349 | 168.3    | 11.21             | 3.55e5      | 4952      | 0.0147                    | 0.342 |
-| 37.0 km, 22.5 deg | 2208 | 260.8    | 18.34             | 5.22e5      | 7968      | 0.0302                    | 0.389 |
-| 45.0 km, 22.5 deg | 2806 | 355.9    | 19.59             | 3.12e5      | 18070     | 0.1089                    | 0.420 |
+| 25.0 km, 22.5 deg | 619  | 112.4    | 6.01              | 9.91e4      | 2383      | 0.0045                    | 0.328 |
+| 30.0 km, 15.0 deg | 1855 | 207.4    | 11.13             | 3.68e5      | 5097      | 0.0154                    | 0.229 |
+| 30.0 km, 30.0 deg | 1349 | 158.9    | 11.21             | 3.55e5      | 4952      | 0.0147                    | 0.353 |
+| 37.0 km, 22.5 deg | 2208 | 274.5    | 18.34             | 5.22e5      | 7968      | 0.0302                    | 0.334 |
+| 45.0 km, 22.5 deg | 2806 | 332.9    | 19.59             | 3.12e5      | 18070     | 0.1089                    | 0.362 |
 
 The corridor extrapolates smoothly downward and upward: the 25 km point
 is a weak-shock regime at mach-low density ratio, and the 45 km point is
 the sternest heat test in the set (18070 K, 109 kW/m2) while holding the
-best attitude ratio at 0.420. Angle of attack moves the 30 km point the
-way a lifting body should: 15 degrees drops L/D to 0.265 and 30 degrees
-lands at 0.342, bracketing the shipped 22.5 degree value of 0.372.
+best attitude ratio at 0.362. Angle of attack moves the 30 km point the
+way a lifting body should: 15 degrees drops L/D to 0.229 and 30 degrees
+lands at 0.353, bracketing the shipped 22.5 degree value of 0.318.
 
 Fields for each station, all 320x176 marched to t = 15 ms:
 

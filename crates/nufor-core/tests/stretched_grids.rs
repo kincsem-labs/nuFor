@@ -3,7 +3,7 @@
 //! the plain grid, and the generators must produce sane face coordinates.
 
 use nufor_core::{
-    advance2d, advance2d_visc_rk2, channel_grid2d, cons_to_prim2d, prim_to_cons2d,
+    advance2d, advance2d_visc_rk2, channel_grid2d, cons_to_prim2d, midplane_grid2d, prim_to_cons2d,
     rectilinear_grid2d, stretched_grid2d, Bc2d, Boundaries2d, Clustering, ConservedState2d,
     ViscParams,
 };
@@ -65,6 +65,103 @@ fn channel_grid_clusters_both_walls() {
     assert!(g.dys[0] < g.dys[g.ny / 2]);
     assert!(g.dys[g.ny - 1] < g.dys[g.ny / 2]);
     assert!((g.faces_y.last().unwrap() - 1.0).abs() < 1e-12);
+}
+
+#[test]
+fn midplane_grid_fits_the_domain_and_keeps_the_wall_budget() {
+    let g = midplane_grid2d(
+        450,
+        -1.0,
+        1.4,
+        1050,
+        -1.5,
+        1.5,
+        Clustering {
+            first_cell: 8.0e-6,
+            growth: 1.02,
+        },
+    )
+    .unwrap();
+    assert_eq!(g.faces_y.len(), 1051);
+    assert_eq!(g.faces_y[525], 0.0);
+    // the two central cells carry the requested first-cell height. the
+    // profile is built by repeated multiplication, so the value lands on
+    // the target to within accumulated floating-point error, not to the
+    // last bit.
+    assert!(
+        (g.dys[524] / 8.0e-6 - 1.0).abs() < 1.0e-7,
+        "the lower central cell must be 8 um, got {}",
+        g.dys[524]
+    );
+    assert!(
+        (g.dys[525] / 8.0e-6 - 1.0).abs() < 1.0e-7,
+        "the upper central cell must be 8 um, got {}",
+        g.dys[525]
+    );
+    assert!(g.dys.windows(2).all(|w| w[1] > 0.0));
+    assert!(g.dys[..525].windows(2).all(|w| w[0] > w[1]));
+    assert!(g.dys[525..].windows(2).all(|w| w[0] < w[1]));
+    assert!((g.faces_y[0] + 1.5).abs() < 1.0e-14);
+    assert!((g.faces_y[1050] - 1.5).abs() < 1.0e-14);
+    // g.dy is the axis minimum, which is the finest cell at the midplane.
+    assert!(
+        (g.dy / 8.0e-6 - 1.0).abs() < 1.0e-7,
+        "the axis minimum must be the 8 um cell, got {}",
+        g.dy
+    );
+    // the cells grow outward from the midplane, so the cell below the
+    // central pair is the wider one.
+    let ratio = g.dys[523] / g.dys[524];
+    assert!(
+        ratio > 1.0 && ratio < 1.02,
+        "the outward growth must stay inside the permitted ratio, got {ratio:.9}"
+    );
+}
+
+#[test]
+fn midplane_grid_preserves_a_linear_profile() {
+    let g = midplane_grid2d(
+        12,
+        -1.0,
+        1.0,
+        40,
+        -1.0,
+        1.0,
+        Clustering {
+            first_cell: 0.002,
+            growth: 1.2,
+        },
+    )
+    .unwrap();
+    let n = g.nx * g.ny;
+    let rho = vec![1.0; n];
+    let u: Vec<f64> = g.centers_y.iter().map(|y| 2.0 * y + 0.5).collect();
+    let v = vec![0.0; n];
+    let et: Vec<f64> = u.iter().map(|u| 2.5e5 + 0.5 * u * u).collect();
+    let (mx, my, e) = prim_to_cons2d(&rho, &u, &v, &et).unwrap();
+    let mut st = ConservedState2d { rho, mx, my, e };
+    let bc = Boundaries2d {
+        west: Bc2d::Transmissive,
+        east: Bc2d::Transmissive,
+        south: Bc2d::Transmissive,
+        north: Bc2d::Transmissive,
+    };
+    let (dt, _) = advance2d_visc_rk2(
+        &mut st,
+        &g,
+        GAMMA,
+        0.4,
+        true,
+        &bc,
+        ViscParams {
+            mu: 1.0e-5,
+            pr: 0.72,
+        },
+    )
+    .unwrap();
+    assert!(dt > 0.0 && dt.is_finite());
+    assert!(st.rho.iter().all(|r| r.is_finite() && *r > 0.0));
+    assert!(st.e.iter().all(|e| e.is_finite() && *e > 0.0));
 }
 
 #[test]

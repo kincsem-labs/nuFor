@@ -190,6 +190,8 @@ fn split_restart_inner() {
             Restart2dMeta {
                 nx: g.nx,
                 ny: g.ny,
+                mesh_faces: None,
+                mesh_faces_y: None,
                 gamma: 1.4,
                 time: 0.0,
                 step: 8,
@@ -384,6 +386,8 @@ fn split_restart_2t_inner() {
             Restart2dMeta {
                 nx: g.nx,
                 ny: g.ny,
+                mesh_faces: None,
+                mesh_faces_y: None,
                 gamma: 1.4,
                 time: 0.0,
                 step: 8,
@@ -548,6 +552,8 @@ fn mpi_split_restart_park5_reproduces_continuous() {
             Restart2dMeta {
                 nx: g.nx,
                 ny: g.ny,
+                mesh_faces: None,
+                mesh_faces_y: None,
                 gamma: 1.4,
                 time: 0.0,
                 step: 4,

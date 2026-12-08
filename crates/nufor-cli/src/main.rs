@@ -26,7 +26,7 @@ use nufor_core::{
     write_vtk2d_combustion, write_vtk2d_model, write_vtk2d_park5, write_vtk3d, Bc2d, Boundaries2d,
     Boundary, Bounds3d, ConservedState, ConservedState2d, ConservedState3d, Error, EulerConfig,
     Grid1d, Grid2d, Grid3d, OutputState, Restart2dMeta, SaParams, SolidPolygon, SolidShape,
-    SphereCone, SphereConeSdf, TurbState, Ugrid,
+    SphereCone, SphereConeSdf, Sponge, SpongeSide, SpongeTarget, TurbState, Ugrid,
 };
 use nufor_core::{model_from_config, park2t, ThermoModel};
 
@@ -784,6 +784,10 @@ fn build_2d_mesh_in(mesh: &Mesh, case_dir: Option<&std::path::Path>) -> Result<G
                 nufor_core::channel_grid2d(mesh.nx as usize, mesh.x0, mesh.x1, ny, y0, y1, cl)
                     .map_err(|e| e.to_string())
             }
+            "midplane" => {
+                nufor_core::midplane_grid2d(mesh.nx as usize, mesh.x0, mesh.x1, ny, y0, y1, cl)
+                    .map_err(|e| e.to_string())
+            }
             "top" => {
                 // cluster toward the top by mirroring a bottom-clustered axis
                 // about the domain center (no reversal: mirroring the face
@@ -803,7 +807,7 @@ fn build_2d_mesh_in(mesh: &Mesh, case_dir: Option<&std::path::Path>) -> Result<G
                 nufor_core::rectilinear_grid2d(&g.faces_x, &fy).map_err(|e| e.to_string())
             }
             _ => Err(format!(
-                "unknown cluster mode `{mode}` (wall, channel, top)"
+                "unknown cluster mode `{mode}` (wall, channel, midplane, top)"
             )),
         }
     } else {
@@ -1069,6 +1073,124 @@ pub fn case_body_fns(body: &Option<nufor_config::BodySection>) -> Option<CaseBod
     }
 }
 
+/// the body's surface load: the pressure integrated along its boundary.
+///
+/// the boundary comes from the case's own body, so the load covers the
+/// whole wetted perimeter. the pressure at each surface point is read from
+/// the first fluid cell off the wall, so the body's solid fill never
+/// leaks into its own coefficient.
+///
+/// returns (fx, fy, the number of surface samples) or None when the case
+/// has no body to integrate over.
+fn body_surface_load(cfg: &CaseConfig, g: &Grid2d, p_field: &[f64]) -> Option<(f64, f64, usize)> {
+    let verts = body_boundary_polygon(&cfg.body)?;
+    let solid = nufor_core::solid_mask(g, case_body_fns(&cfg.body)?.0.as_ref());
+    let pressure = nufor_core::body_force::nearest_fluid_pressure(g, p_field, solid.as_slice());
+    let revolved = cfg.physics.equations == nufor_config::Equations::EulerAxi;
+    let force = if revolved {
+        nufor_core::body_force::revolved_surface_force(g, &verts, &pressure)
+    } else {
+        nufor_core::body_force::planar_surface_force(g, &verts, &pressure)
+    };
+    // the sample count is the number of surface patches the integral walked,
+    // which the boundary length and the cell size fix. the walked surface is
+    // the part of the boundary inside the grid, so a body that hangs off the
+    // edge reports the surface the march actually resolved.
+    let samples = (force.surface / g.dx.min(g.dy).max(1e-30)).ceil().max(0.0) as usize;
+    Some((force.fx, force.fy, samples))
+}
+
+/// the closed boundary polygon a body's surface force integrates over.
+///
+/// a polygon body uses its own vertices. a sphere and a sphere-cone are
+/// analytic surfaces, so their meridian is sampled into a polygon that
+/// traces the same closed outline.
+fn body_boundary_polygon(body: &Option<nufor_config::BodySection>) -> Option<Vec<(f64, f64)>> {
+    match body {
+        None => None,
+        Some(nufor_config::BodySection::Polygon { verts }) => {
+            Some(SolidPolygon::new(verts.clone()).verts)
+        }
+        Some(nufor_config::BodySection::Sphere { r, cx, cy }) => {
+            // the full circle, sampled at the cell spacing.
+            let steps = 256usize;
+            Some(
+                (0..steps)
+                    .map(|i| {
+                        let th = 2.0 * std::f64::consts::PI * (i as f64) / (steps as f64);
+                        (cx + r * th.cos(), cy + r * th.sin())
+                    })
+                    .collect(),
+            )
+        }
+        Some(nufor_config::BodySection::SphereCone {
+            rn,
+            delta_deg,
+            rb,
+            xc,
+        }) => {
+            let sc = SphereCone {
+                rn: *rn,
+                delta: delta_deg.to_radians(),
+                rb: *rb,
+                xc: *xc,
+            };
+            // the base station follows from the shape's own geometry.
+            let x_base = sc.x_base();
+            Some(sc.body_polygon(x_base, 96))
+        }
+    }
+}
+
+/// the reference dimensions a 2d aerodynamic coefficient is normalized
+/// by: the reference area and the reference length.
+///
+/// the convention follows the lane, because the force integral and the
+/// reference area must agree dimensionally:
+/// - a planar section carries its force per unit depth, so the reference
+///   area is the reference length times one unit of depth.
+/// - a body of revolution carries its force revolved about the axis, so
+///   the reference area is the frontal area pi * (l_ref / 2)^2.
+///
+/// the case's own `physics.reference` wins when it sets a length, so a
+/// case can state the reference its comparison uses. otherwise the
+/// geometry supplies it: the chord for a polygon, the diameter for a
+/// sphere, and the base diameter for a sphere-cone.
+pub fn case_reference_dimensions(cfg: &CaseConfig) -> Option<(f64, f64)> {
+    let revolved = cfg.physics.equations == nufor_config::Equations::EulerAxi;
+    let from_geometry = match &cfg.body {
+        Some(nufor_config::BodySection::Polygon { verts }) => {
+            let poly = SolidPolygon::new(verts.clone());
+            let (chord, _area) = poly.reference_dimensions();
+            (chord, chord)
+        }
+        Some(nufor_config::BodySection::Sphere { r, .. }) => (2.0 * r, 2.0 * r),
+        Some(nufor_config::BodySection::SphereCone { rb, .. }) => (2.0 * rb, 2.0 * rb),
+        None => return None,
+    };
+    // a case-declared reference length overrides the geometric chord.
+    let l_ref = cfg
+        .physics
+        .reference
+        .as_ref()
+        .map(|r| r.l)
+        .filter(|l| *l > 0.0)
+        .unwrap_or(from_geometry.1);
+    if l_ref <= 0.0 {
+        return None;
+    }
+    // the reference area has to match the force integral's own convention:
+    // a planar section's force is per unit depth, so its area is the
+    // reference length times one unit of depth; a revolved body's force
+    // already carries the circumference, so its area is the frontal area.
+    let a_ref = if revolved {
+        std::f64::consts::PI * (l_ref / 2.0) * (l_ref / 2.0)
+    } else {
+        l_ref
+    };
+    Some((a_ref, l_ref))
+}
+
 /// boundary kinds to solver bcs, for the euler-family runners. a
 /// supersonic_inflow side reads its state from boundaries.inflow_state,
 /// falling back to the uniform freestream.
@@ -1078,6 +1200,7 @@ pub fn case_side_bc_euler(
     gas_const: f64,
     gamma: f64,
     p_back: Option<f64>,
+    relaxation: f64,
 ) -> Bc2d {
     match k {
         BoundaryKind::Wall => Bc2d::NoSlipWall,
@@ -1101,6 +1224,27 @@ pub fn case_side_bc_euler(
         },
         BoundaryKind::SubsonicOutflow => match p_back {
             Some(p) if p > 0.0 => Bc2d::SubsonicOutflow { p_back: p },
+            _ => Bc2d::Transmissive,
+        },
+        // the characteristic outflow takes its target pressure from the
+        // same back pressure the subsonic outflow uses.
+        BoundaryKind::CharacteristicOutflow => match p_back {
+            Some(p) if p > 0.0 => Bc2d::CharacteristicOutflow {
+                p_back: p,
+                sigma: relaxation,
+            },
+            _ => Bc2d::Transmissive,
+        },
+        // the characteristic inflow expands a reservoir to the local
+        // pressure, so it reads the same stagnation state the reservoir
+        // inflow reads.
+        BoundaryKind::CharacteristicInflow => match inflow {
+            Some((rho, _u, _v, p, _t)) if rho > 0.0 && p > 0.0 => Bc2d::CharacteristicInflow {
+                p_reservoir: p,
+                t_reservoir: p / (rho * gas_const),
+                gas_const,
+                sigma: relaxation,
+            },
             _ => Bc2d::Transmissive,
         },
         BoundaryKind::ProfileInflow | BoundaryKind::Periodic | BoundaryKind::Outflow => {
@@ -1165,13 +1309,31 @@ fn freestream(cfg: &CaseConfig) -> (f64, f64, f64, f64, Option<f64>) {
     }
 }
 
+/// the Rudy-Strikwerda relaxation factor a characteristic boundary uses when
+/// the case does not name one. the published value for the pressure
+/// relaxation is 0.25.
+pub const DEFAULT_CHARACTERISTIC_RELAXATION: f64 = 0.25;
+
 /// the full Boundaries2d for a case, the same mapping the runners use.
 pub fn case_boundaries(cfg: &CaseConfig) -> Boundaries2d {
     let pb = cfg.boundaries.outflow_state.as_ref().map(|s| s.p);
     let (rc, gm) = (cfg.physics.gas_constant, cfg.physics.gamma);
+    let relaxation = cfg
+        .boundaries
+        .outflow_state
+        .as_ref()
+        .and_then(|s| s.relaxation)
+        .unwrap_or(DEFAULT_CHARACTERISTIC_RELAXATION);
     Boundaries2d {
-        west: case_side_bc_euler(cfg.boundaries.left, case_inflow_state(cfg), rc, gm, pb),
-        east: case_side_bc_euler(cfg.boundaries.right, None, rc, gm, pb),
+        west: case_side_bc_euler(
+            cfg.boundaries.left,
+            case_inflow_state(cfg),
+            rc,
+            gm,
+            pb,
+            relaxation,
+        ),
+        east: case_side_bc_euler(cfg.boundaries.right, None, rc, gm, pb, relaxation),
         south: case_side_bc_euler(
             cfg.boundaries
                 .bottom
@@ -1180,6 +1342,7 @@ pub fn case_boundaries(cfg: &CaseConfig) -> Boundaries2d {
             rc,
             gm,
             pb,
+            relaxation,
         ),
         north: case_side_bc_euler(
             cfg.boundaries
@@ -1189,6 +1352,7 @@ pub fn case_boundaries(cfg: &CaseConfig) -> Boundaries2d {
             rc,
             gm,
             pb,
+            relaxation,
         ),
     }
 }
@@ -1694,6 +1858,7 @@ fn run_case_axi(cfg: &CaseConfig, path: &str) -> i32 {
                     None,
                     combustion_state.as_ref(),
                     false,
+                    term.residual(),
                 )
             } else {
                 progress::SampleExtra::default()
@@ -1825,6 +1990,8 @@ fn run_case_axi(cfg: &CaseConfig, path: &str) -> i32 {
                 Restart2dMeta {
                     nx: g.nx,
                     ny: g.ny,
+                    mesh_faces: Some(g.faces_x.clone()),
+                    mesh_faces_y: Some(g.faces_y.clone()),
                     gamma,
                     time: t,
                     step: restart_step + steps as u64,
@@ -2230,6 +2397,7 @@ fn progress_readout(
     species: Option<&nufor_core::species::SpeciesState>,
     combustion: Option<&nufor_core::combustion_march::CombustionState>,
     viscous: bool,
+    residual: f64,
 ) -> progress::SampleExtra {
     let n = st.rho.len();
     // cell pressure through the run's own closure
@@ -2270,20 +2438,16 @@ fn progress_readout(
         (None, None) => nufor_core::thermo_pressure(model, &st.rho, &e_int, &u, &v)
             .unwrap_or_else(|_| vec![0.0; n]),
     };
-    // residual proxy: the max density change this step would imply at
-    // the last dt. the true per-step delta needs the previous field,
-    // so this uses the freestream deviation, a coarse but honest
-    // convergence signal: it decays as the field settles.
-    let rho_ref = match &cfg.initial_condition {
-        nufor_config::InitialCondition::Uniform { rho, .. } => *rho,
-        nufor_config::InitialCondition::TwoState { left, .. } => left.rho,
-        nufor_config::InitialCondition::Blast { ambient, .. } => ambient.rho,
-        nufor_config::InitialCondition::Quasi1d { p0, t0 } => p0 / (cfg.physics.gas_constant * t0),
-    };
-    let mut residual = 0.0f64;
-    for rho in st.rho.iter().take(n) {
-        residual = residual.max((*rho - rho_ref).abs());
-    }
+    // the residual the viewer shows is the solver's own convergence
+    // metric: the largest absolute change the step made to any cell's
+    // conserved variables. it is the same number `time.residual_target`
+    // is measured against, so the viewer and the stop criterion agree.
+    //
+    // it used to be a freestream-deviation proxy, max|rho - rho_initial|
+    // over the fluid cells, which is a different quantity: it cannot
+    // reach a small target on a case with a body, because the
+    // stagnation compression alone is a few percent of the freestream
+    // density.
     // peak temperature through the same closure the field render uses
     let t_max: Option<f64> = match (species, combustion) {
         (_, Some(sp)) => (0..n)
@@ -2327,7 +2491,7 @@ fn progress_readout(
         p_peak,
         ..Default::default()
     };
-    let Some((dist, normal)) = body else {
+    let Some((dist, _normal)) = body else {
         return extra;
     };
     // freestream dynamic pressure for the coefficients
@@ -2343,26 +2507,15 @@ fn progress_readout(
     if q_inf <= 0.0 {
         return extra;
     }
-    let band = 1.5 * g.dx.min(g.dy);
-    let ds = g.dx.max(g.dy) * 0.5;
-    let (mut fx, mut fy) = (0.0f64, 0.0f64);
+    // the wall heat flux comes from the shared estimator below, so the
+    // heartbeat and the run log report the same flux the march applies.
     let mut q_max = 0.0f64;
-    let mut hits = 0usize;
-    for j in 0..g.ny {
-        for i in 0..g.nx {
-            let k = j * g.nx + i;
-            let d = dist(g.centers_x[k], g.centers_y[k]);
-            if d > 0.0 && d < band {
-                let (nx, ny) = normal(g.centers_x[k], g.centers_y[k]);
-                fx -= p[k] * nx * ds;
-                fy -= p[k] * ny * ds;
-                hits += 1;
-                // the wall heat flux comes from the shared estimator
-                // after this sweep, so the heartbeat and the run log
-                // report the same flux the march applies.
-            }
-        }
-    }
+    // the surface load comes from the body's own boundary, not from a band
+    // of cells beside it: the band-cell proxy's area scaled with the grid,
+    // so the same flow reported different coefficients on every mesh, and
+    // its load missed part of the wetted perimeter.
+    let load = body_surface_load(cfg, g, &p);
+    let (fx, fy, hits) = load.unwrap_or((0.0, 0.0, 0usize));
     // the shared wall-flux estimator: the march's own stencil and
     // transport, so the heartbeat and the run log carry the same flux.
     if viscous && cfg.physics.wall_temperature.unwrap_or(0.0) > 0.0 {
@@ -2380,13 +2533,14 @@ fn progress_readout(
         }
     }
     if hits > 0 {
-        // 2d section force -> coefficient per unit depth; A_ref from
-        // metadata when present, else the body's own frontal height.
-        // reference area: the body's frontal height times unit depth;
-        // the band cell count over ny approximates the wetted height.
-        let a_ref = g.dy * hits as f64 / g.ny as f64;
-        extra.cd = Some(fx / (q_inf * a_ref));
-        extra.cl = Some(fy / (q_inf * a_ref));
+        // the coefficient is normalized by the body's own reference area,
+        // not by a band-cell count: the band-cell proxy scales with the
+        // grid resolution, so the same flow reported different
+        // coefficients on every mesh.
+        if let Some((a_ref, _l_ref)) = case_reference_dimensions(cfg) {
+            extra.cd = Some(fx / (q_inf * a_ref));
+            extra.cl = Some(fy / (q_inf * a_ref));
+        }
         extra.q_max = if q_max > 0.0 { Some(q_max) } else { None };
     }
     extra
@@ -2437,6 +2591,19 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
                 );
                 return 2;
             }
+            // the cell count alone does not identify the mesh. two graded
+            // grids can share a shape and differ in their face coordinates,
+            // and reading one onto the other would apply the field to the
+            // wrong physical locations with no error. a restart written
+            // without a mesh block is accepted, since older files carry no
+            // identity to check.
+            if !nufor_core::mesh_matches(&g, rd.mesh_faces.as_deref(), rd.mesh_faces_y.as_deref()) {
+                eprintln!(
+                    "restart mesh coordinates do not match the case mesh; \
+                     refusing to apply the state to a different grid"
+                );
+                return 2;
+            }
             restart_step = rd.step;
             restart_time = rd.time;
             restart_aux = rd.aux.filter(|a| a.len() == g.nx * g.ny);
@@ -2459,12 +2626,54 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
     // cold dense slug) and the slip band projection stays off so the
     // no-slip wall fluxes do the braking.
     let visc_no_slip = cfg.physics.mu.is_some_and(|m| m > 0.0);
-    let fs_ref = match (&cfg.initial_condition, model) {
-        (nufor_config::InitialCondition::Uniform { rho, u, p, .. }, ThermoModel::EqAir { .. }) => {
-            Some((*rho, *p, *u))
-        }
+    // every body lane fills its solid cells with the freestream: the
+    // inert default (rho 1, p 1 Pa) sits next to a 101 kPa flow, and the
+    // muscl slope at the body-adjacent cells reads that neighbour, so the
+    // solid state has to be the clean freestream on every closure.
+    let fs_ref = match &cfg.initial_condition {
+        nufor_config::InitialCondition::Uniform { rho, u, p, .. } => Some((*rho, *p, *u)),
         _ => None,
     };
+    // the damping sponge the case asked for: relax the outer band toward
+    // the freestream each step so acoustic energy dies before it reaches
+    // the reflecting boundaries. strength and depth come from the case;
+    // strength is in 1/second, full strength at the boundary, quadratic
+    // ramp to zero at the inner edge.
+    let sponge = cfg.sponge.as_ref().map(|sp| {
+        let sides = sp.edges.as_ref().map(|edges| {
+            edges
+                .iter()
+                .map(|e| match e {
+                    nufor_config::SpongeEdge::Left => SpongeSide::Left,
+                    nufor_config::SpongeEdge::Right => SpongeSide::Right,
+                    nufor_config::SpongeEdge::Top => SpongeSide::Top,
+                    nufor_config::SpongeEdge::Bottom => SpongeSide::Bottom,
+                })
+                .collect::<Vec<_>>()
+        });
+        let (rho_inf, u_inf, p_inf) = match &cfg.initial_condition {
+            nufor_config::InitialCondition::Uniform { rho, u, p, .. } => (*rho, *u, *p),
+            _ => (1.225, 0.0, 101_325.0),
+        };
+        (
+            match sp.depth_m {
+                Some(d) => Sponge::with_depth_m(sp.depth_cells, d, sp.absorption, sides),
+                None => Sponge::new(sp.depth_cells, sp.absorption, sides),
+            },
+            SpongeTarget {
+                rho: rho_inf,
+                u: u_inf,
+                v: 0.0,
+                p: p_inf,
+                gamma,
+            },
+        )
+    });
+    // the band projection and the wall flux must agree on the wall: a
+    // viscous lane applies a no-slip wall flux and the band projection
+    // must not also bounce the normal component off the same cells.
+    // NUFOR_BAND=slip restores the old bounce for the ablation.
+    let band_no_slip = visc_no_slip && std::env::var("NUFOR_BAND").as_deref() != Ok("slip");
     // the cut lane seals the wall with real apertures instead, so the
     // centre-solid partly-fluid cells must keep the seeded state.
     let init_stomp = if cfg.physics.wall_representation.as_deref() == Some("cut") {
@@ -2473,18 +2682,7 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
         body.as_ref()
     };
     if let Some((dist, normal)) = init_stomp {
-        if let Some((rho_fs, p_fs, u_fs)) = fs_ref {
-            apply_solid_ref(
-                &mut st,
-                &g,
-                dist.as_ref(),
-                normal.as_ref(),
-                gamma,
-                Some((rho_fs, p_fs)),
-                visc_no_slip,
-            );
-            let _ = u_fs;
-        } else if matches!(model, ThermoModel::Combustion { .. }) {
+        if matches!(model, ThermoModel::Combustion { .. }) {
             // the combustion closure reads the scalar inert reference
             // (rho 1, e 2.5) as unburned gas at an absurd temperature;
             // fill the solid with the case's own fill state instead.
@@ -2509,6 +2707,16 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
                 }
                 _ => apply_solid_fn(&mut st, &g, dist.as_ref(), normal.as_ref(), gamma),
             }
+        } else if let Some((rho_fs, p_fs, _u_fs)) = fs_ref {
+            apply_solid_ref(
+                &mut st,
+                &g,
+                dist.as_ref(),
+                normal.as_ref(),
+                gamma,
+                Some((rho_fs, p_fs)),
+                band_no_slip,
+            );
         } else {
             apply_solid_fn(&mut st, &g, dist.as_ref(), normal.as_ref(), gamma);
         }
@@ -2716,6 +2924,8 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
                         Restart2dMeta {
                             nx: g.nx,
                             ny: g.ny,
+                            mesh_faces: Some(g.faces_x.clone()),
+                            mesh_faces_y: Some(g.faces_y.clone()),
                             gamma,
                             time: t,
                             step: restart_step + steps as u64,
@@ -2836,6 +3046,8 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
                     let meta = Restart2dMeta {
                         nx: g.nx,
                         ny: g.ny,
+                        mesh_faces: Some(g.faces_x.clone()),
+                        mesh_faces_y: Some(g.faces_y.clone()),
                         gamma,
                         time: t,
                         step: restart_step + steps as u64,
@@ -3045,7 +3257,7 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
                         normal.as_ref(),
                         gamma,
                         Some((rho_fs, p_fs)),
-                        visc_no_slip,
+                        band_no_slip,
                     );
                 } else {
                     apply_solid_fn(&mut st, &g, dist.as_ref(), normal.as_ref(), gamma);
@@ -3128,6 +3340,8 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
             let meta = Restart2dMeta {
                 nx: g.nx,
                 ny: g.ny,
+                mesh_faces: Some(g.faces_x.clone()),
+                mesh_faces_y: Some(g.faces_y.clone()),
                 gamma,
                 time: t,
                 step: restart_step + steps as u64,
@@ -3217,6 +3431,8 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
                     let meta = Restart2dMeta {
                         nx: g.nx,
                         ny: g.ny,
+                        mesh_faces: Some(g.faces_x.clone()),
+                        mesh_faces_y: Some(g.faces_y.clone()),
                         gamma,
                         time: t,
                         step: restart_step + mr.steps as u64,
@@ -3459,11 +3675,18 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
                     normal.as_ref(),
                     gamma,
                     Some((rho_fs, p_fs)),
-                    visc_no_slip,
+                    band_no_slip,
                 );
             } else {
                 apply_solid_fn(&mut st, &g, dist.as_ref(), normal.as_ref(), gamma);
             }
+        }
+        if let Some((sp, target)) = &sponge {
+            let dt_last = match stepped {
+                Ok((dt, _)) => dt,
+                Err(_) => 0.0,
+            };
+            sp.relax(&mut st, &g, target, dt_last);
         }
         if park_lane {
             let dt_last = match stepped {
@@ -3504,6 +3727,7 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
                     park5_species.as_ref(),
                     combustion_state.as_ref(),
                     visc_no_slip,
+                    term.residual(),
                 );
                 p.tick(steps as u64, t, dt_last, &st, extra);
             } else {
@@ -3568,6 +3792,30 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
                 let dst = case_dir(path).join("run-log-last.txt");
                 let _ = std::fs::rename(case_dir(path).join("run-log.txt"), dst);
             }
+            // the checkpoint rides the interval cadence: a march that runs
+            // for hours must be resumable after a kill, not only after a
+            // clean finish. the final write below stays as the last word.
+            if let Some(rpath) = &cfg.time.restart_out {
+                let meta = Restart2dMeta {
+                    nx: g.nx,
+                    ny: g.ny,
+                    mesh_faces: Some(g.faces_x.clone()),
+                    mesh_faces_y: Some(g.faces_y.clone()),
+                    gamma,
+                    time: t,
+                    step: restart_step + steps as u64,
+                };
+                let wr = match (&turb, park5_species.as_ref()) {
+                    (_, Some(sp)) => write_restart2d_species(Path::new(rpath), &st, meta, &sp.y),
+                    (Some(tb), None) => {
+                        write_restart2d_aux(Path::new(rpath), &st, meta, &tb.nu_tilde)
+                    }
+                    (None, None) => write_restart2d(Path::new(rpath), &st, meta),
+                };
+                if let Err(e) = wr {
+                    eprintln!("interval restart write error at step {steps}: {e}");
+                }
+            }
         }
     }
     if ok {
@@ -3575,6 +3823,15 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
             p.finish(true, steps as u64, t);
         }
         let wall = t0.elapsed().as_secs_f64();
+        // the characteristic boundary's own tally rides the summary, so a
+        // run states whether the face was active or silently fell back.
+        let bcd = nufor_core::take_diagnostics();
+        if bcd.applied + bcd.supersonic + bcd.reversed + bcd.inadmissible > 0 {
+            println!(
+                "bc diagnostics: applied {}, supersonic {}, reversed {}, inadmissible {}",
+                bcd.applied, bcd.supersonic, bcd.reversed, bcd.inadmissible
+            );
+        }
         // the residual and the convergence verdict ride the summary
         // when the case asked for them: a case that sets a residual
         // target wants to know whether the march met it.
@@ -3643,6 +3900,8 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
             let meta = Restart2dMeta {
                 nx: g.nx,
                 ny: g.ny,
+                mesh_faces: Some(g.faces_x.clone()),
+                mesh_faces_y: Some(g.faces_y.clone()),
                 gamma,
                 time: t,
                 step: restart_step + steps as u64,
@@ -3886,8 +4145,14 @@ fn write_run_log_2d(
         let temp = nufor_core::thermo_temperature(model, rho, &p).unwrap_or_default();
         (p, temp)
     };
-    // flow cells exclude the staircase-locked body band (rho pinned at 1).
-    let flow: Vec<usize> = (0..n).filter(|&k| (rho[k] - 1.0).abs() > 1e-9).collect();
+    // flow cells exclude the body's solid cells. the exclusion is
+    // geometric: the inert fill value (rho 1) used to identify them, but
+    // a body lane that fills with the freestream makes that value
+    // indistinguishable from a real flow cell.
+    let solid = case_body_fns(&cfg.body).map(|(dist, _)| nufor_core::solid_mask(g, dist.as_ref()));
+    let flow: Vec<usize> = (0..n)
+        .filter(|&k| !solid.as_ref().is_some_and(|m| m[k]))
+        .collect();
     if flow.is_empty() {
         return;
     }
@@ -4208,44 +4473,28 @@ fn write_run_log_2d(
     // L_ref from metadata; moment about the case CG (x_cg, y_cg=0,
     // z_cg) approximated by the 2d x-y section arm.
     let force_line = {
-        let cb = case_body_fns(&cfg.body);
-        let mut f_s: Vec<f64> = [0.0f64; 3].to_vec(); // fx, fy, mz
-        if let Some((dist, normal)) = cb {
-            let band = 1.5 * g.dx.min(g.dy);
-            let mut n_hits = 0usize;
-            for j in 0..g.ny {
-                for i in 0..g.nx {
-                    let k = j * g.nx + i;
-                    let (x, y) = (g.centers_x[k], g.centers_y[k]);
-                    let d = dist(x, y);
-                    if d > 0.0 && d < band {
-                        let (nx, ny) = normal(x, y);
-                        let pk = p[k];
-                        // wall face length ~ cell size; the pressure acts
-                        // inward (-n points into the body from the fluid).
-                        let ds = g.dx.max(g.dy) * 0.5;
-                        // section chord at this x: the polygon's local
-                        // half-height doubles as the revolve radius bound.
-                        f_s[0] -= pk * nx * ds;
-                        f_s[1] -= pk * ny * ds;
-                        // moment about x_cg: z-arm = -y contribution
-                        n_hits += 1;
+        // the load comes from the body's own boundary, so the integral
+        // covers the whole wetted perimeter and does not scale with the
+        // grid the way the old band-cell proxy did.
+        match body_surface_load(cfg, g, &p) {
+            Some((fx, fy, n_samples)) if n_samples > 0 => {
+                let q_inf = 0.5 * rho_ref * u_ref * u_ref;
+                // the reference area and length come from the case's own
+                // body geometry and follow the lane's convention: a planar
+                // section normalizes by the reference length times one unit
+                // of depth, a body of revolution by its frontal area.
+                match case_reference_dimensions(cfg) {
+                    Some((a_ref, l_ref)) => {
+                        let (cd, cl) = (fx / (q_inf * a_ref), fy / (q_inf * a_ref));
+                        format!(
+                            "\naero coefficients (pressure only):\n  C_D {:.4}\n  C_L {:.4}\n  L/D {:.4}\n  (surface samples {}, q_inf {:.1} Pa, A_ref {a_ref}, L_ref {l_ref})\n",
+                            cd, cl, if cd.abs() > 1e-9 { cl / cd } else { 0.0 }, n_samples, q_inf
+                        )
                     }
+                    None => String::new(),
                 }
             }
-            if n_hits > 0 {
-                let q_inf = 0.5 * rho_ref * u_ref * u_ref;
-                let (a_ref, l_ref) = (17.57f64, 4.73f64);
-                let (cd, cl) = (f_s[0] / (q_inf * a_ref), f_s[1] / (q_inf * a_ref));
-                format!(
-                    "\naero coefficients (pressure only):\n  C_D {:.4}\n  C_L {:.4}\n  L/D {:.4}\n  (band cells {}, q_inf {:.1} Pa, A_ref {a_ref}, L_ref {l_ref})\n",
-                    cd, cl, if cd.abs() > 1e-9 { cl / cd } else { 0.0 }, n_hits, q_inf
-                )
-            } else {
-                String::new()
-            }
-        } else {
-            String::new()
+            _ => String::new(),
         }
     };
     if !force_line.is_empty() {
@@ -4341,8 +4590,30 @@ fn run_case_2d_sa(cfg: &CaseConfig, path: &str) -> i32 {
     // without this the serial lane marched straight through the body
     // while the mpi lane sealed it, and the two disagreed.
     let body = case_body_fns(&cfg.body);
+    // the body lane fills its solid cells with the freestream and the wall
+    // treatment follows the lane's viscosity, the same way the euler and
+    // viscous lanes do. the mpi sa lane fills the same way, so the two
+    // lanes hold the same state inside the body.
+    let visc_no_slip = cfg.physics.mu.is_some_and(|m| m > 0.0);
+    let band_no_slip = visc_no_slip && std::env::var("NUFOR_BAND").as_deref() != Ok("slip");
+    let fs_ref = match &cfg.initial_condition {
+        nufor_config::InitialCondition::Uniform { rho, u, p, .. } => Some((*rho, *p, *u)),
+        _ => None,
+    };
     if let Some((dist, normal)) = &body {
-        apply_solid_fn(&mut st, &g, dist.as_ref(), normal.as_ref(), gamma);
+        if let Some((rho_fs, p_fs, _u_fs)) = fs_ref {
+            apply_solid_ref(
+                &mut st,
+                &g,
+                dist.as_ref(),
+                normal.as_ref(),
+                gamma,
+                Some((rho_fs, p_fs)),
+                band_no_slip,
+            );
+        } else {
+            apply_solid_fn(&mut st, &g, dist.as_ref(), normal.as_ref(), gamma);
+        }
     }
     // the profile inflow, built once and shared by any profile side.
     let profile: Option<nufor_core::InflowProfile> = match &cfg.boundaries.inflow_profile {
@@ -4423,6 +4694,11 @@ fn run_case_2d_sa(cfg: &CaseConfig, path: &str) -> i32 {
         // euler-lane bcs; the sa lane treats them as transmissive until
         // its own nozzle story exists.
         BoundaryKind::ReservoirInflow | BoundaryKind::SubsonicOutflow => Bc2d::Transmissive,
+        // the characteristic boundaries are euler-lane bcs; the sa lane
+        // treats them as transmissive until its own nozzle story exists.
+        BoundaryKind::CharacteristicOutflow | BoundaryKind::CharacteristicInflow => {
+            Bc2d::Transmissive
+        }
         BoundaryKind::ProfileInflow => match &profile {
             Some(p) => Bc2d::ProfileInflow {
                 profile: std::sync::Arc::new(p.clone()),
@@ -4540,8 +4816,27 @@ fn run_case_2d_sa(cfg: &CaseConfig, path: &str) -> i32 {
         // the first fluid row carry the wall closure into the next step.
         // the mpi lane re-projects between its single-step chunks, and the
         // serial lane has to do the same or the two drift apart.
+        // the band projection runs after every step, so the solid cells and
+        // the first fluid row carry the wall closure into the next step.
+        // the mpi lane re-projects between its single-step chunks, and the
+        // serial lane has to do the same or the two drift apart. the fill
+        // has to match the mpi lane's too: a serial lane that filled with
+        // the inert reference and an mpi lane that filled with the
+        // freestream held different states inside the same body.
         if let Some((dist, normal)) = &body {
-            apply_solid_fn(&mut st, &g, dist.as_ref(), normal.as_ref(), gamma);
+            if let Some((rho_fs, p_fs, _u_fs)) = fs_ref {
+                apply_solid_ref(
+                    &mut st,
+                    &g,
+                    dist.as_ref(),
+                    normal.as_ref(),
+                    gamma,
+                    Some((rho_fs, p_fs)),
+                    band_no_slip,
+                );
+            } else {
+                apply_solid_fn(&mut st, &g, dist.as_ref(), normal.as_ref(), gamma);
+            }
         }
         if let Some(p) = prog.as_mut() {
             p.tick(steps as u64, t, 0.0, &st, progress::SampleExtra::default());
@@ -4630,6 +4925,8 @@ fn run_case_2d_sa(cfg: &CaseConfig, path: &str) -> i32 {
                 Restart2dMeta {
                     nx: g.nx,
                     ny: g.ny,
+                    mesh_faces: Some(g.faces_x.clone()),
+                    mesh_faces_y: Some(g.faces_y.clone()),
                     gamma,
                     time: t,
                     step: restart_step + steps as u64,

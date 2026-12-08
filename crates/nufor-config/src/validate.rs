@@ -39,6 +39,35 @@ impl CaseConfig {
         }
         check_positive(self.physics.pr, "physics.pr", &mut problems);
         problems.extend(self.physics.mechanism_problems());
+        if let Some(sp) = &self.sponge {
+            if sp.depth_cells == 0 {
+                problems.push("sponge.depth_cells must be >= 1".to_owned());
+            }
+            if let Some(d) = sp.depth_m {
+                if !d.is_finite() || d <= 0.0 {
+                    problems.push(format!(
+                        "sponge.depth_m must be a positive finite width in metres (got {d})"
+                    ));
+                }
+            }
+            if !sp.absorption.is_finite() || sp.absorption <= 0.0 {
+                problems.push(format!(
+                    "sponge.absorption must be a positive finite number of e-folds per transit (got {})",
+                    sp.absorption
+                ));
+            }
+            if let Some(cells) = &sp.edges {
+                if cells.is_empty() {
+                    problems.push("sponge.edges must name at least one edge when set".to_owned());
+                }
+                let mut seen = std::collections::HashSet::new();
+                for e in cells {
+                    if !seen.insert(*e) {
+                        problems.push(format!("sponge.edges lists the same edge twice: {e:?}"));
+                    }
+                }
+            }
+        }
         if self.physics.equations == super::schema::Equations::Rans2dSa {
             match &self.physics.turbulence {
                 None => problems.push(
@@ -58,14 +87,11 @@ impl CaseConfig {
             }
         }
 
-        // an imported unstructured mesh replaces the generated grid, so
-        // the synthetic extents are meaningless and skipped.
-        let imported = self
-            .mesh
-            .path
-            .as_deref()
-            .map(|p| p.ends_with(".msh"))
-            .unwrap_or(false);
+        // an imported mesh replaces the generated grid, so the synthetic
+        // extents are meaningless and skipped. this covers both the
+        // unstructured gmsh mesh and the imported rectilinear mesh, whose
+        // face coordinates the file itself carries.
+        let imported = self.mesh.source == "file";
         if imported {
             // nothing to validate until the file is parsed; mesh-check
             // covers the imported topology.
@@ -99,9 +125,9 @@ impl CaseConfig {
                 }
             }
             if let Some(mode) = &self.mesh.cluster {
-                if !matches!(mode.as_str(), "wall" | "channel" | "top") {
+                if !matches!(mode.as_str(), "wall" | "channel" | "midplane" | "top") {
                     problems.push(format!(
-                        "mesh.cluster must be \"wall\", \"channel\", or \"top\" (got \"{mode}\")"
+                        "mesh.cluster must be \"wall\", \"channel\", \"midplane\", or \"top\" (got \"{mode}\")"
                     ));
                 }
             }
@@ -134,6 +160,56 @@ impl CaseConfig {
         }
         if let Some(state) = &self.boundaries.outflow_state {
             check_positive(state.p, "boundaries.outflow_state.p", &mut problems);
+            if let Some(sigma) = state.relaxation {
+                if !sigma.is_finite() || sigma < 0.0 {
+                    problems.push(
+                        "boundaries.outflow_state.relaxation must be a finite non-negative number"
+                            .to_owned(),
+                    );
+                }
+            }
+        }
+        // a characteristic outflow needs the back pressure it relaxes toward,
+        // and a characteristic inflow needs the reservoir state.
+        let is_characteristic_outflow =
+            |k: &BoundaryKind| matches!(k, BoundaryKind::CharacteristicOutflow);
+        let is_characteristic_inflow =
+            |k: &BoundaryKind| matches!(k, BoundaryKind::CharacteristicInflow);
+        let has_characteristic_outflow = is_characteristic_outflow(&self.boundaries.left)
+            || is_characteristic_outflow(&self.boundaries.right)
+            || self
+                .boundaries
+                .top
+                .as_ref()
+                .is_some_and(is_characteristic_outflow)
+            || self
+                .boundaries
+                .bottom
+                .as_ref()
+                .is_some_and(is_characteristic_outflow);
+        let has_characteristic_inflow = is_characteristic_inflow(&self.boundaries.left)
+            || is_characteristic_inflow(&self.boundaries.right)
+            || self
+                .boundaries
+                .top
+                .as_ref()
+                .is_some_and(is_characteristic_inflow)
+            || self
+                .boundaries
+                .bottom
+                .as_ref()
+                .is_some_and(is_characteristic_inflow);
+        if has_characteristic_outflow && self.boundaries.outflow_state.is_none() {
+            problems.push(
+                "boundaries.outflow_state is required when a side is \"characteristic_outflow\""
+                    .to_owned(),
+            );
+        }
+        if has_characteristic_inflow && self.boundaries.inflow_state.is_none() {
+            problems.push(
+                "boundaries.inflow_state is required when a side is \"characteristic_inflow\""
+                    .to_owned(),
+            );
         }
         if let Some(area) = self.boundaries.injector_area {
             check_positive(area, "boundaries.injector_area", &mut problems);

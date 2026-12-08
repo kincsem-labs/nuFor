@@ -159,9 +159,6 @@ pub fn advance2d_axi_cut(
         crate::thermo::ThermoModel::Park5 { gamma_shaping }
         | crate::thermo::ThermoModel::Combustion { gamma_shaping, .. } => gamma_shaping,
     };
-    let (fx, fy) =
-        compute_axi_fluxes(model, state, g, muscl, bc, &p, &e_int, None, nthreads, None)?;
-
     // dt from the full-cell wave speeds; the small cells ride the
     // redistribution instead of shrinking it.
     let mut smax = 0.0f64;
@@ -172,6 +169,10 @@ pub fn advance2d_axi_cut(
         smax = smax.max(u[k].abs().max(v[k].abs()) + a[k]);
     }
     let dt = cfl * g.dx.min(g.dy) / smax.max(1e-12);
+
+    let (fx, fy) = compute_axi_fluxes(
+        model, state, g, muscl, bc, &p, &e_int, None, nthreads, None, dt,
+    )?;
 
     // pass 1: the fractional update for every fluid cell, large and
     // small: the shared flux machinery scaled by face apertures,

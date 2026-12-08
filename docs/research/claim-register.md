@@ -20,7 +20,7 @@ Published in `research/results.md` and the equilibrium-air page.
 | wall temperature | 300 K | case files | measured |
 | grids tested against the wall-treatment defect | 120x66 and the native 320x176 | the station re-march | measured |
 | density ratio, peak p, max T per station | 11.26 / 3.58e5 / 5079 and peers | `cases/aeroshell-station/gates.py` | gated |
-| lift-to-drag per station | 0.372 / 0.391 / 0.381 / 0.386 | run logs | gated |
+| lift-to-drag per station | 0.318 / 0.341 / 0.330 / 0.329 | run logs | gated |
 | peak wall flux per station | 0.0150 / 0.0260 / 0.0441 / 0.0766 MW/m^2 | run logs, shared estimator | gated |
 | where the applied peak sits | on the hottest wall-adjacent cell of the field, 5014 K against a field maximum of 5079 K | the marched field | measured |
 | peak gradient against the reported flux | consistent with the air conductivity over one cell | the marched field | measured |
@@ -28,7 +28,8 @@ Published in `research/results.md` and the equilibrium-air page.
 
 The gate re-measures the density ratio, peak pressure, maximum temperature and
 wall flux off the marched field and holds them against `reference.json` within
-12 %. The reference is regenerated from a fresh sweep, never hand-edited.
+12 %. It also gates the logged drag and lift coefficients within 6 %. The
+reference is regenerated from a fresh sweep, never hand-edited.
 
 ## Trim anchor
 

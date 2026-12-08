@@ -5,13 +5,15 @@
   "peak_pressure_pa": 357703.4,
   "max_temperature_k": 5079.072,
   "wall_flux_mwm2": 0.015,
-  "C_D": 0.2363,
-  "C_L": 0.0879,
-  "L/D": 0.37198476512907325,
+  "C_D": 1.0779,
+  "C_L": 0.343,
+  "L/D": 0.31821133685870673,
   "density_ratio_drift_pct": 0.021781807983530067,
   "peak_pressure_pct_drift_pct": 0.0,
   "max_temperature_pct_drift_pct": 0.0014176018901381456,
-  "wall_flux_pct_drift_pct": 0.0
+  "wall_flux_pct_drift_pct": 0.0,
+  "drag_pct_drift_pct": 0.0,
+  "lift_pct_drift_pct": 0.0
  },
  {
   "tag": "h34.6",
@@ -19,13 +21,15 @@
   "peak_pressure_pa": 480861.3,
   "max_temperature_k": 7190.622,
   "wall_flux_mwm2": 0.026,
-  "C_D": 0.2271,
-  "C_L": 0.0888,
-  "L/D": 0.3910171730515192,
+  "C_D": 1.0476,
+  "C_L": 0.3569,
+  "L/D": 0.34068346697212676,
   "density_ratio_drift_pct": 0.022799240025324356,
   "peak_pressure_pct_drift_pct": 0.0,
   "max_temperature_pct_drift_pct": 0.0052565707133875915,
-  "wall_flux_pct_drift_pct": 0.0
+  "wall_flux_pct_drift_pct": 0.0,
+  "drag_pct_drift_pct": 0.0,
+  "lift_pct_drift_pct": 0.0
  },
  {
   "tag": "h40.0",
@@ -33,13 +37,15 @@
   "peak_pressure_pa": 452026.5,
   "max_temperature_k": 11611.3,
   "wall_flux_mwm2": 0.0441,
-  "C_D": 0.2559,
-  "C_L": 0.0974,
-  "L/D": 0.3806174286830793,
+  "C_D": 1.1834,
+  "C_L": 0.3906,
+  "L/D": 0.330065911779618,
   "density_ratio_drift_pct": 0.004726884307986142,
   "peak_pressure_pct_drift_pct": 0.0,
   "max_temperature_pct_drift_pct": 0.0025837567823552873,
-  "wall_flux_pct_drift_pct": 0.0
+  "wall_flux_pct_drift_pct": 0.0,
+  "drag_pct_drift_pct": 0.0,
+  "lift_pct_drift_pct": 0.0
  },
  {
   "tag": "h42.5",
@@ -47,12 +53,14 @@
   "peak_pressure_pa": 368419.1,
   "max_temperature_k": 14709.63,
   "wall_flux_mwm2": 0.0766,
-  "C_D": 0.2516,
-  "C_L": 0.0971,
-  "L/D": 0.38593004769475364,
+  "C_D": 1.1747,
+  "C_L": 0.3867,
+  "L/D": 0.3291904315995573,
   "density_ratio_drift_pct": 0.0006777096565878304,
   "peak_pressure_pct_drift_pct": 0.0,
   "max_temperature_pct_drift_pct": 0.0025152957172046254,
-  "wall_flux_pct_drift_pct": 0.0
+  "wall_flux_pct_drift_pct": 0.0,
+  "drag_pct_drift_pct": 0.0,
+  "lift_pct_drift_pct": 0.0
  }
 ]

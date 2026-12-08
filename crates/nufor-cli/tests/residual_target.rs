@@ -187,6 +187,54 @@ fn an_unreachable_residual_target_leaves_the_march_running() {
     std::fs::remove_dir_all(&d).unwrap();
 }
 
+/// the heartbeat's residual is the solver's own convergence metric.
+///
+/// the heartbeat used to carry a freestream-deviation proxy,
+/// `max|rho - rho_initial|`, in a field called `residual`. that is a
+/// different quantity from the metric the stop criterion measures, and
+/// on a case with a body it cannot reach a small target at all. the
+/// heartbeat now carries the solver's own residual, so the plotted
+/// number and the stop criterion agree.
+#[test]
+fn the_heartbeat_residual_is_the_solvers_convergence_residual() {
+    let d = tmpdir("heartbeat");
+    // the heartbeat samples every 50 steps, so a 51-step run's last
+    // heartbeat sample is the run's final step and the two residuals are
+    // the same measurement.
+    let case = write_case(&d, "heartbeat", "5e-3", 51);
+    let out = run(&["run", case.to_str().unwrap()], &d);
+    assert!(
+        out.status.success(),
+        "the run failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let text = stdout(&out);
+    // the run's own final residual, which is the solver's metric.
+    let final_residual: f64 = text
+        .lines()
+        .find_map(|line| line.strip_prefix("final residual: "))
+        .and_then(|v| v.trim().parse::<f64>().ok())
+        .unwrap_or_else(|| panic!("no final residual in the run output:\n{text}"));
+    // the heartbeat's last residual on the same run. the heartbeat
+    // carries one residual per kept sample, so the last one is the run's
+    // final step.
+    let progress = std::fs::read_to_string(d.join("progress.json")).unwrap();
+    let heartbeat_residual: f64 = progress
+        .split("\"residual\":")
+        .filter_map(|rest| {
+            rest.split(|c: char| !(c.is_ascii_digit() || c == '.' || c == '-' || c == 'e'))
+                .next()
+                .and_then(|v| v.parse::<f64>().ok())
+        })
+        .last()
+        .unwrap_or_else(|| panic!("no residual in the heartbeat:\n{progress}"));
+    assert!(
+        (heartbeat_residual - final_residual).abs() <= 0.05 * final_residual.max(1.0),
+        "the heartbeat residual {heartbeat_residual} does not match the run's final residual {final_residual}"
+    );
+    std::fs::remove_dir_all(&d).unwrap();
+}
+
 /// a case that sets no stop time still runs: the target and the step
 /// cap are the criteria, and the schema accepts that on its own.
 #[test]

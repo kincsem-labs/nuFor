@@ -208,6 +208,32 @@ pub enum Bc2d {
     /// viscous solid wall: both velocity components are reversed so the
     /// wall-average velocity vanishes (no slip), density and pressure copied.
     NoSlipWall,
+    /// subsonic characteristic outflow: the ghost is built from the
+    /// linearized-euler characteristic decomposition, so an acoustic wave
+    /// reaching the face leaves instead of reflecting. the back pressure
+    /// sets the target the incoming acoustic wave relaxes toward.
+    CharacteristicOutflow {
+        /// the target pressure the face relaxes toward, in pascal.
+        p_back: f64,
+        /// the dimensionless Rudy-Strikwerda relaxation factor. zero makes
+        /// the face perfectly non-reflecting, which cannot hold the mean
+        /// pressure at the target.
+        sigma: f64,
+    },
+    /// subsonic characteristic inflow: the ghost is built from the
+    /// linearized-euler characteristic decomposition, so the face passes
+    /// acoustic information in both directions. the reservoir state is
+    /// expanded isentropically to the local pressure.
+    CharacteristicInflow {
+        /// the reservoir pressure, in pascal.
+        p_reservoir: f64,
+        /// the reservoir temperature, in kelvin.
+        t_reservoir: f64,
+        /// the gas constant, J/(kg K).
+        gas_const: f64,
+        /// the dimensionless Rudy-Strikwerda relaxation factor.
+        sigma: f64,
+    },
 }
 
 /// the boundary condition on each of the four sides (west,east,south,north).
@@ -324,6 +350,11 @@ pub(crate) fn ghost_value(
             // inversion. this generic ghost cannot answer it.
             interior
         }
+        // the characteristic boundaries are answered by `ghost_state`, which
+        // sees the whole primitive tuple. reaching this arm means a caller
+        // asked for one variable at a time, which cannot express the
+        // characteristic decomposition, so the interior state is copied.
+        Bc2d::CharacteristicOutflow { .. } | Bc2d::CharacteristicInflow { .. } => interior,
         Bc2d::ProfileInflow { profile, rho, p } => match var {
             0 => *rho,
             3 => *p,
@@ -331,6 +362,130 @@ pub(crate) fn ghost_value(
             // profile is continuous, so evaluating at the true position.
             1 => profile.at(face_pos).0,
             _ => profile.at(face_pos).1,
+        },
+    }
+}
+
+/// the primitive state of one 2d cell: density, both velocities and pressure.
+///
+/// a characteristic boundary needs all four together, so the boundary
+/// layer works on this tuple rather than on one variable at a time.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Prim2d {
+    pub rho: f64,
+    pub u: f64,
+    pub v: f64,
+    pub p: f64,
+}
+
+impl Prim2d {
+    /// the component the variable index selects: 0=rho, 1=u, 2=v, 3=p.
+    pub fn component(&self, var: usize) -> f64 {
+        match var {
+            0 => self.rho,
+            1 => self.u,
+            2 => self.v,
+            _ => self.p,
+        }
+    }
+}
+
+/// the ghost state for one face of a 2d strip.
+///
+/// this is the whole-state form of `ghost_value`. every boundary kind that
+/// does not need to see the variables together is answered by asking
+/// `ghost_value` for each component in turn, so those boundaries behave
+/// exactly as before. a boundary that does need them together computes the
+/// tuple in one pass.
+///
+/// `interior` is the full primitive state of the edge cell, `normal_var` the
+/// velocity component normal to the face (1 for vertical walls, 2 for
+/// horizontal), `face_pos` the coordinate along the inflow plane where the
+/// ghost center sits (pass 0.0 when the side cannot be a profile).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn ghost_state(
+    bc: &Bc2d,
+    interior: Prim2d,
+    normal_var: usize,
+    normal_sign: f64,
+    face_pos: f64,
+    inflow_y: Option<&[f64]>,
+    species_index: usize,
+    dt: f64,
+    l_ref: f64,
+) -> Prim2d {
+    // a boundary that needs every variable together is answered here in one
+    // pass. the current boundary kinds all answer one variable at a time, so
+    // they go through `ghost_value` and keep their behaviour exactly.
+    match bc {
+        Bc2d::CharacteristicOutflow { p_back, sigma } => crate::characteristic::outflow_ghost(
+            interior,
+            normal_var,
+            normal_sign,
+            *p_back,
+            *sigma,
+            l_ref,
+            dt,
+        ),
+        Bc2d::CharacteristicInflow {
+            p_reservoir,
+            t_reservoir,
+            gas_const,
+            sigma,
+        } => crate::characteristic::inflow_ghost(
+            interior,
+            &crate::characteristic::InflowFace {
+                normal_var,
+                normal_sign,
+                p_reservoir: *p_reservoir,
+                t_reservoir: *t_reservoir,
+                gas_const: *gas_const,
+                sigma: *sigma,
+            },
+            l_ref,
+            dt,
+        ),
+        _ => Prim2d {
+            rho: ghost_value(
+                bc,
+                interior.rho,
+                0,
+                normal_var,
+                face_pos,
+                interior.p,
+                inflow_y,
+                species_index,
+            ),
+            u: ghost_value(
+                bc,
+                interior.u,
+                1,
+                normal_var,
+                face_pos,
+                interior.p,
+                inflow_y,
+                species_index,
+            ),
+            v: ghost_value(
+                bc,
+                interior.v,
+                2,
+                normal_var,
+                face_pos,
+                interior.p,
+                inflow_y,
+                species_index,
+            ),
+            p: ghost_value(
+                bc,
+                interior.p,
+                3,
+                normal_var,
+                face_pos,
+                interior.p,
+                inflow_y,
+                species_index,
+            ),
         },
     }
 }
@@ -456,6 +611,11 @@ pub(crate) fn advance2d_capped_dts(
     let p = eos_pressure2d(gamma, &state.rho, &et, &u, &v)?;
     let dti = cfl * g.dx.min(g.dy) / smax_of(&u, &v, &p, &state.rho, gamma, nx * ny);
     let dt = dti.min(max_dt);
+    // the characteristic boundary relaxes over the domain's normal extent.
+    // the rule of thumb is the full domain length, because the acoustic
+    // information the face damps has crossed the whole domain to reach it.
+    let l_ref_x = g.faces_x[nx] - g.faces_x[0];
+    let l_ref_y = g.faces_y[ny] - g.faces_y[0];
 
     // stretched-axis handling: uniform axes keep the exact scalar fast path,
     // non-uniform ones reconstruct and diverge with the true cell metrics.
@@ -490,8 +650,44 @@ pub(crate) fn advance2d_capped_dts(
         let y_row = g.centers_y[j * nx];
         let pad = |c: &[f64], var: usize| -> Vec<f64> {
             let mut out = vec![0.0; nx + 2];
-            out[0] = ghost_value(&bc.west, c[0], var, 1, y_row, pp[0], None, 0);
-            out[nx + 1] = ghost_value(&bc.east, c[nx - 1], var, 1, y_row, pp[nx - 1], None, 0);
+            // the ghost state is computed once per face from the whole
+            // interior tuple, then the requested component is read out.
+            let west = ghost_state(
+                &bc.west,
+                Prim2d {
+                    rho: pr[0],
+                    u: pu[0],
+                    v: pv[0],
+                    p: pp[0],
+                },
+                1,
+                // the west face's outward normal is -x.
+                -1.0,
+                y_row,
+                None,
+                0,
+                dt,
+                l_ref_x,
+            );
+            let east = ghost_state(
+                &bc.east,
+                Prim2d {
+                    rho: pr[nx - 1],
+                    u: pu[nx - 1],
+                    v: pv[nx - 1],
+                    p: pp[nx - 1],
+                },
+                1,
+                // the east face's outward normal is +x.
+                1.0,
+                y_row,
+                None,
+                0,
+                dt,
+                l_ref_x,
+            );
+            out[0] = west.component(var);
+            out[nx + 1] = east.component(var);
             out[1..=nx].copy_from_slice(c);
             out
         };
@@ -554,8 +750,44 @@ pub(crate) fn advance2d_capped_dts(
         let x_ghost_n = 2.0 * g.faces_x[nx] - x_col;
         let pad = |c: &[f64], var: usize| -> Vec<f64> {
             let mut out = vec![0.0; ny + 2];
-            out[0] = ghost_value(&bc.south, c[0], var, 2, x_ghost_s, cp[0], None, 0);
-            out[ny + 1] = ghost_value(&bc.north, c[ny - 1], var, 2, x_ghost_n, cp[ny - 1], None, 0);
+            // the ghost state is computed once per face from the whole
+            // interior tuple, then the requested component is read out.
+            let south = ghost_state(
+                &bc.south,
+                Prim2d {
+                    rho: cr[0],
+                    u: cu[0],
+                    v: cv[0],
+                    p: cp[0],
+                },
+                2,
+                // the south face's outward normal is -y.
+                -1.0,
+                x_ghost_s,
+                None,
+                0,
+                dt,
+                l_ref_y,
+            );
+            let north = ghost_state(
+                &bc.north,
+                Prim2d {
+                    rho: cr[ny - 1],
+                    u: cu[ny - 1],
+                    v: cv[ny - 1],
+                    p: cp[ny - 1],
+                },
+                2,
+                // the north face's outward normal is +y.
+                1.0,
+                x_ghost_n,
+                None,
+                0,
+                dt,
+                l_ref_y,
+            );
+            out[0] = south.component(var);
+            out[ny + 1] = north.component(var);
             out[1..=ny].copy_from_slice(c);
             out
         };
@@ -764,6 +996,9 @@ pub fn advance2d_capped_par(
     let p = eos_pressure2d(gamma, &state.rho, &et, &u, &v)?;
     let dti = cfl * g.dx.min(g.dy) / smax_of(&u, &v, &p, &state.rho, gamma, nx * ny);
     let dt = dti.min(max_dt);
+    // the characteristic boundary relaxes over the domain's normal extent.
+    let l_ref_x = g.faces_x[nx] - g.faces_x[0];
+    let l_ref_y = g.faces_y[ny] - g.faces_y[0];
     let unif_x = axis_uniform(&g.dxs);
     let unif_y = axis_uniform(&g.dys);
     // a shared reference for the read-only flux closures so they can be Sync.
@@ -790,8 +1025,44 @@ pub fn advance2d_capped_par(
         let y_row = g.centers_y[j * nx];
         let pad = |c: &[f64], var: usize| -> Vec<f64> {
             let mut out = vec![0.0; nx + 2];
-            out[0] = ghost_value(&bc.west, c[0], var, 1, y_row, pp[0], None, 0);
-            out[nx + 1] = ghost_value(&bc.east, c[nx - 1], var, 1, y_row, pp[nx - 1], None, 0);
+            // the ghost state is computed once per face from the whole
+            // interior tuple, then the requested component is read out.
+            let west = ghost_state(
+                &bc.west,
+                Prim2d {
+                    rho: pr[0],
+                    u: pu[0],
+                    v: pv[0],
+                    p: pp[0],
+                },
+                1,
+                // the west face's outward normal is -x.
+                -1.0,
+                y_row,
+                None,
+                0,
+                dt,
+                l_ref_x,
+            );
+            let east = ghost_state(
+                &bc.east,
+                Prim2d {
+                    rho: pr[nx - 1],
+                    u: pu[nx - 1],
+                    v: pv[nx - 1],
+                    p: pp[nx - 1],
+                },
+                1,
+                // the east face's outward normal is +x.
+                1.0,
+                y_row,
+                None,
+                0,
+                dt,
+                l_ref_x,
+            );
+            out[0] = west.component(var);
+            out[nx + 1] = east.component(var);
             out[1..=nx].copy_from_slice(c);
             out
         };
@@ -841,8 +1112,44 @@ pub fn advance2d_capped_par(
         let x_ghost_n = 2.0 * g.faces_x[nx] - x_col;
         let pad = |c: &[f64], var: usize| -> Vec<f64> {
             let mut out = vec![0.0; ny + 2];
-            out[0] = ghost_value(&bc.south, c[0], var, 2, x_ghost_s, cp[0], None, 0);
-            out[ny + 1] = ghost_value(&bc.north, c[ny - 1], var, 2, x_ghost_n, cp[ny - 1], None, 0);
+            // the ghost state is computed once per face from the whole
+            // interior tuple, then the requested component is read out.
+            let south = ghost_state(
+                &bc.south,
+                Prim2d {
+                    rho: cr[0],
+                    u: cu[0],
+                    v: cv[0],
+                    p: cp[0],
+                },
+                2,
+                // the south face's outward normal is -y.
+                -1.0,
+                x_ghost_s,
+                None,
+                0,
+                dt,
+                l_ref_y,
+            );
+            let north = ghost_state(
+                &bc.north,
+                Prim2d {
+                    rho: cr[ny - 1],
+                    u: cu[ny - 1],
+                    v: cv[ny - 1],
+                    p: cp[ny - 1],
+                },
+                2,
+                // the north face's outward normal is +y.
+                1.0,
+                x_ghost_n,
+                None,
+                0,
+                dt,
+                l_ref_y,
+            );
+            out[0] = south.component(var);
+            out[ny + 1] = north.component(var);
             out[1..=ny].copy_from_slice(c);
             out
         };

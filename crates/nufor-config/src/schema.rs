@@ -21,6 +21,10 @@ pub struct CaseConfig {
     /// immersed analytic body; absent means an empty domain.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub body: Option<BodySection>,
+    /// optional damping sponge on the outer edges; soaks up acoustic
+    /// energy before it can reflect off the boundaries.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sponge: Option<SpongeSpec>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -424,8 +428,10 @@ pub struct Mesh {
     /// geometric growth ratio on a clustered axis (source = "clustered").
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub growth: Option<f64>,
-    /// where source = "clustered" refines: "wall" (bottom), "top", or
-    /// "channel" (both sides); defaults to "wall".
+    /// where source = "clustered" refines: "wall" (bottom), "top",
+    /// "channel" (both sides), or "midplane" (the center face); defaults
+    /// to "wall". Midplane uses first_cell at the center and growth as the
+    /// maximum permitted ratio, reducing it to fit the half-domain.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cluster: Option<String>,
 }
@@ -512,6 +518,12 @@ pub struct OutflowState {
     /// ignored: the outflow takes its temperature from the interior.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub t: Option<f64>,
+    /// the relaxation coefficient of a characteristic outflow, the
+    /// dimensionless sigma of the Rudy-Strikwerda pressure relaxation.
+    /// zero makes the face perfectly non-reflecting, which cannot hold
+    /// the mean pressure at the target.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub relaxation: Option<f64>,
 }
 
 /// an immersed analytic body. the meridian is evaluated per cell; the
@@ -576,6 +588,44 @@ pub struct Boundaries {
     pub injector_area: Option<f64>,
 }
 
+/// a damping sponge: an outer band of cells that relaxes the state
+/// toward the freestream with a strength that ramps quadratically from
+/// zero at the inner edge to `strength` at the boundary. applied once per
+/// full step, after the heun average.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SpongeSpec {
+    /// number of cells the sponge spans on each active edge.
+    pub depth_cells: usize,
+    /// physical width of the sponge band on each active edge, in metres.
+    ///
+    /// a cell count is not a physical depth: on a graded axis the outer
+    /// cells are the coarse ones, so a band of N cells can span metres
+    /// and reach past the body. when set, the band is cut at this width
+    /// as well, and the cell count stays as the upper limit.
+    #[serde(default)]
+    pub depth_m: Option<f64>,
+    /// e-folds of acoustic amplitude the band absorbs during one transit
+    /// of the band. the peak relaxation rate is derived from this number,
+    /// the sound speed and the band's geometry, so the same setting
+    /// absorbs the same amount on any grid. the ramp is quadratic:
+    /// w(d) = (1 - d/depth)^2, d measured from the boundary inward.
+    pub absorption: f64,
+    /// which edges carry the sponge; absent means all four.
+    #[serde(default)]
+    pub edges: Option<Vec<SpongeEdge>>,
+}
+
+/// which outer edge a sponge covers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SpongeEdge {
+    Left,
+    Right,
+    Top,
+    Bottom,
+}
+
 /// how a profile-inflow side prescribes its boundary layer.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "snake_case", tag = "type")]
@@ -620,6 +670,16 @@ pub enum BoundaryKind {
     SlipWall,
     /// supersonic outflow: the ghost copies the interior state.
     SupersonicOutflow,
+    /// a subsonic characteristic outflow: the ghost is built from the
+    /// linearized-euler characteristic decomposition, so an acoustic wave
+    /// reaching the face leaves instead of reflecting. the back pressure
+    /// comes from `outflow_state.p`.
+    CharacteristicOutflow,
+    /// a subsonic characteristic inflow: the ghost is built from the
+    /// linearized-euler characteristic decomposition, so the face passes
+    /// acoustic information in both directions. the reservoir state comes
+    /// from `inflow_state`.
+    CharacteristicInflow,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]

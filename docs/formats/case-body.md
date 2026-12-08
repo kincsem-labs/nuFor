@@ -12,9 +12,16 @@ page documents both. The base format lives in
 
 `[body]` is optional. A case without it is an empty domain. With it,
 the runner masks solid cells each step: any cell center inside the
-body carries a quiescent reference state, and the flow solves around
-it. The body is a body of revolution in axisymmetric runs and a
-2D solid in planar runs.
+body carries the freestream state, and the flow solves around it. The
+body is a body of revolution in axisymmetric runs and a 2D solid in
+planar runs.
+
+The solid cells hold the freestream rather than a quiescent reference.
+A quiescent fill puts a cold dense slug next to the wall, and the
+MUSCL stencil at the first fluid row reads it, so the boundary layer
+starts from a pressure and density step that the freestream never had.
+The wall fluxes own the braking instead: the no-slip wall removes the
+normal momentum and the shear removes the tangential velocity.
 
 The section is tagged by `type`:
 
@@ -57,6 +64,37 @@ A closed polygon from its vertices, ordered around the boundary.
 |-----|------|------------|---------|
 | `verts` | [[x, y], ...] | >= 3 points | Vertex list in mesh units. |
 
+## Aerodynamic coefficients
+
+A case with a body reports pressure coefficients in its run log:
+
+```
+aero coefficients (pressure only):
+  C_D 0.0567
+  C_L 0.6340
+  L/D 11.1895
+  (surface samples 654, q_inf 4433.0 Pa, A_ref 0.09999922138196878, L_ref 0.09999922138196878)
+```
+
+The drag and lift come from an edge integral of the surface pressure
+around the body outline, and the reference dimensions come from the
+geometry itself:
+
+| Lane | `A_ref` | `L_ref` |
+|------|---------|---------|
+| planar (`euler_2d`, `rans_2d_sa`) | chord times unit depth | chord |
+| axisymmetric (`euler_axi`) | pi times the radius squared | the diameter |
+
+A case can override the reference length with `physics.reference.l`,
+which sets `L_ref` and, in the axisymmetric lane, the radius the
+frontal area is built from. Without it, the chord of a polygon or the
+diameter of a circle sets the length.
+
+The pressure is sampled from the first fluid cell off the wall, so the
+integral sees the resolved pressure rather than a value stored in the
+solid cells. The band of cells touching the wall does not appear in
+the reference area: it is a sampling stencil, not a wing.
+
 ## Axisymmetric runs
 
 Set `physics.equations = "euler_axi"` for the axisymmetric Euler
@@ -87,6 +125,29 @@ The kinds join the existing set (`wall`, `inflow`, `outflow`,
 | `supersonic_outflow` | Supersonic outflow: the ghost copies the interior state, waves leave freely. |
 | `subsonic_outflow` | Subsonic outflow at a fixed back pressure; see `[boundaries.outflow_state]` below. |
 | `reservoir_inflow` | Reservoir inflow: the ghost is the isentropic expansion of a (pt, tt) reservoir to the local interior pressure. The axisymmetric chamber's injector treatment. |
+| `characteristic_inflow` | Subsonic characteristic inflow: the ghost is built from the linearized-euler characteristic decomposition, so an acoustic wave entering the face is imposed rather than reflected. Reads its reservoir state from `[boundaries.inflow_state]`. |
+| `characteristic_outflow` | Subsonic characteristic outflow: the ghost is built from the linearized-euler characteristic decomposition, so an acoustic wave reaching the face leaves rather than reflecting. Reads its back pressure from `[boundaries.outflow_state]`. |
+
+The characteristic boundaries use the outward-normal convention: the
+incoming acoustic family is `C_minus = p - rho * c * u_n` at every face,
+where `u_n` is the velocity along the outward normal. A face whose local
+normal Mach number reaches one, whose flow reverses, or whose ghost would
+carry a negative density or pressure falls back to a plain extrapolation.
+The relaxation factor is `boundaries.outflow_state.relaxation`, and
+`boundaries.outflow_state.p` is the pressure the outflow face holds.
+
+```toml
+[boundaries]
+left = "characteristic_inflow"
+right = "characteristic_outflow"
+
+[boundaries.outflow_state]
+p = 101325.0
+relaxation = 0.25
+```
+
+The characteristic boundaries are the 2D Euler and viscous lanes. The
+axisymmetric SA lane treats them as transmissive.
 
 A `supersonic_inflow` side reads its state from an adjacent
 `[boundaries.inflow_state]` table rather than an inline value, so the

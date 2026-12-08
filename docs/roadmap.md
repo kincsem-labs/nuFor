@@ -542,21 +542,21 @@ routes, and the UI gains the editor plus plane-slice views.
 ## Aeroshell work, now
 
 The four-station trajectory sweep at alpha 22.5 is validated at
-320x176. The honest reads: L/D 0.55-0.72 rising with altitude across
-the sweep; peak shock-layer temperatures 5.1-14.0 kK confirm the
-thermal environment scale; peak pressures to 1.09 MPa now read off the
-rebuilt CEA grid (101 pressures to 10.1 MPa, 30 temperatures to
-30000 K, sensible internal energy) instead of clamping at the old
-table's 1 MPa cap. The 1280x640 anchor re-measured on the new grid
-reads C_D 0.406, L/D 0.371, peak pressure 1.17 MPa at 8217 K, and
-lands inside the Newtonian trim band; the previous anchor numbers
-(3.96 h for 11549 steps) predate the rebuild. Wall heat flux became
-citable output since the Fay-Riddell gate validated the wall
-closures, and the conductor reads as a quasi-steady band (mean 10.9,
-spread 7.4 to 14.0 W/cm2) against the planar closed form's 8.5. The defensible
-report posture: Newtonian numbers stay the design basis, the CFD sweep
-is the confirmatory run with a limitations paragraph, and the
-nonequilibrium and heating upgrades are the path.
+320x176. The honest reads: L/D 0.318-0.341 across the sweep, flat to
+within 7 % from the 30 km station to the 42.5 km edge; peak shock-layer
+temperatures 5.1-14.7 kK confirm the thermal environment scale; peak
+pressures to 1.09 MPa now read off the rebuilt CEA grid (101 pressures
+to 10.1 MPa, 30 temperatures to 30000 K, sensible internal energy)
+instead of clamping at the old table's 1 MPa cap. The drag and lift
+coefficients are normalized on the body chord measured from the geometry,
+so the four stations are directly comparable to each other and to any
+other body in the same units. Wall heat flux became citable output since
+the Fay-Riddell gate validated the wall closures, and the conductor reads
+as a quasi-steady band (mean 10.9, spread 7.4 to 14.0 W/cm2) against the
+planar closed form's 8.5. The defensible report posture: Newtonian numbers
+stay the design basis, the CFD sweep is the confirmatory run with a
+limitations paragraph, and the nonequilibrium and heating upgrades are the
+path.
 
 ## Rocket engine CFD
 

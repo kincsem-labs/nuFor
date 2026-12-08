@@ -198,6 +198,7 @@ pub fn advance2d_combustion(
         Some(crate::axi::SpeciesField::Combustion9(&*species)),
         nthreads,
         None,
+        dt,
     )?;
 
     let mut resid = 0.0f64;
@@ -370,6 +371,9 @@ pub fn debug_comb_fx_row(
         Some(crate::axi::SpeciesField::Combustion9(species)),
         1,
         None,
+        // the debug helper has no march increment, so the characteristic
+        // face's relaxation sees no pseudo-time step.
+        0.0,
     )
     .ok()?;
     let row: Vec<[f64; 4]> = (0..=nx)
@@ -436,6 +440,7 @@ pub fn advance2d_combustion_axi(
         Some(crate::axi::SpeciesField::Combustion9(species)),
         nthreads,
         wall,
+        dt,
     )?;
 
     // the annular update: r-weighted radial flux difference plus the

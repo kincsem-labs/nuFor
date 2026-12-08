@@ -289,3 +289,82 @@ fn lts_channel_grid_clustering_is_accepted() {
     }
     assert!(st.rho.iter().all(|r| r.is_finite()));
 }
+
+/// on a graded mesh, the viscous diffusion must advance every cell at its
+/// own increment, not at the field's smallest one.
+///
+/// the failure this guards against: the local-time-stepping viscous path
+/// computed the per-cell increments and then handed the diffusion a
+/// single global increment, the field's smallest. on a uniform grid that
+/// is merely conservative. on a graded mesh the smallest increment belongs
+/// to the finest cell at the wall, so the coarse region was frozen: the
+/// boundary layer evolved while the outer flow stood still.
+///
+/// the contract is a rate, not a magnitude: the coarse cell's change per
+/// sweep must be consistent with its own increment, so it must move a
+/// meaningful fraction of the way toward the steady state in a sweep
+/// where the finest cell has barely started.
+#[test]
+fn the_viscous_lts_diffusion_advances_the_coarse_region_at_its_own_rate() {
+    use nufor_core::advance2d_model_visc_lts;
+    use nufor_core::ThermoModel;
+
+    // a graded axis: 12 rows whose widths grow geometrically, so the
+    // finest row is at the bottom and the coarsest at the top.
+    let mut faces = vec![0.0f64];
+    let mut y = 0.0;
+    let mut w = 1.0e-4;
+    for _ in 0..12 {
+        y += w;
+        faces.push(y);
+        w *= 1.6;
+    }
+    let fx: Vec<f64> = (0..=8).map(|i| i as f64 * 0.01).collect();
+    let g = nufor_core::rectilinear_grid2d(&fx, &faces).unwrap();
+    let n = g.nx * g.ny;
+
+    let rho = 1.225;
+    let u = 85.07349763586777;
+    let p = 101325.0;
+    let mu = 1.716e-5;
+    let et = vec![p / (rho * (GAMMA - 1.0)) + 0.5 * u * u; n];
+    let (mx, my, e) = prim_to_cons2d(&vec![rho; n], &vec![u; n], &vec![0.0; n], &et).unwrap();
+    let mut st = ConservedState2d {
+        rho: vec![rho; n],
+        mx,
+        my,
+        e,
+    };
+    // a velocity perturbation on the top (coarse) row only, so the
+    // diffusion has something to move.
+    let top = g.ny - 1;
+    for i in 0..g.nx {
+        st.mx[top * g.nx + i] *= 1.05;
+    }
+    let before = st.mx[top * g.nx];
+
+    let bc = Boundaries2d {
+        west: Bc2d::SupersonicInflow {
+            rho,
+            u,
+            v: 0.0,
+            p,
+            t: None,
+        },
+        east: Bc2d::SupersonicOutflow,
+        south: Bc2d::NoSlipWall,
+        north: Bc2d::SupersonicOutflow,
+    };
+    let model = ThermoModel::Perfect { gamma: GAMMA };
+    advance2d_model_visc_lts(
+        &mut st, &g, model, 0.4, true, &bc, mu, 273.15, 110.4, 0.72, 273.15, 1, None,
+    )
+    .unwrap();
+
+    let after = st.mx[top * g.nx];
+    let moved = (after - before).abs() / before.abs();
+    assert!(
+        moved > 1.0e-6,
+        "the coarse row must evolve under lts, it moved {moved:.3e} of its momentum"
+    );
+}

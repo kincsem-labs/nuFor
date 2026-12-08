@@ -22,6 +22,9 @@ const LEGACY_MAGIC: &[u8; 6] = b"NUFR1\0";
 const MAGIC2D: &[u8; 4] = b"NUF2";
 /// magic of the 2d layout that also carries the species composition planes.
 const MAGIC2DS: &[u8; 4] = b"NUFS";
+/// magic of the trailing block that records the mesh a 2d restart was
+/// written on, so a restart cannot be read onto a different grid.
+const MAGIC2DM: &[u8; 4] = b"NUFM";
 /// an upper bound on n so a corrupt size field cannot drive a huge allocation.
 const MAX_CELLS: u64 = 100_000_000;
 /// reserved header bytes for n, gamma, time, and step.
@@ -67,10 +70,50 @@ pub struct RestartData2d {
     /// the species composition planes, one per species, when the file was
     /// written in the species layout; absent in the conserved-only file.
     pub species: Option<Vec<Vec<f64>>>,
+    /// the x face coordinates of the mesh the file was written on, when the
+    /// writer recorded them. absent in a file written without a mesh.
+    pub mesh_faces: Option<Vec<f64>>,
+    /// the y face coordinates of the mesh the file was written on, when the
+    /// writer recorded them. absent in a file written without a mesh.
+    pub mesh_faces_y: Option<Vec<f64>>,
+}
+
+/// whether the face coordinates recorded in a restart match a mesh.
+///
+/// the comparison is on the face coordinates, not the cell count, because
+/// a cell count does not identify a graded grid. two grids can share a
+/// shape and differ in their face coordinates, and reading a restart
+/// written on one onto the other would apply the field to the wrong
+/// physical locations with no error.
+///
+/// the tolerance is scaled to the domain, so a uniform grid round-trips
+/// through the file's exact binary representation while a genuinely
+/// different mesh still fails.
+pub fn mesh_matches(g: &crate::grid2d::Grid2d, fx: Option<&[f64]>, fy: Option<&[f64]>) -> bool {
+    let (Some(fx), Some(fy)) = (fx, fy) else {
+        // a restart written without a mesh block carries no identity to
+        // check, so it is accepted.
+        return true;
+    };
+    if fx.len() != g.faces_x.len() || fy.len() != g.faces_y.len() {
+        return false;
+    }
+    let span = (g.xmax - g.xmin)
+        .abs()
+        .max((g.ymax - g.ymin).abs())
+        .max(1.0);
+    let tol = 1.0e-12 * span;
+    fx.iter()
+        .zip(g.faces_x.iter())
+        .all(|(a, b)| (a - b).abs() <= tol)
+        && fy
+            .iter()
+            .zip(g.faces_y.iter())
+            .all(|(a, b)| (a - b).abs() <= tol)
 }
 
 /// the header fields carried by a 2d restart file.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Restart2dMeta {
     /// grid columns.
     pub nx: usize,
@@ -82,6 +125,11 @@ pub struct Restart2dMeta {
     pub time: f64,
     /// the number of steps taken.
     pub step: u64,
+    /// the x face coordinates of the mesh the state belongs to, written into
+    /// the file so a restart cannot be read onto a different grid.
+    pub mesh_faces: Option<Vec<f64>>,
+    /// the y face coordinates of the mesh the state belongs to.
+    pub mesh_faces_y: Option<Vec<f64>>,
 }
 
 /// writes a full 2d state to a restart file in the NUF2 layout.
@@ -151,7 +199,79 @@ fn write_restart2d_impl(
             out.extend_from_slice(&v.to_le_bytes());
         }
     }
+    write_mesh_block(
+        &mut out,
+        meta.mesh_faces.as_deref(),
+        meta.mesh_faces_y.as_deref(),
+    );
     std::fs::write(path, &out).map_err(|_| Error::KernelFailure)
+}
+
+/// append the block that records the mesh a restart was written on.
+///
+/// a cell count does not identify a mesh: two graded grids can have the
+/// same shape and different face coordinates, so reading a restart written
+/// on one onto the other applies the field to the wrong physical
+/// locations with no error. the block carries the face coordinates, so the
+/// reader can refuse that mismatch.
+///
+/// the block is appended after the state planes, so a file without it
+/// still reads as the plain layout.
+fn write_mesh_block(out: &mut Vec<u8>, fx: Option<&[f64]>, fy: Option<&[f64]>) {
+    let (Some(fx), Some(fy)) = (fx, fy) else {
+        return;
+    };
+    if fx.len() < 2 || fy.len() < 2 {
+        return;
+    }
+    out.extend_from_slice(MAGIC2DM);
+    out.extend_from_slice(&(fx.len() as u64).to_le_bytes());
+    out.extend_from_slice(&(fy.len() as u64).to_le_bytes());
+    for v in fx {
+        out.extend_from_slice(&v.to_le_bytes());
+    }
+    for v in fy {
+        out.extend_from_slice(&v.to_le_bytes());
+    }
+}
+
+/// read the trailing mesh block, when the file carries one.
+///
+/// the block starts at the first `NUFM` magic at or after the state
+/// planes. a file without the block reports no mesh.
+fn read_mesh_block(bytes: &[u8], start: usize) -> Option<(Vec<f64>, Vec<f64>)> {
+    if bytes.len() < start + MAGIC2DM.len() + 16 {
+        return None;
+    }
+    let mut pos = start;
+    while pos + MAGIC2DM.len() + 16 <= bytes.len() {
+        if &bytes[pos..pos + 4] != MAGIC2DM {
+            pos += 1;
+            continue;
+        }
+        let nx = u64::from_le_bytes(bytes[pos + 4..pos + 12].try_into().ok()?) as usize;
+        let ny = u64::from_le_bytes(bytes[pos + 12..pos + 20].try_into().ok()?) as usize;
+        if nx < 2 || ny < 2 {
+            return None;
+        }
+        let need = pos + 20 + (nx + ny) * 8;
+        if need > bytes.len() {
+            return None;
+        }
+        let mut fx = Vec::with_capacity(nx);
+        let mut cur = pos + 20;
+        for _ in 0..nx {
+            fx.push(f64::from_le_bytes(bytes[cur..cur + 8].try_into().ok()?));
+            cur += 8;
+        }
+        let mut fy = Vec::with_capacity(ny);
+        for _ in 0..ny {
+            fy.push(f64::from_le_bytes(bytes[cur..cur + 8].try_into().ok()?));
+            cur += 8;
+        }
+        return Some((fx, fy));
+    }
+    None
 }
 
 /// writes a full 2d state plus the species composition planes to a restart
@@ -200,6 +320,11 @@ pub fn write_restart2d_species(
             out.extend_from_slice(&v.to_le_bytes());
         }
     }
+    write_mesh_block(
+        &mut out,
+        meta.mesh_faces.as_deref(),
+        meta.mesh_faces_y.as_deref(),
+    );
     std::fs::write(path, &out).map_err(|_| Error::KernelFailure)
 }
 
@@ -229,10 +354,20 @@ pub fn read_restart2d_species(path: &Path) -> Result<RestartData2d, Error> {
     {
         return Err(Error::InvalidArgs);
     }
-    if bytes.len() != MAGIC2DS.len() + HDR2DS + (4 + ns) * n * 8 {
+    let base = MAGIC2DS.len() + HDR2DS;
+    if bytes.len() < base + (4 + ns) * n * 8 {
         return Err(Error::InvalidArgs);
     }
-    let mut cur = MAGIC2DS.len() + HDR2DS;
+    let mesh = read_mesh_block(&bytes, base + (4 + ns) * n * 8);
+    let mesh_len = if mesh.is_some() {
+        bytes.len() - (base + (4 + ns) * n * 8)
+    } else {
+        0
+    };
+    if bytes.len() - base - mesh_len != (4 + ns) * n * 8 {
+        return Err(Error::InvalidArgs);
+    }
+    let mut cur = base;
     let mut take = |count: usize| -> Vec<f64> {
         let mut v = Vec::with_capacity(count);
         for _ in 0..count {
@@ -247,6 +382,10 @@ pub fn read_restart2d_species(path: &Path) -> Result<RestartData2d, Error> {
     let my = take(n);
     let e = take(n);
     let species: Vec<Vec<f64>> = (0..ns).map(|_| take(n)).collect();
+    let (mesh_faces, mesh_faces_y) = match mesh {
+        Some((fx, fy)) => (Some(fx), Some(fy)),
+        None => (None, None),
+    };
     Ok(RestartData2d {
         state: crate::state2d::ConservedState2d { rho, mx, my, e },
         nx,
@@ -256,6 +395,8 @@ pub fn read_restart2d_species(path: &Path) -> Result<RestartData2d, Error> {
         step,
         aux: None,
         species: Some(species),
+        mesh_faces,
+        mesh_faces_y,
     })
 }
 
@@ -282,12 +423,30 @@ pub fn read_restart2d(path: &Path) -> Result<RestartData2d, Error> {
     {
         return Err(Error::InvalidArgs);
     }
-    if bytes.len() != MAGIC2D.len() + HDR2D + 4 * n * 8
-        && bytes.len() != MAGIC2D.len() + HDR2D + 5 * n * 8
-    {
+    // the file is the state planes, optionally an aux plane, and
+    // optionally the trailing mesh block. the mesh block's size depends on
+    // the face counts, so the exact total is computed after the planes are
+    // located.
+    let base = MAGIC2D.len() + HDR2D;
+    if bytes.len() < base + 4 * n * 8 {
         return Err(Error::InvalidArgs);
     }
-    let mut cur = MAGIC2D.len() + HDR2D;
+    let mesh = read_mesh_block(&bytes, base + 4 * n * 8);
+    let mesh_len = if mesh.is_some() {
+        // the block is the tail of the file, so its length is the
+        // difference from the state's end.
+        bytes.len() - (base + 4 * n * 8)
+    } else {
+        0
+    };
+    let state_end = base + 4 * n * 8;
+    let remaining = bytes.len() - state_end;
+    // the remaining bytes are the aux plane and/or the mesh block.
+    let aux_len = remaining - mesh_len;
+    if aux_len != 0 && aux_len != n * 8 {
+        return Err(Error::InvalidArgs);
+    }
+    let mut cur = base;
     let mut take = |count: usize| -> Vec<f64> {
         let mut v = Vec::with_capacity(count);
         for _ in 0..count {
@@ -301,8 +460,15 @@ pub fn read_restart2d(path: &Path) -> Result<RestartData2d, Error> {
     let mx = take(n);
     let my = take(n);
     let e = take(n);
-    let want_aux = bytes.len() - (MAGIC2D.len() + HDR2D + 4 * n * 8) == n * 8;
-    let aux = if want_aux { Some(take(n)) } else { None };
+    let aux = if aux_len == n * 8 {
+        Some(take(n))
+    } else {
+        None
+    };
+    let (mesh_faces, mesh_faces_y) = match mesh {
+        Some((fx, fy)) => (Some(fx), Some(fy)),
+        None => (None, None),
+    };
     Ok(RestartData2d {
         state: crate::state2d::ConservedState2d { rho, mx, my, e },
         nx,
@@ -312,6 +478,8 @@ pub fn read_restart2d(path: &Path) -> Result<RestartData2d, Error> {
         step,
         aux,
         species: None,
+        mesh_faces,
+        mesh_faces_y,
     })
 }
 

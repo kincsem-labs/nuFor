@@ -145,6 +145,8 @@ fn restart2d_without_aux_reads_with_aux_none() {
         Restart2dMeta {
             nx: 2,
             ny: 2,
+            mesh_faces: None,
+            mesh_faces_y: None,
             gamma: 1.4,
             time: 0.5,
             step: 42,
@@ -168,6 +170,8 @@ fn restart2d_preserves_the_step_counter() {
         Restart2dMeta {
             nx: 2,
             ny: 2,
+            mesh_faces: None,
+            mesh_faces_y: None,
             gamma: 1.4,
             time: 0.25,
             step: 4242,
@@ -191,6 +195,8 @@ fn restart2d_aux_round_trips_bit_exactly() {
         Restart2dMeta {
             nx: 2,
             ny: 2,
+            mesh_faces: None,
+            mesh_faces_y: None,
             gamma: 1.4,
             time: 0.75,
             step: 77,
@@ -216,6 +222,8 @@ fn restart2d_aux_length_mismatch_is_rejected() {
             Restart2dMeta {
                 nx: 2,
                 ny: 2,
+                mesh_faces: None,
+                mesh_faces_y: None,
                 gamma: 1.4,
                 time: 0.0,
                 step: 0,
@@ -237,6 +245,8 @@ fn restart2d_garbage_trailing_block_is_rejected() {
         Restart2dMeta {
             nx: 2,
             ny: 2,
+            mesh_faces: None,
+            mesh_faces_y: None,
             gamma: 1.4,
             time: 0.0,
             step: 1,
@@ -261,6 +271,8 @@ fn restart2d_header_dims_must_match_payload_count() {
         Restart2dMeta {
             nx: 2,
             ny: 2,
+            mesh_faces: None,
+            mesh_faces_y: None,
             gamma: 1.4,
             time: 0.0,
             step: 1,

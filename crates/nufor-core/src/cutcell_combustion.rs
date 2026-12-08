@@ -296,6 +296,7 @@ pub fn advance2d_combustion_axi_cut(
         Some(SpeciesField::Combustion9(&*species)),
         nthreads,
         None,
+        dt,
     )?;
 
     // the WALL FACES: a face the body's boundary lies flush against

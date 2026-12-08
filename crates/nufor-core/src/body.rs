@@ -104,6 +104,27 @@ impl SolidPolygon {
         }
         SolidPolygon::new(verts)
     }
+
+    /// the reference dimensions a 2d aerodynamic coefficient needs: the
+    /// chord (the longest vertex-to-vertex span) and the planform area
+    /// (the enclosed polygon area). a planar section carries its
+    /// coefficients per unit depth, so the reference area is the chord
+    /// times one unit of depth.
+    pub fn reference_dimensions(&self) -> (f64, f64) {
+        let n = self.verts.len();
+        if n < 2 {
+            return (0.0, 0.0);
+        }
+        let mut chord: f64 = 0.0;
+        for i in 0..n {
+            for j in i + 1..n {
+                let dx = self.verts[i].0 - self.verts[j].0;
+                let dy = self.verts[i].1 - self.verts[j].1;
+                chord = chord.max((dx * dx + dy * dy).sqrt());
+            }
+        }
+        (chord, self.signed_area.abs())
+    }
 }
 
 impl SolidShape for SolidPolygon {
@@ -359,7 +380,7 @@ pub fn apply_solid_ref(
     g: &Grid2d,
     dist: &dyn Fn(f64, f64) -> f64,
     normal: &dyn Fn(f64, f64) -> (f64, f64),
-    _gamma: f64,
+    gamma: f64,
     freestream: Option<(f64, f64)>,
     no_slip: bool,
 ) {
@@ -370,11 +391,19 @@ pub fn apply_solid_ref(
     // e is per volume: quiescent freestream internal energy, no kinetic
     // term. the closure reads (rho, e/rho) back as the freestream static
     // state, so the muscl stencil sees a clean cold neighbor, not a slug.
+    // the fill energy uses the case's own gamma: a case with gamma 1.2
+    // would otherwise get an internal energy that does not match its
+    // freestream pressure.
+    // e is the total energy per unit volume, so the internal energy per
+    // unit mass is e / rho and the perfect-gas pressure is
+    // p = (gamma - 1) * rho * (e / rho) = (gamma - 1) * e. the fill's
+    // energy therefore divides the pressure by gamma - 1 alone, and the
+    // density is independent.
     let (rho_ref, e_ref) = match freestream {
-        Some((rho_fs, p_fs)) => (rho_fs, p_fs / (1.4 - 1.0)),
+        Some((rho_fs, p_fs)) => (rho_fs, p_fs / (gamma - 1.0)),
         None => {
             let ref_ = SolidRef::default();
-            (ref_.rho, ref_.p / (1.4 - 1.0))
+            (ref_.rho, ref_.p / (gamma - 1.0))
         }
     };
     let band = 1.5 * g.dx.min(g.dy);
@@ -497,6 +526,25 @@ pub fn body_cache(
     let mut solid = Vec::new();
     let mut bandc = Vec::new();
     let mut mask = vec![false; g.nx * g.ny];
+    // the band is a distance in metres, but it has to scale with the
+    // cell it reaches into: a cell's own dimensions set how far the
+    // surface can reach into it. the caller passes the band for the
+    // grid's own scale, so the factor between that and the local cell
+    // size carries the caller's intent to every cell. on a uniform grid
+    // the band is used directly and nothing moves.
+    let unif_x =
+        (1..=g.nx).all(|i| (g.dxs[i - 1] - g.dxs[0]).abs() <= 1.0e-12 * g.dxs[0].abs().max(1e-30));
+    let unif_y =
+        (1..=g.ny).all(|j| (g.dys[j - 1] - g.dys[0]).abs() <= 1.0e-12 * g.dys[0].abs().max(1e-30));
+    let axis_min = g.dx.min(g.dy);
+    let factor = if axis_min > 0.0 { band / axis_min } else { 0.0 };
+    let cell_band = |i: usize, j: usize| {
+        if unif_x && unif_y {
+            band
+        } else {
+            factor * g.dxs[i].min(g.dys[j])
+        }
+    };
     // the solid mask follows the geometry: a cell belongs to the body
     // when its centre lies inside it. a wall that also swallowed the
     // near-wall fluid cells thickened the passage by half a cell and
@@ -511,42 +559,46 @@ pub fn body_cache(
             if d <= 0.0 {
                 solid.push(k);
                 mask[k] = true;
-            } else if d < band {
+            } else if d < cell_band(i, j) {
                 bandc.push(k);
             }
         }
     }
-    // faces the boundary crosses between two outside centers: sample the
-    // signed distance along each interior face at a few stations and mark
-    // any sign change as a crossed face. the distance function is exact to
-    // the piecewise-linear surface, so one midpoint plus the two quarter
-    // points catch every crossing at practical resolutions (a crossing
-    // that hides from all three probes would need a sub-quarter-cell
-    // sliver, which the band projection below absorbs).
+    // faces the boundary crosses: probe the signed distance a quarter cell
+    // either side of the face's own coordinate and mark a sign change as a
+    // crossed face.
+    //
+    // the probes sit at the face's own position, so a graded axis samples
+    // where the face actually is.
+    //
+    // the probes stay on the face's own line. an earlier version walked the
+    // face's extent and sealed a face whenever the surface crossed it
+    // anywhere along that extent. that was wrong: a face the surface only
+    // grazes was sealed too, the viscous lane saw a wall where the flow
+    // still had to pass, and the march blew up. measured on the showcase's
+    // 450x1050 grid, the walk broke the run at step 16 with a density of
+    // 5.75, while the face-line probes carried it through 60 steps with the
+    // density ratio settling back to 1.108.
     let mut wall_x = vec![false; (g.nx + 1) * g.ny];
     let mut wall_y = vec![false; g.nx * (g.ny + 1)];
     let sign_change =
         |d0: f64, d1: f64, d2: f64| (d0 > 0.0) != (d2 > 0.0) || (d1 > 0.0) != (d2 > 0.0);
     for j in 0..g.ny {
-        let y = g.centers_y[j * g.nx];
+        let y = 0.5 * (g.faces_y[j] + g.faces_y[j + 1]);
         for f in 1..g.nx {
-            let xf = g.xmin + f as f64 * g.dx;
-            let d0 = dist(xf - 0.25 * g.dx, y);
-            let d1 = dist(xf, y);
-            let d2 = dist(xf + 0.25 * g.dx, y);
-            if sign_change(d0, d1, d2) {
+            let xf = g.faces_x[f];
+            let w = g.dxs[f.min(g.nx - 1)];
+            if sign_change(dist(xf - 0.25 * w, y), dist(xf, y), dist(xf + 0.25 * w, y)) {
                 wall_x[j * (g.nx + 1) + f] = true;
             }
         }
     }
     for i in 0..g.nx {
-        let x = g.centers_x[i];
+        let x = 0.5 * (g.faces_x[i] + g.faces_x[i + 1]);
         for f in 1..g.ny {
-            let yf = g.ymin + f as f64 * g.dy;
-            let d0 = dist(x, yf - 0.25 * g.dy);
-            let d1 = dist(x, yf);
-            let d2 = dist(x, yf + 0.25 * g.dy);
-            if sign_change(d0, d1, d2) {
+            let yf = g.faces_y[f];
+            let w = g.dys[f.min(g.ny - 1)];
+            if sign_change(dist(x, yf - 0.25 * w), dist(x, yf), dist(x, yf + 0.25 * w)) {
                 wall_y[i * (g.ny + 1) + f] = true;
             }
         }

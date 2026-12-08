@@ -1,7 +1,8 @@
 # the aeroshell station gates: per station, the freestream-relative density
-# ratio, the peak pressure, the peak temperature and the lift-to-drag read
-# off the marched field next to each case file, then compared against the
-# reference values in reference.json with a percentage tolerance.
+# ratio, the peak pressure, the peak temperature, the wall heat flux and
+# the drag and lift coefficients read off the marched field next to each
+# case file, then compared against the reference values in reference.json
+# with a percentage tolerance.
 #
 # run from the case directory:
 #   nufor run case.toml            # writes the vtk and the run log
@@ -34,6 +35,8 @@ TOLERANCE = {
     "peak_pressure_pct": 12.0,
     "max_temperature_pct": 8.0,
     "wall_flux_pct": 12.0,
+    "drag_pct": 6.0,
+    "lift_pct": 6.0,
 }
 
 
@@ -175,6 +178,8 @@ def main():
                     "peak_pressure_pct": "peak_pressure_pa",
                     "max_temperature_pct": "max_temperature_k",
                     "wall_flux_pct": "wall_flux_mwm2",
+                    "drag_pct": "C_D",
+                    "lift_pct": "C_L",
                 }[key]
                 if ref_key not in reference:
                     continue

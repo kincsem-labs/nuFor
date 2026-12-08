@@ -126,6 +126,39 @@ pub fn write_vtk2d(
     write_vtk2d_model(path, g, st, ThermoModel::Perfect { gamma })
 }
 
+fn append_vtk2d_geometry(s: &mut String, g: &Grid2d) -> bool {
+    let uniform = g.faces_x.len() == g.nx + 1
+        && g.faces_y.len() == g.ny + 1
+        && (1..=g.nx).all(|i| {
+            (g.faces_x[i] - g.faces_x[0] - i as f64 * g.dx).abs() <= 1.0e-12 * g.dx.abs().max(1.0)
+        })
+        && (1..=g.ny).all(|j| {
+            (g.faces_y[j] - g.faces_y[0] - j as f64 * g.dy).abs() <= 1.0e-12 * g.dy.abs().max(1.0)
+        });
+    if uniform {
+        s.push_str("DATASET STRUCTURED_POINTS\n");
+        s.push_str(&format!(
+            "DIMENSIONS {} {} 1\nORIGIN {} {} 0\nSPACING {} {} 1\n",
+            g.nx, g.ny, g.xmin, g.ymin, g.dx, g.dy
+        ));
+        return true;
+    }
+    s.push_str("DATASET RECTILINEAR_GRID\n");
+    s.push_str(&format!("DIMENSIONS {} {} 1\n", g.nx + 1, g.ny + 1));
+    for (name, values) in [
+        ("X_COORDINATES", g.faces_x.as_slice()),
+        ("Y_COORDINATES", g.faces_y.as_slice()),
+        ("Z_COORDINATES", &[0.0][..]),
+    ] {
+        s.push_str(&format!("{name} {} double\n", values.len()));
+        for value in values {
+            s.push_str(&format!("{value} "));
+        }
+        s.push('\n');
+    }
+    false
+}
+
 /// the closure-aware 2d snapshot writer: pressure and mach under the
 /// run's own thermodynamic model, so an eqair run's file carries the
 /// gas it actually marched with.
@@ -167,12 +200,13 @@ pub fn write_vtk2d_model(
         .map(|k| (u[k] * u[k] + v[k] * v[k]).sqrt() / a[k].max(1e-6))
         .collect();
     let mut s = String::with_capacity(n * 48);
-    s.push_str("# vtk DataFile Version 3.0\nnuFor 2d snapshot\nASCII\nDATASET STRUCTURED_POINTS\n");
+    s.push_str("# vtk DataFile Version 3.0\nnuFor 2d snapshot\nASCII\n");
+    let uniform = append_vtk2d_geometry(&mut s, g);
     s.push_str(&format!(
-        "DIMENSIONS {} {} 1\nORIGIN {} {} 0\nSPACING {} {} 1\n",
-        g.nx, g.ny, g.xmin, g.ymin, g.dx, g.dy
+        "{} {}\n",
+        if uniform { "POINT_DATA" } else { "CELL_DATA" },
+        n
     ));
-    s.push_str(&format!("POINT_DATA {}\n", n));
     append_scalar(&mut s, "density", &st.rho);
     append_scalar(&mut s, "pressure", &p);
     append_scalar(&mut s, "energy", &st.e);
@@ -210,14 +244,13 @@ pub fn write_vtk2d_park5(
         .map(|k| (u[k] * u[k] + v[k] * v[k]).sqrt() / a[k].max(1e-6))
         .collect();
     let mut s = String::with_capacity(n * 96);
-    s.push_str(
-        "# vtk DataFile Version 3.0\nnuFor 2d park5 snapshot\nASCII\nDATASET STRUCTURED_POINTS\n",
-    );
+    s.push_str("# vtk DataFile Version 3.0\nnuFor 2d park5 snapshot\nASCII\n");
+    let uniform = append_vtk2d_geometry(&mut s, g);
     s.push_str(&format!(
-        "DIMENSIONS {} {} 1\nORIGIN {} {} 0\nSPACING {} {} 1\n",
-        g.nx, g.ny, g.xmin, g.ymin, g.dx, g.dy
+        "{} {}\n",
+        if uniform { "POINT_DATA" } else { "CELL_DATA" },
+        n
     ));
-    s.push_str(&format!("POINT_DATA {}\n", n));
     append_scalar(&mut s, "density", &st.rho);
     append_scalar(&mut s, "pressure", &p);
     append_scalar(&mut s, "energy", &st.e);
@@ -260,14 +293,13 @@ pub fn write_vtk2d_combustion(
         .map(|k| (u[k] * u[k] + v[k] * v[k]).sqrt() / a[k].max(1e-6))
         .collect();
     let mut s = String::with_capacity(n * 96);
-    s.push_str(
-        "# vtk DataFile Version 3.0\nnuFor 2d combustion snapshot\nASCII\nDATASET STRUCTURED_POINTS\n",
-    );
+    s.push_str("# vtk DataFile Version 3.0\nnuFor 2d combustion snapshot\nASCII\n");
+    let uniform = append_vtk2d_geometry(&mut s, g);
     s.push_str(&format!(
-        "DIMENSIONS {} {} 1\nORIGIN {} {} 0\nSPACING {} {} 1\n",
-        g.nx, g.ny, g.xmin, g.ymin, g.dx, g.dy
+        "{} {}\n",
+        if uniform { "POINT_DATA" } else { "CELL_DATA" },
+        n
     ));
-    s.push_str(&format!("POINT_DATA {}\n", n));
     append_scalar(&mut s, "density", &st.rho);
     append_scalar(&mut s, "pressure", &p);
     append_scalar(&mut s, "energy", &st.e);

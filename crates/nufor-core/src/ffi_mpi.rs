@@ -708,7 +708,13 @@ pub fn march_euler2d_mpi(
             // are rust-lane bcs (the nozzle case marches the axi lane in
             // rust); a fortran-marched case that carries them falls back
             // to the transmissive ghost until the mpi lane learns them.
-            ReservoirInflowRealGas { .. } | SubsonicOutflow { .. } => (0, [0.0; 5]),
+            ReservoirInflowRealGas { .. }
+            | SubsonicOutflow { .. }
+            // the characteristic boundaries are rust-lane bcs; the fortran
+            // march has no characteristic ghost, so it falls back to the
+            // transmissive ghost until the mpi lane learns them.
+            | CharacteristicOutflow { .. }
+            | CharacteristicInflow { .. } => (0, [0.0; 5]),
         }
     };
     let (bw, bvw) = bc_code(&bc.west);
@@ -903,7 +909,13 @@ pub fn march_viscous2d_mpi(
             // are rust-lane bcs (the nozzle case marches the axi lane in
             // rust); a fortran-marched case that carries them falls back
             // to the transmissive ghost until the mpi lane learns them.
-            ReservoirInflowRealGas { .. } | SubsonicOutflow { .. } => (0, [0.0; 5]),
+            ReservoirInflowRealGas { .. }
+            | SubsonicOutflow { .. }
+            // the characteristic boundaries are rust-lane bcs; the fortran
+            // march has no characteristic ghost, so it falls back to the
+            // transmissive ghost until the mpi lane learns them.
+            | CharacteristicOutflow { .. }
+            | CharacteristicInflow { .. } => (0, [0.0; 5]),
         }
     };
     let (bw, bvw) = bc_code(&bc.west);
@@ -1106,7 +1118,13 @@ pub fn march_rans2d_mpi(
             // are rust-lane bcs (the nozzle case marches the axi lane in
             // rust); a fortran-marched case that carries them falls back
             // to the transmissive ghost until the mpi lane learns them.
-            ReservoirInflowRealGas { .. } | SubsonicOutflow { .. } => (0, [0.0; 5]),
+            ReservoirInflowRealGas { .. }
+            | SubsonicOutflow { .. }
+            // the characteristic boundaries are rust-lane bcs; the fortran
+            // march has no characteristic ghost, so it falls back to the
+            // transmissive ghost until the mpi lane learns them.
+            | CharacteristicOutflow { .. }
+            | CharacteristicInflow { .. } => (0, [0.0; 5]),
         }
     };
     let (bw, bvw) = bc_code(&bc.west);
@@ -1337,7 +1355,13 @@ pub fn march_2t2d_mpi(
                 gamma,
                 gas_const,
             } => (5, [*pt, *tt, *gamma, *gas_const, 0.0]),
-            ReservoirInflowRealGas { .. } | SubsonicOutflow { .. } => (0, [0.0; 5]),
+            ReservoirInflowRealGas { .. }
+            | SubsonicOutflow { .. }
+            // the characteristic boundaries are rust-lane bcs; the fortran
+            // march has no characteristic ghost, so it falls back to the
+            // transmissive ghost until the mpi lane learns them.
+            | CharacteristicOutflow { .. }
+            | CharacteristicInflow { .. } => (0, [0.0; 5]),
         }
     };
     let (bw, bvw) = bc_code(&bc.west);
@@ -1528,7 +1552,13 @@ pub fn march_pg2t2d_mpi(
                 gamma,
                 gas_const,
             } => (5, [*pt, *tt, *gamma, *gas_const, 0.0]),
-            ReservoirInflowRealGas { .. } | SubsonicOutflow { .. } => (0, [0.0; 5]),
+            ReservoirInflowRealGas { .. }
+            | SubsonicOutflow { .. }
+            // the characteristic boundaries are rust-lane bcs; the fortran
+            // march has no characteristic ghost, so it falls back to the
+            // transmissive ghost until the mpi lane learns them.
+            | CharacteristicOutflow { .. }
+            | CharacteristicInflow { .. } => (0, [0.0; 5]),
         }
     };
     let (bw, bvw) = bc_code(&bc.west);
@@ -1668,7 +1698,9 @@ pub fn perfect_boundary_codes(bc: &Boundaries2d) -> ([i32; 4], [[f64; 5]; 4]) {
                 gamma,
                 gas_const,
             } => (5, [*pt, *tt, *gamma, *gas_const, 0.0]),
-            ReservoirInflowRealGas { .. } => (0, [0.0; 5]),
+            ReservoirInflowRealGas { .. }
+            | CharacteristicOutflow { .. }
+            | CharacteristicInflow { .. } => (0, [0.0; 5]),
         }
     };
     let (bw, bvw) = one(&bc.west);
@@ -2269,7 +2301,9 @@ pub fn park5_bc(b: &crate::solver2d::Bc2d, y_fill: &[f64]) -> (i32, [f64; 5]) {
         | ProfileInflow { .. }
         | ReservoirInflow { .. }
         | ReservoirInflowRealGas { .. }
-        | SubsonicOutflow { .. } => (0, [0.0; 5]),
+        | SubsonicOutflow { .. }
+        | CharacteristicOutflow { .. }
+        | CharacteristicInflow { .. } => (0, [0.0; 5]),
     }
 }
 

@@ -12,8 +12,10 @@ mod axi;
 mod axi_park5;
 mod blasius;
 mod body;
+pub mod body_force;
 pub mod catalytic;
 mod cfl;
+mod characteristic;
 pub mod chem_closure;
 pub mod chem_convert;
 pub mod chem_kernel;
@@ -40,6 +42,7 @@ mod cutcell;
 pub mod cutcell_axi_geom;
 pub mod cutcell_combustion;
 mod cutcell_march;
+pub mod cutcell_planar_geom;
 pub mod cutcell_viscous;
 mod eos;
 pub mod eos2d;
@@ -98,6 +101,7 @@ pub mod species_props;
 pub mod species_transport;
 pub mod species_viscous;
 mod spherecone;
+pub mod sponge;
 mod state;
 pub mod state2d;
 mod state3d;
@@ -129,6 +133,7 @@ pub use body::{
     BodyCache, SolidBody, SolidPolygon, SolidShape,
 };
 pub use cfl::{cfl_dt, CflStep};
+pub use characteristic::{take_diagnostics, BoundaryDiagnostics};
 pub use cutcell::{cut_fractions, cut_fractions_corner, CutFractions};
 pub use cutcell_march::{advance2d_axi_cut, redistribute_weight, CutField, SMALL_CELL_EPS};
 pub use eos::{eos_mach, eos_pressure, eos_sound_speed, eos_temperature};
@@ -153,13 +158,14 @@ pub use output::{
 };
 pub use probe::probe_line;
 pub use rectilinear::{
-    channel_grid2d, rectilinear_grid2d, rectilinear_grid3d, stretched_grid2d, Clustering,
+    channel_grid2d, midplane_grid2d, rectilinear_grid2d, rectilinear_grid3d, stretched_grid2d,
+    Clustering,
 };
 pub use render2d::{colormap, render_line1d, render_png, render_png_gray, render_png_rect};
 pub use restart::{
-    read_restart, read_restart2d, read_restart2d_species, write_restart, write_restart2d,
-    write_restart2d_aux, write_restart2d_species, Restart2dMeta, RestartData, RestartData2d,
-    RESTART_VERSION,
+    mesh_matches, read_restart, read_restart2d, read_restart2d_species, write_restart,
+    write_restart2d, write_restart2d_aux, write_restart2d_species, Restart2dMeta, RestartData,
+    RestartData2d, RESTART_VERSION,
 };
 pub use sa::{
     chi, eddy_viscosity, fv1, fv2, fw, g_func, r_func, source, stilde, C_B1, C_B2, C_V1, C_W1,
@@ -169,14 +175,59 @@ pub use solver::{
     advance, check_physical, euler_solve, Boundary, ConservedState, EulerConfig, EulerLog,
     EulerResult, PhysicalCheck, TerminationReason,
 };
+
+/// the characteristic outflow ghost, exposed so a test can check the
+/// algebra without marching a field.
+///
+/// `normal_sign` is the outward normal's sign along the normal velocity
+/// component: -1 for the west and south faces, +1 for the east and north
+/// faces.
+pub fn characteristic_ghost_for_test(
+    interior: Prim2d,
+    normal_var: usize,
+    normal_sign: f64,
+    p_back: f64,
+    sigma: f64,
+    l_ref: f64,
+    dt: f64,
+) -> Prim2d {
+    crate::characteristic::outflow_ghost(
+        interior,
+        normal_var,
+        normal_sign,
+        p_back,
+        sigma,
+        l_ref,
+        dt,
+    )
+}
+
+pub use characteristic::InflowFace;
+
+/// the characteristic inflow ghost, exposed so a test can check the
+/// algebra without marching a field.
+///
+/// `normal_sign` is the outward normal's sign along the normal velocity
+/// component: -1 for the west and south faces, +1 for the east and north
+/// faces.
+pub fn characteristic_inflow_ghost_for_test(
+    interior: Prim2d,
+    face: crate::characteristic::InflowFace,
+    l_ref: f64,
+    dt: f64,
+) -> Prim2d {
+    crate::characteristic::inflow_ghost(interior, &face, l_ref, dt)
+}
 pub use solver2d::{
     advance2d, advance2d_capped_par, advance2d_par, advance2d_rk2, Bc2d, Boundaries2d,
-    InflowProfile, TimeControl,
+    InflowProfile, Prim2d, TimeControl,
 };
 pub use solver3d::{advance3d, advance3d_rk2};
 pub use solver_u::{advance_ugrid, advance_ugrid_recon};
 pub use spherecone::{SphereCone, SphereConeSdf};
+pub use sponge::{Sponge, SpongeSide, SpongeTarget};
 pub use state::{cons_to_prim, prim_to_cons};
+
 pub use state2d::{
     check_physical2d, cons_to_prim2d, prim_to_cons2d, state_change2d, ConservedState2d,
     PhysicalCheck2d,

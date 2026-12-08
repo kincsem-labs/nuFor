@@ -113,15 +113,22 @@ fn restart_planes(bytes: &[u8]) -> Option<Vec<Vec<f64>>> {
     Some(planes)
 }
 
-/// the worst per-field relative difference between two plane sets, each
-/// field scaled by its own maximum magnitude. this is the same measure
-/// the core gates use.
+/// the worst per-field difference between two plane sets, each field
+/// scaled by its own maximum magnitude and floored at an absolute
+/// 1e-12. a field whose true value is zero (a symmetric inviscid case
+/// carries no transverse momentum) holds only roundoff, and dividing
+/// that roundoff by the field's own vanishing maximum manufactures
+/// relative errors out of thin air; the absolute floor compares such
+/// cells directly. 1e-12 is nine orders below the momentum scale of the
+/// cases in this file, so no physical regression can hide under it.
+const ABS_FLOOR: f64 = 1.0e-12;
+
 fn worst_field_rel(a: &[Vec<f64>], b: &[Vec<f64>]) -> f64 {
     let mut worst = 0.0f64;
     for (pa, pb) in a.iter().zip(b.iter()) {
         let scale = pa.iter().fold(0.0f64, |m, v| m.max(v.abs())).max(1e-30);
         for (x, y) in pa.iter().zip(pb.iter()) {
-            worst = worst.max((x - y).abs() / scale);
+            worst = worst.max(((x - y).abs() - ABS_FLOOR).max(0.0) / scale);
         }
     }
     worst

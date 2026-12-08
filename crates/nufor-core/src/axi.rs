@@ -37,7 +37,7 @@ use crate::state2d::{cons_to_prim2d, ConservedState2d};
 use crate::thermo::{self, ThermoModel};
 use crate::Error;
 
-use crate::solver2d::{ghost_value, Bc2d, Boundaries2d};
+use crate::solver2d::{ghost_state, ghost_value, Bc2d, Boundaries2d, Prim2d};
 
 /// the van leer limiter: the harmonic mean, zero when the slopes disagree.
 fn van_leer(dm: f64, dp: f64) -> f64 {
@@ -536,7 +536,12 @@ pub fn advance2d_model_visc_lts(
             pr_t: pr,
             bc,
         }),
-        crate::solver2d::TimeControl::Global(dt_min),
+        // the diffusion must advance each cell at its own increment, not
+        // at the field's smallest one. on a graded mesh the smallest
+        // increment belongs to the finest cell at the wall, so a global
+        // increment freezes the coarse region: the boundary layer would
+        // evolve while the outer flow stood still.
+        crate::solver2d::TimeControl::Local(&dts),
         Some(model),
         wall_temperature,
         nthreads,
@@ -816,8 +821,13 @@ fn advance2d_model_capped_dts(
             return Err(Error::InvalidArgs);
         }
     };
-    let (fx, fy) =
-        compute_axi_fluxes(model, state, g, muscl, bc, &p, &e_int, None, nthreads, wall)?;
+    // the characteristic boundary's relaxation uses the field's largest
+    // pseudo-time step, which is the face's own increment at the cells
+    // that march slowest.
+    let dt_face = dts.iter().copied().fold(0.0f64, f64::max);
+    let (fx, fy) = compute_axi_fluxes(
+        model, state, g, muscl, bc, &p, &e_int, None, nthreads, wall, dt_face,
+    )?;
     // standard per-cell local stepping in residual form: each cell
     // advances at its own increment over a shared flux field. the
     // intermediate states are not conservative (a shared face moves
@@ -1012,8 +1022,9 @@ fn advance2d_model_capped(
     });
     let dt = (cfl * g.dx.min(g.dy) / smax.max(1e-12)).min(dt_cap);
 
-    let (fx, fy) =
-        compute_axi_fluxes(model, state, g, muscl, bc, &p, &e_int, None, nthreads, wall)?;
+    let (fx, fy) = compute_axi_fluxes(
+        model, state, g, muscl, bc, &p, &e_int, None, nthreads, wall, dt,
+    )?;
 
     // the cell updates are disjoint per cell: shard each conserved array
     // through split windows and max-reduce the residual per chunk so the
@@ -1172,8 +1183,9 @@ pub fn advance2d_axi(
     // energy, and a floor of zero would stop such a flow dead.
     let e_floor = internal_energy_floor(model, None);
 
-    let (fx, fy) =
-        compute_axi_fluxes(model, state, g, muscl, bc, &p, &e_int, None, nthreads, wall)?;
+    let (fx, fy) = compute_axi_fluxes(
+        model, state, g, muscl, bc, &p, &e_int, None, nthreads, wall, dt,
+    )?;
 
     // the annular update: r-weighted radial flux difference plus the
     // radial pressure source.
@@ -1381,11 +1393,11 @@ fn face_pair(
     }
 }
 
-#[allow(clippy::too_many_arguments)]
 /// the face fluxes for both sweep directions, per unit area: the shared
 /// machinery between the staircase update and the cut-cell update.
 /// `p` and `e_int` are the precomputed cell fields of the closure.
 #[allow(clippy::needless_range_loop)]
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn compute_axi_fluxes(
     model: ThermoModel,
     state: &ConservedState2d,
@@ -1397,8 +1409,12 @@ pub(crate) fn compute_axi_fluxes(
     species: Option<SpeciesField>,
     nthreads: usize,
     wall: Option<&dyn Fn(f64, f64) -> f64>,
+    dt: f64,
 ) -> Result<(Vec<Sweep>, Vec<Sweep>), Error> {
     let (nx, ny) = (g.nx, g.ny);
+    // the characteristic boundary relaxes over the domain's normal extent.
+    let l_ref_x = g.faces_x[nx] - g.faces_x[0];
+    let l_ref_y = g.faces_y[ny] - g.faces_y[0];
     // the solid mask: the rows the chamber's wall covers carry no
     // flow, and the injector's face area has to count only the fluid.
     let solid_mask: Option<Vec<bool>> = wall.map(|dist| {
@@ -1671,16 +1687,40 @@ pub(crate) fn compute_axi_fluxes(
                         .unwrap_or(c[0]),
                 },
                 None => west_x.filter(|_| var == 3).unwrap_or_else(|| {
-                    ghost_value(
-                        &bc.west,
-                        c[0],
-                        var,
-                        1,
-                        y_row,
-                        px[0],
-                        inflow_fill.as_deref(),
-                        s_idx,
-                    )
+                    // a characteristic boundary needs the whole primitive
+                    // tuple, so its ghost is computed once per face.
+                    match &bc.west {
+                        Bc2d::CharacteristicOutflow { .. } | Bc2d::CharacteristicInflow { .. } => {
+                            let g = ghost_state(
+                                &bc.west,
+                                Prim2d {
+                                    rho: pr[0],
+                                    u: pu[0],
+                                    v: pv[0],
+                                    p: px[0],
+                                },
+                                1,
+                                // the west face's outward normal is -x.
+                                -1.0,
+                                y_row,
+                                None,
+                                0,
+                                dt,
+                                l_ref_x,
+                            );
+                            g.component(var)
+                        }
+                        _ => ghost_value(
+                            &bc.west,
+                            c[0],
+                            var,
+                            1,
+                            y_row,
+                            px[0],
+                            inflow_fill.as_deref(),
+                            s_idx,
+                        ),
+                    }
                 }),
             };
             // the east ghost: the same treatment on the far side.
@@ -1696,16 +1736,38 @@ pub(crate) fn compute_axi_fluxes(
                         .unwrap_or(c[nx - 1]),
                 },
                 None => east_x.filter(|_| var == 3).unwrap_or_else(|| {
-                    ghost_value(
-                        &bc.east,
-                        c[nx - 1],
-                        var,
-                        1,
-                        y_row,
-                        px[nx - 1],
-                        inflow_fill.as_deref(),
-                        s_idx,
-                    )
+                    match &bc.east {
+                        Bc2d::CharacteristicOutflow { .. } | Bc2d::CharacteristicInflow { .. } => {
+                            let g = ghost_state(
+                                &bc.east,
+                                Prim2d {
+                                    rho: pr[nx - 1],
+                                    u: pu[nx - 1],
+                                    v: pv[nx - 1],
+                                    p: px[nx - 1],
+                                },
+                                1,
+                                // the east face's outward normal is +x.
+                                1.0,
+                                y_row,
+                                None,
+                                0,
+                                dt,
+                                l_ref_x,
+                            );
+                            g.component(var)
+                        }
+                        _ => ghost_value(
+                            &bc.east,
+                            c[nx - 1],
+                            var,
+                            1,
+                            y_row,
+                            px[nx - 1],
+                            inflow_fill.as_deref(),
+                            s_idx,
+                        ),
+                    }
                 }),
             };
             out[1..=nx].copy_from_slice(c);
@@ -1881,16 +1943,38 @@ pub(crate) fn compute_axi_fluxes(
                 };
             } else {
                 out[0] = south_x_here.filter(|_| var == 3).unwrap_or_else(|| {
-                    ghost_value(
-                        &bc.south,
-                        c[0],
-                        var,
-                        2,
-                        x_ghost_s,
-                        cx[0],
-                        inflow_fill.as_deref(),
-                        s_idx,
-                    )
+                    match &bc.south {
+                        Bc2d::CharacteristicOutflow { .. } | Bc2d::CharacteristicInflow { .. } => {
+                            let g = ghost_state(
+                                &bc.south,
+                                Prim2d {
+                                    rho: cr[0],
+                                    u: cu[0],
+                                    v: cv[0],
+                                    p: cx[0],
+                                },
+                                2,
+                                // the south face's outward normal is -y.
+                                -1.0,
+                                x_ghost_s,
+                                None,
+                                0,
+                                dt,
+                                l_ref_y,
+                            );
+                            g.component(var)
+                        }
+                        _ => ghost_value(
+                            &bc.south,
+                            c[0],
+                            var,
+                            2,
+                            x_ghost_s,
+                            cx[0],
+                            inflow_fill.as_deref(),
+                            s_idx,
+                        ),
+                    }
                 });
             }
             if let Some((rho_g, u_g, cv_g)) = north_eqair.or(north_res) {
@@ -1903,16 +1987,38 @@ pub(crate) fn compute_axi_fluxes(
                 };
             } else {
                 out[ny + 1] = north_x_here.filter(|_| var == 3).unwrap_or_else(|| {
-                    ghost_value(
-                        &bc.north,
-                        c[ny - 1],
-                        var,
-                        2,
-                        x_ghost_n,
-                        cx[ny - 1],
-                        inflow_fill.as_deref(),
-                        s_idx,
-                    )
+                    match &bc.north {
+                        Bc2d::CharacteristicOutflow { .. } | Bc2d::CharacteristicInflow { .. } => {
+                            let g = ghost_state(
+                                &bc.north,
+                                Prim2d {
+                                    rho: cr[ny - 1],
+                                    u: cu[ny - 1],
+                                    v: cv[ny - 1],
+                                    p: cx[ny - 1],
+                                },
+                                2,
+                                // the north face's outward normal is +y.
+                                1.0,
+                                x_ghost_n,
+                                None,
+                                0,
+                                dt,
+                                l_ref_y,
+                            );
+                            g.component(var)
+                        }
+                        _ => ghost_value(
+                            &bc.north,
+                            c[ny - 1],
+                            var,
+                            2,
+                            x_ghost_n,
+                            cx[ny - 1],
+                            inflow_fill.as_deref(),
+                            s_idx,
+                        ),
+                    }
                 });
             }
             out[1..=ny].copy_from_slice(c);
@@ -2293,8 +2399,9 @@ pub fn advance2d_model(
     // energy, and a floor of zero would stop such a flow dead.
     let e_floor = internal_energy_floor(model, None);
 
-    let (fx, fy) =
-        compute_axi_fluxes(model, state, g, muscl, bc, &p, &e_int, None, nthreads, wall)?;
+    let (fx, fy) = compute_axi_fluxes(
+        model, state, g, muscl, bc, &p, &e_int, None, nthreads, wall, dt,
+    )?;
 
     // the solid interior restores to this stage-entry state after the
     // update: the wall pass seals its faces but the solid cells still
@@ -2445,8 +2552,9 @@ pub fn advance2d_axi_lts(
         }
         (thermo::pressure(model, &state.rho, &e_int, &u, &v)?, e_int)
     };
-    let (fx, fy) =
-        compute_axi_fluxes(model, state, g, muscl, bc, &p, &e_int, None, nthreads, wall)?;
+    let (fx, fy) = compute_axi_fluxes(
+        model, state, g, muscl, bc, &p, &e_int, None, nthreads, wall, dt_max,
+    )?;
     let mut resid = 0.0f64;
     for j in 0..ny {
         let (rm, rp) = (g.faces_y[j], g.faces_y[j + 1]);

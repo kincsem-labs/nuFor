@@ -12,7 +12,7 @@ pub use ignition::{
 pub use schema::{
     BodySection, Boundaries, BoundaryKind, CaseConfig, Eos, Equations, FluxScheme,
     InflowProfileSpec, InitialCondition, Mesh, Metadata, Numerics, Output, OutputFormat, Physics,
-    Reconstruction, ReferenceConditions, State, TimeControl, UnitSystem,
+    Reconstruction, ReferenceConditions, SpongeEdge, SpongeSpec, State, TimeControl, UnitSystem,
 };
 
 use std::fmt;

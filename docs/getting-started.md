@@ -48,7 +48,7 @@ summary rather than reporting a peak from garbage cells.
 |---|---|
 | A 2D/3D blast | `equations = "euler_2d"` or `"euler_3d"`, add `mesh.ny`/`nz`, `initial_condition.type = "blast"` |
 | A custom mesh | `mesh.source = "file"` + `mesh.path` to a mesh file |
-| A wall-clustered mesh | `mesh.source = "clustered"` + `first_cell`/`growth` (`cluster = "wall"`, `"channel"`, or `"top"`) |
+| A wall-clustered mesh | `mesh.source = "clustered"` + `first_cell`/`growth` (`cluster = "wall"`, `"channel"`, `"midplane"`, or `"top"`) |
 | A boundary-layer inflow | `boundaries.left = "profile_inflow"` + `[boundaries.inflow_profile]` (a built-in Blasius layer or a `y u v` table) |
 | A different end time | `time.final_time` |
 | More resolution | `mesh.nx` (and `ny`/`nz`) |
@@ -116,8 +116,10 @@ faces with the non-uniform spacing visible, over the field.
 A clustered mesh can also be declared inline instead of imported: set
 `mesh.source = "clustered"` with `first_cell` (the height of the first cell
 at the refined side) and `growth` (the geometric ratio of each next cell),
-optionally `cluster = "wall"`, `"channel"`, or `"top"` for which side is
-refined. The flat-plate case under `cases/` uses this for its
+optionally `cluster = "wall"`, `"channel"`, `"midplane"`, or `"top"` for
+which side is refined. Midplane places the smallest cells on either side of
+the center face and uses `growth` as the maximum permitted ratio. The
+flat-plate case under `cases/` uses this for its
 boundary-layer grid.
 
 Gmsh `.msh` (v2.2 ascii, triangles/quads) is also supported for 2D: the mesh

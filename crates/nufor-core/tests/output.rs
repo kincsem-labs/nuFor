@@ -2,7 +2,16 @@
 
 use std::path::PathBuf;
 
-use nufor_core::{grid1d, prim_to_cons, write_csv, write_vtk, OutputState};
+use nufor_core::{
+    grid1d, prim_to_cons, prim_to_cons2d, rectilinear_grid2d, write_csv, write_vtk, write_vtk2d,
+    ConservedState2d, OutputState,
+};
+
+fn state_2d(n: usize) -> ConservedState2d {
+    let rho = vec![1.0; n];
+    let (mx, my, e) = prim_to_cons2d(&rho, &vec![10.0; n], &vec![0.0; n], &vec![2.5e5; n]).unwrap();
+    ConservedState2d { rho, mx, my, e }
+}
 
 // a small, known state on a few cells for the format checks.
 fn sample_state() -> (Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>) {
@@ -69,6 +78,49 @@ fn vtk_has_the_expected_structure() {
         .filter(|l| l.trim().parse::<f64>().is_ok())
         .collect();
     assert_eq!(rho_block.len(), 8);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn vtk_2d_preserves_uniform_and_stretched_geometry() {
+    let dir = std::env::temp_dir().join(format!("nufor_vtk2d_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+
+    let uniform = nufor_core::grid2d(3, 2, 0.0, 0.3, -0.2, 0.0).unwrap();
+    let path = dir.join("uniform.vtk");
+    write_vtk2d(&path, &uniform, &state_2d(6), 1.4).unwrap();
+    let text = std::fs::read_to_string(&path).unwrap();
+    assert!(text.contains("DATASET STRUCTURED_POINTS"));
+    assert!(text.contains("DIMENSIONS 3 2 1"));
+    assert!(text.contains("ORIGIN 0 -0.2 0"));
+    let spacing: Vec<f64> = text
+        .lines()
+        .find(|line| line.starts_with("SPACING "))
+        .unwrap()
+        .split_whitespace()
+        .skip(1)
+        .map(|value| value.parse().unwrap())
+        .collect();
+    assert_eq!(spacing.len(), 3);
+    assert!((spacing[0] - uniform.dx).abs() < 1.0e-14);
+    assert!((spacing[1] - uniform.dy).abs() < 1.0e-14);
+    assert_eq!(spacing[2], 1.0);
+    assert!(!text.contains("X_COORDINATES"));
+
+    let stretched =
+        rectilinear_grid2d(&[0.0, 0.01, 0.03, 0.06], &[-0.2, -0.199, -0.19, -0.1, 0.0]).unwrap();
+    let path = dir.join("stretched.vtk");
+    write_vtk2d(&path, &stretched, &state_2d(12), 1.4).unwrap();
+    let text = std::fs::read_to_string(&path).unwrap();
+    assert!(text.contains("DATASET RECTILINEAR_GRID"));
+    assert!(text.contains("DIMENSIONS 4 5 1"));
+    assert!(text.contains("X_COORDINATES 4 double\n0 0.01 0.03 0.06 \n"));
+    assert!(text.contains("Y_COORDINATES 5 double\n-0.2 -0.199 -0.19 -0.1 0 \n"));
+    assert!(text.contains("Z_COORDINATES 1 double\n0 \n"));
+    assert!(!text.contains("ORIGIN"));
+    assert!(!text.contains("SPACING"));
+    assert!(text.contains("CELL_DATA 12"));
+
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
