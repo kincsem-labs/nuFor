@@ -258,3 +258,47 @@ fn the_cut_lane_matches_the_reference_viscous_lane() {
         "cut lane and reference lane disagree by {worst}"
     );
 }
+
+/// the stencil must find the same fluid neighbours whether or not it
+/// allocates. this pins the walk's result on a mesh with solid cells
+/// scattered along the line.
+#[test]
+fn the_stencil_finds_the_nearest_fluid_neighbours_on_each_side() {
+    use nufor_core::cutcell_planar_interior_viscous::stencil_for_test;
+    let nx = 12;
+    let ny = 3;
+    let mut fx = Vec::new();
+    let mut fy = Vec::new();
+    let mut x = 0.0;
+    for _ in 0..nx {
+        fx.push(x);
+        x += 1.0;
+    }
+    let mut y = 0.0;
+    for _ in 0..ny {
+        fy.push(y);
+        y += 1.0;
+    }
+    let g = nufor_core::rectilinear_grid2d(&fx, &fy).unwrap();
+    let (gx, gy) = (g.nx, g.ny);
+    // row 1: cells 3 and 4 are solid, so cell 5 must reach cell 2 below it.
+    let mut fluid = vec![true; gx * gy];
+    fluid[gx + 3] = false;
+    fluid[gx + 4] = false;
+    let s = stencil_for_test(&g, &fluid, 5, 1, 0);
+    assert_eq!(
+        s.nodes[0],
+        gx + 2,
+        "the low neighbour must be the nearest fluid cell"
+    );
+    assert_eq!(s.nodes[1], gx + 5, "the centre must be the cell itself");
+    assert_eq!(
+        s.nodes[2],
+        gx + 6,
+        "the high neighbour must be the nearest fluid cell"
+    );
+    assert!(
+        !s.two_point,
+        "a cell with fluid on both sides uses the three-point form"
+    );
+}

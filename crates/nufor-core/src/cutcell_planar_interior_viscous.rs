@@ -27,29 +27,67 @@ fn quad_deriv_at(v0: f64, v1: f64, v2: f64, x0: f64, x1: f64, x2: f64, x_eval: f
 }
 
 /// the three stencil nodes and the position where the derivative is taken.
-struct Stencil {
-    nodes: [usize; 3],
-    at: f64,
-    two_point: bool,
+pub struct Stencil {
+    pub nodes: [usize; 3],
+    pub at: f64,
+    pub two_point: bool,
 }
 
 /// the fluid stencil along one axis, never reading a solid cell.
 fn axis_stencil(g: &Grid2d, fluid: &[bool], i: usize, j: usize, axis: usize) -> Stencil {
     let (nx, ny) = (g.nx, g.ny);
     let k = j * nx + i;
-    let (low, high): (Vec<usize>, Vec<usize>) = if axis == 0 {
-        (
-            (0..i).rev().map(|ii| j * nx + ii).collect(),
-            (i + 1..nx).map(|ii| j * nx + ii).collect(),
-        )
+    // the two nearest fluid cells on the low side and on the high side.
+    // the walk allocates nothing: this runs once per cell per axis per
+    // stage, so a per-cell allocation here costs millions of heap
+    // operations on the showcase's mesh.
+    let mut low = [usize::MAX; 2];
+    let mut n_low = 0usize;
+    let mut high = [usize::MAX; 2];
+    let mut n_high = 0usize;
+    if axis == 0 {
+        for ii in (0..i).rev() {
+            let kk = j * nx + ii;
+            if fluid[kk] {
+                low[n_low] = kk;
+                n_low += 1;
+                if n_low == 2 {
+                    break;
+                }
+            }
+        }
+        for ii in i + 1..nx {
+            let kk = j * nx + ii;
+            if fluid[kk] {
+                high[n_high] = kk;
+                n_high += 1;
+                if n_high == 2 {
+                    break;
+                }
+            }
+        }
     } else {
-        (
-            (0..j).rev().map(|jj| jj * nx + i).collect(),
-            (j + 1..ny).map(|jj| jj * nx + i).collect(),
-        )
-    };
-    let low: Vec<usize> = low.into_iter().filter(|kk| fluid[*kk]).take(2).collect();
-    let high: Vec<usize> = high.into_iter().filter(|kk| fluid[*kk]).take(2).collect();
+        for jj in (0..j).rev() {
+            let kk = jj * nx + i;
+            if fluid[kk] {
+                low[n_low] = kk;
+                n_low += 1;
+                if n_low == 2 {
+                    break;
+                }
+            }
+        }
+        for jj in j + 1..ny {
+            let kk = jj * nx + i;
+            if fluid[kk] {
+                high[n_high] = kk;
+                n_high += 1;
+                if n_high == 2 {
+                    break;
+                }
+            }
+        }
+    }
     let coord = |kk: usize| {
         if axis == 0 {
             g.centers_x[kk]
@@ -58,31 +96,31 @@ fn axis_stencil(g: &Grid2d, fluid: &[bool], i: usize, j: usize, axis: usize) -> 
         }
     };
     let at = coord(k);
-    if !low.is_empty() && !high.is_empty() {
+    if n_low > 0 && n_high > 0 {
         Stencil {
             nodes: [low[0], k, high[0]],
             at,
             two_point: false,
         }
-    } else if low.len() == 2 {
+    } else if n_low == 2 {
         Stencil {
             nodes: [low[1], low[0], k],
             at,
             two_point: false,
         }
-    } else if high.len() == 2 {
+    } else if n_high == 2 {
         Stencil {
             nodes: [k, high[0], high[1]],
             at,
             two_point: false,
         }
-    } else if low.len() == 1 {
+    } else if n_low == 1 {
         Stencil {
             nodes: [low[0], k, k],
             at,
             two_point: true,
         }
-    } else if high.len() == 1 {
+    } else if n_high == 1 {
         Stencil {
             nodes: [k, high[0], high[0]],
             at,
@@ -95,6 +133,11 @@ fn axis_stencil(g: &Grid2d, fluid: &[bool], i: usize, j: usize, axis: usize) -> 
             two_point: true,
         }
     }
+}
+
+/// the stencil walk, exposed so a test can pin its result.
+pub fn stencil_for_test(g: &Grid2d, fluid: &[bool], i: usize, j: usize, axis: usize) -> Stencil {
+    axis_stencil(g, fluid, i, j, axis)
 }
 
 /// the metric-aware velocity derivative along one axis.
