@@ -427,6 +427,88 @@ fn solid_perimeter(poly: &[(f64, f64)]) -> f64 {
     p
 }
 
+/// a body whose edges lie exactly on the cell faces is a degenerate case
+/// for the dissection.
+///
+/// the wall segments then fall on the face boundaries rather than inside
+/// the cells, so the cut cells carry no embedded wall and the body acts
+/// as if it were open fluid. the showcase's own polygon has one
+/// axis-aligned edge out of four hundred, so the real case is not
+/// affected, but a grid-aligned body is a real limit of the lane and the
+/// limit has to be measured rather than assumed away.
+#[test]
+fn a_body_aligned_with_the_cell_faces_carries_no_embedded_wall() {
+    let g = grid2d(20, 20, 0.0, 1.0, 0.0, 1.0).unwrap();
+    // a square whose edges sit exactly on the cell faces.
+    let x0 = g.faces_x[5];
+    let x1 = g.faces_x[10];
+    let y0 = g.faces_y[5];
+    let y1 = g.faces_y[10];
+    let poly = vec![(x0, y0), (x1, y0), (x1, y1), (x0, y1)];
+    let cut = build(&poly, &g);
+    let mut wall_segments = 0usize;
+    let mut cut_cells = 0usize;
+    for k in 0..g.nx * g.ny {
+        wall_segments += cut.wall_segments(k).len();
+        if cut.vol[k] > 0.0 && cut.vol[k] < 1.0 - 1.0e-9 {
+            cut_cells += 1;
+        }
+    }
+    // the aligned body has no cut cells at all: every cell it touches is
+    // either fully fluid or fully solid.
+    assert_eq!(
+        cut_cells, 0,
+        "the aligned body produced {cut_cells} cut cells, so the dissection \
+         treated the face-aligned wall as a cut boundary"
+    );
+    // and no embedded wall segment survives, which is why the lane cannot
+    // march an aligned body.
+    assert_eq!(
+        wall_segments, 0,
+        "the aligned body produced {wall_segments} wall segments, so the \
+         dissection did find an embedded wall after all"
+    );
+}
+
+/// a body whose edges cut through the cells it crosses does produce the
+/// embedded wall, so the aligned case above is a property of the
+/// geometry and not of the dissection itself.
+#[test]
+fn a_body_cutting_through_the_cells_carries_an_embedded_wall() {
+    let g = grid2d(20, 20, 0.0, 1.0, 0.0, 1.0).unwrap();
+    // the same square, rotated off the grid axes.
+    let x0 = g.faces_x[5];
+    let x1 = g.faces_x[10];
+    let y0 = g.faces_y[5];
+    let y1 = g.faces_y[10];
+    let cx = 0.5 * (x0 + x1);
+    let cy = 0.5 * (y0 + y1);
+    let a = 0.2f64;
+    let (c, s) = (a.cos(), a.sin());
+    let poly: Vec<(f64, f64)> = [(x1, y0), (x1, y1), (x0, y1), (x0, y0)]
+        .iter()
+        .map(|(x, y)| {
+            let dx = x - cx;
+            let dy = y - cy;
+            (cx + c * dx - s * dy, cy + s * dx + c * dy)
+        })
+        .collect();
+    let cut = build(&poly, &g);
+    let mut wall_segments = 0usize;
+    let mut cut_cells = 0usize;
+    for k in 0..g.nx * g.ny {
+        wall_segments += cut.wall_segments(k).len();
+        if cut.vol[k] > 0.0 && cut.vol[k] < 1.0 - 1.0e-9 {
+            cut_cells += 1;
+        }
+    }
+    assert!(
+        wall_segments > 0,
+        "the rotated body carried no embedded wall"
+    );
+    assert!(cut_cells > 0, "the rotated body produced no cut cells");
+}
+
 #[test]
 fn staircase_wall_error_is_measured_for_comparison() {
     let poly = naca2412(0.1, 12.0, 120);

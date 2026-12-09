@@ -132,6 +132,69 @@ The shear estimate is first order in the wall distance. A higher-order
 wall reconstruction can replace it without changing the sign convention or
 the segment integration.
 
+### Cut-lane interior viscous flux
+
+The wall traction is only the drag from the embedded boundary. the fluid also
+carries viscous stress between its own neighbouring fluid cells. the cut lane
+computes that interior flux on every face whose two cells both hold fluid, and
+weights the face stress by the exact open length of that face. a partly open
+face carries only the fraction of the stress its fluid aperture allows.
+
+the cell-centred velocity gradients use the true cell positions, so the
+stretched showcase mesh gets the metric-aware stencil rather than the uniform
+one. a gradient component whose stencil would read a solid cell falls back to a
+one-sided interior difference through the fluid cells only, so the wall slope
+never leaks into a fluid-fluid face. the stress divergence is divided by the
+cell's own fluid area, the same way the aperture-weighted open-face fluxes are,
+so a partly filled cell sees the same face force over less fluid.
+
+the face force is the aperture-weighted sum of the face stresses over the
+cell's fluid area. each face stress enters once, weighted by the face's open
+length, and the whole sum is divided by the fluid area. dividing each face
+stress by the cell size as well would shorten the answer by one factor of the
+cell size, which is invisible on a unit-spaced mesh and fatal on a mesh whose
+cells are a hundredth of that. two gates cover this: the same analytic field
+on a unit-spaced mesh and on a ten-times-finer mesh must return the same force
+per unit area, and the cut lane's force must match the reference
+`viscous2d` lane's force on the same uniform mesh with no body. the
+y-component of that comparison agrees to machine precision, and the
+x-component agrees to the truncation difference between the reference lane's
+two-point central difference and the cut lane's three-point quadratic.
+
+the interior flux is momentum only. heat conduction is not part of this lane
+yet.
+
+### Cut-lane time step
+
+a cut cell's update is divided by its own fluid area, so its increment
+scales with the inverse of its volume fraction. a single global increment
+therefore drives the sliver cells to blow up: on the showcase's graded mesh
+the sliver cells hold fluid fractions of 3.0e-6 to 4.9e-3, and the
+unbounded form reaches a density ratio of 1e148 on the first sweep. the lane
+takes a per-cell increment bounded by the cell's own fluid fraction,
+
+    dt_cut = cfl * vol_frac * dx_min / smax
+
+which is the same idea as the axisymmetric lane's `redistribute_weight`. the
+cut lane also takes the two-stage Heun form, which the graded Euler lane
+established as necessary on this mesh, regardless of the case's local time
+stepping flag. the one-stage per-cell form diverges on the graded mesh even
+with the volume bound.
+
+### Cut-lane force integral
+
+The cut lane also computes the net force on the immersed wall. It walks the
+exact embedded boundary segments and reads the pressure from the cut cell
+that owns each segment. The pressure acts inward on the body, and the
+no-slip wall's viscous traction is integrated over the same segments, so
+the result contains the pressure and shear loads together.
+
+The staircase lane samples the nearest fluid cell while it walks the exact
+polygon. On the showcase's NACA 768 section, the two lanes agree to a
+relative difference of 0.87 percent on a linear pressure field. That gap
+is the expected difference between a cell-owned cut sample and a nearest
+fluid sample at the same wall.
+
 ## Stability
 
 Explicit diffusion is unstable unless the time step respects the diffusive

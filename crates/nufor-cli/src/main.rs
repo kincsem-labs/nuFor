@@ -1859,6 +1859,7 @@ fn run_case_axi(cfg: &CaseConfig, path: &str) -> i32 {
                     combustion_state.as_ref(),
                     false,
                     term.residual(),
+                    None,
                 )
             } else {
                 progress::SampleExtra::default()
@@ -2398,6 +2399,7 @@ fn progress_readout(
     combustion: Option<&nufor_core::combustion_march::CombustionState>,
     viscous: bool,
     residual: f64,
+    planar_cut: Option<&nufor_core::cutcell_planar_geom::PlanarCutGeom>,
 ) -> progress::SampleExtra {
     let n = st.rho.len();
     // cell pressure through the run's own closure
@@ -2514,7 +2516,33 @@ fn progress_readout(
     // of cells beside it: the band-cell proxy's area scaled with the grid,
     // so the same flow reported different coefficients on every mesh, and
     // its load missed part of the wetted perimeter.
-    let load = body_surface_load(cfg, g, &p);
+    // the cut lane owns its own force integral: the wall is an exact
+    // embedded boundary, so the pressure comes from the cut cell that
+    // holds each wall segment rather than from a band of cells beside a
+    // staircase.
+    let load = match planar_cut {
+        Some(cut) => {
+            let mu_cut = cfg.physics.mu.unwrap_or(0.0);
+            match nufor_core::cutcell_planar_force::planar_cut_surface_force(
+                g,
+                cut,
+                &p,
+                if mu_cut > 0.0 { Some(st) } else { None },
+                mu_cut,
+            ) {
+                Ok(force) => {
+                    let samples =
+                        (force.surface / g.dx.min(g.dy).max(1e-30)).ceil().max(0.0) as usize;
+                    Some((force.fx, force.fy, samples))
+                }
+                Err(e) => {
+                    eprintln!("cut-lane surface force error: {e}");
+                    None
+                }
+            }
+        }
+        None => body_surface_load(cfg, g, &p),
+    };
     let (fx, fy, hits) = load.unwrap_or((0.0, 0.0, 0usize));
     // the shared wall-flux estimator: the march's own stencil and
     // transport, so the heartbeat and the run log carry the same flux.
@@ -2621,6 +2649,22 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
         },
     };
     let body = case_body_fns(&cfg.body);
+    // the planar cut-cell lane resolves the wall as an exact embedded
+    // boundary instead of a staircase. the geometry is static, so the
+    // dissection is built once and reused.
+    let planar_cut = if cfg.physics.wall_representation.as_deref() == Some("cut") {
+        let Some(verts) = body_boundary_polygon(&cfg.body) else {
+            eprintln!("wall_representation = \"cut\" needs a body in the case");
+            return 2;
+        };
+        Some(
+            nufor_core::cutcell_planar_geom::PlanarCutGeom::from_polygon(
+                &verts, g.nx, g.ny, &g.faces_x, &g.faces_y,
+            ),
+        )
+    } else {
+        None
+    };
     // the viscous lane owns its wall: the solid fill takes the freestream
     // reference (the eqair closure reads the scalar inert reference as a
     // cold dense slug) and the slip band projection stays off so the
@@ -3571,6 +3615,45 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
                         .map(|b| b.0.as_ref() as &dyn Fn(f64, f64) -> f64),
                 )
             }
+        } else if let Some(cut) = planar_cut.as_ref() {
+            // the planar cut-cell lane. the wall is an exact embedded
+            // boundary, so the open faces carry the real fluid apertures
+            // and the no-slip wall's traction enters the cut cells'
+            // momentum update directly.
+            //
+            // the cut lane and the sa turbulence lane do not combine yet:
+            // the sa closure needs the staircase's crossed faces, and the
+            // cut lane brings its own immersed boundary. a case that asks
+            // for both says so, and the run refuses rather than
+            // pretending.
+            if turb.is_some() {
+                eprintln!("the planar cut-cell lane does not serve sa turbulence");
+                ok = false;
+                break;
+            }
+            let mu_cut = cfg.physics.mu.unwrap_or(0.0);
+            // the cut lane always takes the two-stage heun form with the
+            // per-cell increments, regardless of the case's local time
+            // stepping flag.
+            //
+            // a cut cell's update is divided by its own fluid area, so
+            // the increment has to fit inside the cell's volume
+            // fraction. a single global increment cannot serve a mesh
+            // whose cells hold different fractions of fluid, and the
+            // one-stage per-cell form diverges on the showcase's graded
+            // mesh even with the volume bound. the heun form is the cut
+            // lane's production path.
+            nufor_core::cutcell_planar_march::advance2d_planar_cut_heun(
+                &mut st,
+                &g,
+                cut,
+                model,
+                cfl,
+                cfg.numerics.reconstruction == nufor_config::Reconstruction::Muscl,
+                &bc,
+                cfg.numerics.threads,
+                mu_cut,
+            )
         } else if let Some(mu0) = cfg.physics.mu {
             if mu0 > 0.0 {
                 let tw = cfg.physics.wall_temperature.unwrap_or(0.0);
@@ -3666,19 +3749,24 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
                 break;
             }
         }
+        // the cut lane owns the wall itself: its cut cells hold live
+        // fluid, so the staircase's per-step solid fill would overwrite
+        // the very cells the cut step just advanced.
         if let Some((dist, normal)) = &body {
-            if let Some((rho_fs, p_fs, _u_fs)) = fs_ref {
-                apply_solid_ref(
-                    &mut st,
-                    &g,
-                    dist.as_ref(),
-                    normal.as_ref(),
-                    gamma,
-                    Some((rho_fs, p_fs)),
-                    band_no_slip,
-                );
-            } else {
-                apply_solid_fn(&mut st, &g, dist.as_ref(), normal.as_ref(), gamma);
+            if planar_cut.is_none() {
+                if let Some((rho_fs, p_fs, _u_fs)) = fs_ref {
+                    apply_solid_ref(
+                        &mut st,
+                        &g,
+                        dist.as_ref(),
+                        normal.as_ref(),
+                        gamma,
+                        Some((rho_fs, p_fs)),
+                        band_no_slip,
+                    );
+                } else {
+                    apply_solid_fn(&mut st, &g, dist.as_ref(), normal.as_ref(), gamma);
+                }
             }
         }
         if let Some((sp, target)) = &sponge {
@@ -3728,6 +3816,7 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
                     combustion_state.as_ref(),
                     visc_no_slip,
                     term.residual(),
+                    planar_cut.as_ref(),
                 );
                 p.tick(steps as u64, t, dt_last, &st, extra);
             } else {
