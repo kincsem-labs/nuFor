@@ -44,6 +44,7 @@ pub mod cutcell_combustion;
 mod cutcell_march;
 pub mod cutcell_planar_geom;
 pub mod cutcell_planar_march;
+pub mod cutcell_planar_viscous;
 pub mod cutcell_viscous;
 mod eos;
 pub mod eos2d;

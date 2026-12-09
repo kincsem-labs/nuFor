@@ -141,6 +141,8 @@ fn main() {
     let mut cut_d: Vec<f64> = Vec::new();
     let mut cut_centre_out: Vec<f64> = Vec::new();
     let mut cut_centre_in: Vec<f64> = Vec::new();
+    let mut centroid_d: Vec<f64> = Vec::new();
+    let mut centroid_in_body = 0usize;
     let mut stair_d: Vec<f64> = Vec::new();
     let mut solid = 0usize;
     let mut cut_cells = 0usize;
@@ -184,6 +186,21 @@ fn main() {
             } else {
                 cut_centre_out.push(best);
             }
+            // the same distance read from the cell's fluid centroid, which
+            // is the sampling point the viscous wall treatment uses.
+            let centroid = (cut.cx[k], cut.cy[k]);
+            let mut best_centroid = f64::INFINITY;
+            for s in cut.wall_segments(k) {
+                let d = point_segment_distance(centroid, (s.x0, s.y0), (s.x1, s.y1));
+                if d < best_centroid {
+                    best_centroid = d;
+                }
+            }
+            if cut.centroid_in_body[k] {
+                centroid_in_body += 1;
+            } else {
+                centroid_d.push(best_centroid);
+            }
         }
     }
     println!(
@@ -199,5 +216,12 @@ fn main() {
         cut_centre_in.len(),
         cut_cells,
         100.0 * cut_centre_in.len() as f64 / cut_cells.max(1) as f64
+    );
+    report("cut cells, fluid centroid outside the body", centroid_d);
+    println!(
+        "cut cells whose fluid centroid is inside the body: {} of {} ({:.1}%)",
+        centroid_in_body,
+        cut_cells,
+        100.0 * centroid_in_body as f64 / cut_cells.max(1) as f64
     );
 }

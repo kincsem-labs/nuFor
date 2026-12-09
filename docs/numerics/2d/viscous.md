@@ -112,6 +112,26 @@ while the two-stage form ends at 1.1155 with a falling residual. The
 one-stage form remains available as `advance2d_model_visc_lts` for the
 axisymmetric lane.
 
+## The planar cut-cell wall
+
+The planar cut-cell lane resolves the immersed wall as an exact embedded
+boundary segment rather than a staircase. The wall shear comes from a
+one-sided difference across the wall distance, with the distance measured
+from the cell's fluid-area centroid to the finite segment rather than to
+its supporting line.
+
+The sampling point is the fluid-area centroid, not the Cartesian cell
+centre. The centre of a partly-solid cell can fall inside the body, which
+would leave the cell with no usable fluid sample and would degenerate the
+wall distance. On the showcase's own 100 um graded mesh, 1217 of 2442 cut
+cells have their Cartesian centre inside the body, while none of them has
+its fluid centroid inside. The centroid is computed from the same boundary
+pieces as the cell's fluid area, so the two agree by construction.
+
+The shear estimate is first order in the wall distance. A higher-order
+wall reconstruction can replace it without changing the sign convention or
+the segment integration.
+
 ## Stability
 
 Explicit diffusion is unstable unless the time step respects the diffusive

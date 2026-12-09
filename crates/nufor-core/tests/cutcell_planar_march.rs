@@ -295,6 +295,7 @@ fn mass_change_equals_the_net_boundary_flux_integral() {
         false,
         &bc,
         1,
+        0.0,
     )
     .unwrap();
 
@@ -348,6 +349,7 @@ fn polygon_wall_has_zero_mass_flux() {
         false,
         &boundaries(),
         1,
+        0.0,
     )
     .unwrap();
 
@@ -393,6 +395,7 @@ fn constant_pressure_produces_only_the_integrated_wall_pressure_force() {
         false,
         &boundaries(),
         1,
+        0.0,
     )
     .unwrap();
 
@@ -449,6 +452,7 @@ fn zero_motion_uniform_pressure_has_no_radial_acceleration() {
         false,
         &boundaries(),
         1,
+        0.0,
     )
     .unwrap();
 
@@ -505,6 +509,7 @@ fn an_untouched_cut_cell_has_the_full_cell_update() {
         false,
         &boundaries(),
         1,
+        0.0,
     )
     .unwrap();
     advance2d(&mut plain, &g, GAMMA, 0.3, false, &boundaries()).unwrap();

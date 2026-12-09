@@ -30,10 +30,21 @@ pub struct PlanarCutGeom {
     pub walls: Vec<Vec<WallSegment>>,
     /// the total embedded-boundary length inside each cell.
     pub wall_len: Vec<f64>,
+    /// the x coordinate of the cell's fluid-area centroid.
+    pub cx: Vec<f64>,
+    /// the y coordinate of the cell's fluid-area centroid.
+    pub cy: Vec<f64>,
+    /// whether the fluid-area centroid falls inside the solid body.
+    pub centroid_in_body: Vec<bool>,
 }
 
 fn cross(ax: f64, ay: f64, bx: f64, by: f64) -> f64 {
     ax * by - ay * bx
+}
+
+/// whether a point lies inside a closed simple polygon.
+pub fn point_in_polygon(poly: &[(f64, f64)], p: (f64, f64)) -> bool {
+    point_inside(poly, p)
 }
 
 fn point_inside(poly: &[(f64, f64)], p: (f64, f64)) -> bool {
@@ -144,8 +155,36 @@ fn fluid_intervals(poly: &[(f64, f64)], p0: (f64, f64), p1: (f64, f64)) -> Vec<(
     out
 }
 
-fn line_integral(a: (f64, f64), b: (f64, f64)) -> f64 {
-    0.5 * (a.0 * b.1 - b.0 * a.1)
+/// the boundary moments of one directed line piece.
+///
+/// the cell's fluid area and its centroid follow from green's theorem over
+/// the same boundary pieces the area integral already walks, so the two
+/// agree by construction. `ix2dy` and `iy2dx` are the integrals of `x^2 dy`
+/// and `y^2 dx`, which give the centroid moments directly.
+#[derive(Clone, Copy, Default)]
+struct BoundaryMoments {
+    area2: f64,
+    ix2dy: f64,
+    iy2dx: f64,
+}
+
+impl BoundaryMoments {
+    fn add(&mut self, a: (f64, f64), b: (f64, f64)) {
+        self.area2 += a.0 * b.1 - b.0 * a.1;
+        self.ix2dy += (a.0 * a.0 + a.0 * b.0 + b.0 * b.0) * (b.1 - a.1) / 3.0;
+        self.iy2dx += (a.1 * a.1 + a.1 * b.1 + b.1 * b.1) * (b.0 - a.0) / 3.0;
+    }
+
+    /// the signed area and the centroid of the enclosed fluid region.
+    fn fluid_area_and_centroid(&self) -> (f64, f64, f64) {
+        let area = 0.5 * self.area2;
+        if area.abs() <= 1.0e-300 {
+            return (0.0, 0.0, 0.0);
+        }
+        let cx = self.ix2dy / (2.0 * area);
+        let cy = -self.iy2dx / (2.0 * area);
+        (area, cx, cy)
+    }
 }
 
 impl PlanarCutGeom {
@@ -181,6 +220,9 @@ impl PlanarCutGeom {
         let mut ay = vec![0.0f64; nx * (ny + 1)];
         let mut walls: Vec<Vec<WallSegment>> = vec![Vec::new(); n];
         let mut wall_len = vec![0.0f64; n];
+        let mut cx = vec![0.0f64; n];
+        let mut cy = vec![0.0f64; n];
+        let mut centroid_in_body = vec![false; n];
 
         // the face apertures, measured once on each shared face.
         for j in 0..ny {
@@ -216,13 +258,13 @@ impl PlanarCutGeom {
                     ((x1, y1), (x0, y1)),
                     ((x0, y1), (x0, y0)),
                 ];
-                let mut integral = 0.0;
+                let mut moments = BoundaryMoments::default();
                 for (p0, p1) in edges {
                     let open = fluid_intervals(&body, p0, p1);
                     for (t0, t1) in open {
                         let a = (p0.0 + t0 * (p1.0 - p0.0), p0.1 + t0 * (p1.1 - p0.1));
                         let b = (p0.0 + t1 * (p1.0 - p0.0), p0.1 + t1 * (p1.1 - p0.1));
-                        integral += line_integral(a, b);
+                        moments.add(a, b);
                     }
                 }
                 for e in 0..body.len() {
@@ -243,7 +285,7 @@ impl PlanarCutGeom {
                             continue;
                         }
                         let length = ((s1.0 - s0.0).powi(2) + (s1.1 - s0.1).powi(2)).sqrt();
-                        integral += line_integral(s1, s0);
+                        moments.add(s1, s0);
                         walls[k].push(WallSegment {
                             x0: s0.0,
                             y0: s0.1,
@@ -256,12 +298,22 @@ impl PlanarCutGeom {
                         wall_len[k] += length;
                     }
                 }
-                let area = integral.abs();
+                let (area, mut fx_c, mut fy_c) = moments.fluid_area_and_centroid();
+                let area = area.abs();
                 vol[k] = if cell_area > 0.0 {
                     (area / cell_area).clamp(0.0, 1.0)
                 } else {
                     0.0
                 };
+                // a cell that is entirely solid has no fluid centroid, so
+                // it falls back to the cartesian centre.
+                if area <= 0.0 {
+                    fx_c = 0.5 * (x0 + x1);
+                    fy_c = 0.5 * (y0 + y1);
+                }
+                cx[k] = fx_c;
+                cy[k] = fy_c;
+                centroid_in_body[k] = point_inside(&body, (fx_c, fy_c));
             }
         }
         PlanarCutGeom {
@@ -272,6 +324,9 @@ impl PlanarCutGeom {
             ay,
             walls,
             wall_len,
+            cx,
+            cy,
+            centroid_in_body,
         }
     }
 

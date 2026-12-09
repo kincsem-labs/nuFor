@@ -45,6 +45,11 @@ fn wall_flux(gamma: f64, rho: f64, un: f64, ut: f64, p: f64) -> Flux4 {
 }
 
 /// one cartesian planar cut-cell euler step.
+///
+/// a positive `mu` adds the no-slip wall's viscous traction to the
+/// cut-cell update. the traction is integrated over the exact embedded
+/// segment and divided by the cell's own fluid area, so it is consistent
+/// with the aperture-weighted open-face fluxes around it.
 #[allow(clippy::too_many_arguments)]
 pub fn advance2d_planar_cut_step(
     state: &mut ConservedState2d,
@@ -55,6 +60,7 @@ pub fn advance2d_planar_cut_step(
     muscl: bool,
     bc: &Boundaries2d,
     nthreads: usize,
+    mu: f64,
 ) -> Result<(f64, f64), Error> {
     if cut.nx != g.nx || cut.ny != g.ny || cut.vol.len() != g.nx * g.ny {
         return Err(Error::InvalidArgs);
@@ -92,6 +98,16 @@ pub fn advance2d_planar_cut_step(
     let (fx, fy) = compute_axi_fluxes(
         model, state, g, muscl, bc, &p, &e_int, None, nthreads, None, dt,
     )?;
+
+    // the no-slip wall's viscous traction, computed from the state's own
+    // velocity before the update. it is an outward-positive flux, so it
+    // joins the divergence with the same sign as the open faces.
+    let wall_traction = if mu > 0.0 {
+        let (t, _) = crate::cutcell_planar_viscous::planar_cut_wall_traction(state, g, cut, mu);
+        Some(t)
+    } else {
+        None
+    };
 
     let mut drho = vec![0.0; n];
     let mut dmx = vec![0.0; n];
@@ -140,9 +156,20 @@ pub fn advance2d_planar_cut_step(
                 wall_e += q.e * segment.length;
             }
 
+            // the viscous wall traction is a force on the fluid, already
+            // divided by the cell's fluid area, so it is added after the
+            // scale rather than multiplied by it. the inviscid wall
+            // pressure joins the divergence with the same outward sign as
+            // the open faces.
+            let (vis_mx, vis_my) = match &wall_traction {
+                Some(t) => t[k],
+                None => (0.0, 0.0),
+            };
             drho[k] = -scale * (face_mass + wall_mass);
-            dmx[k] = -scale * (face_mx + wall_mx);
-            dmy[k] = -scale * (face_my + wall_my);
+            dmx[k] = -scale * (face_mx + wall_mx) + dt * vis_mx;
+            dmy[k] = -scale * (face_my + wall_my) + dt * vis_my;
+            // a stationary no-slip wall does no work, so the wall's
+            // viscous contribution to the energy flux is zero.
             de[k] = -scale * (face_e + wall_e);
         }
     }
