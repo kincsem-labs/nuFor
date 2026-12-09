@@ -530,4 +530,45 @@ mod tests {
         // just assert some density variation happened
         assert!(st.rho.iter().any(|&r| r > 1.0));
     }
+
+    /// the march writes a rectilinear vtk on a graded mesh, and the reader
+    /// must give back the same face coordinates. the showcase's own file
+    /// is the artifact: a reader that shifted the coordinates by a cell
+    /// would silently move the whole field.
+    #[test]
+    fn the_showcase_graded_vtk_round_trips_to_the_same_faces() {
+        let vtk = "/home/ebarleb/Bots/nuFor/plans/showcase-naca768/subsonic-naca2412-nscbc-graded-h100.vtk";
+        let coords = "/home/ebarleb/Bots/nuFor/plans/showcase-naca768/graded-h100.coords";
+        if !std::path::Path::new(vtk).exists() {
+            // the artifact is not in the tree; the gate needs it.
+            return;
+        }
+        let text = std::fs::read_to_string(coords).unwrap();
+        let mut groups: Vec<Vec<f64>> = Vec::new();
+        let mut cur: Vec<f64> = Vec::new();
+        for line in text.lines() {
+            let l = line.trim();
+            if l.is_empty() || l.starts_with('#') {
+                if !cur.is_empty() {
+                    groups.push(std::mem::take(&mut cur));
+                }
+                continue;
+            }
+            if let Ok(v) = l.parse::<f64>() {
+                cur.push(v);
+            }
+        }
+        if !cur.is_empty() {
+            groups.push(cur);
+        }
+        let mesh = load_rectilinear(vtk).unwrap();
+        assert_eq!(mesh.xs.len(), groups[0].len());
+        assert_eq!(mesh.ys.len(), groups[1].len());
+        for (a, b) in mesh.xs.iter().zip(groups[0].iter()) {
+            assert_eq!(a, b, "the x faces must round-trip exactly");
+        }
+        for (a, b) in mesh.ys.iter().zip(groups[1].iter()) {
+            assert_eq!(a, b, "the y faces must round-trip exactly");
+        }
+    }
 }
