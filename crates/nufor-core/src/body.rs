@@ -453,10 +453,10 @@ pub fn apply_solid_ref(
 /// per-grid body classification cache: which cells are solid, which sit in
 /// the wall band, and a flat solid mask for the flux zeroing. the geometry
 /// and grid are static during a run, so this is built once and reused every
-/// step; the signature (grid dims, band, corner distances) keeps distinct
-/// bodies on same-sized grids from sharing a stale cache in tests.
+/// step; the signature (grid shape, grid geometry, band, corner distances)
+/// keeps distinct bodies and distinct meshes from sharing a stale cache.
 pub struct BodyCache {
-    signature: (usize, usize, u64, [u64; 4]),
+    signature: CacheSignature,
     pub solid_cells: Vec<usize>,
     pub band_cells: Vec<usize>,
     pub mask: Vec<bool>,
@@ -479,11 +479,39 @@ pub struct BodyCache {
 
 static BODY_CACHE: std::sync::Mutex<Option<BodyCache>> = std::sync::Mutex::new(None);
 
-fn cache_signature(
-    g: &Grid2d,
-    dist: &dyn Fn(f64, f64) -> f64,
-    band: f64,
-) -> (usize, usize, u64, [u64; 4]) {
+/// what identifies a cached classification: the grid it was built for and
+/// the body it was built against.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct CacheSignature {
+    nx: usize,
+    ny: usize,
+    band: u64,
+    /// hash of every face coordinate on both axes.
+    ///
+    /// the grid shape alone is not enough: two grids can share a shape and
+    /// a body can sit on different cells in each, so a shape-only
+    /// signature hands the second grid the first grid's mask and mislocates
+    /// the wall by whole cells.
+    mesh: u64,
+    probes: [u64; 4],
+}
+
+/// hash the face coordinates so any change to the mesh changes the
+/// signature. the face arrays are the grid's exact geometry: two grids
+/// with the same faces are the same mesh, and two grids with different
+/// faces are different meshes even when their shapes and corners agree.
+fn mesh_hash(g: &Grid2d) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for f in g.faces_x.iter().chain(g.faces_y.iter()) {
+        h ^= f.to_bits();
+        h = h.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    h ^= (g.nx as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+    h ^= (g.ny as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+    h
+}
+
+fn cache_signature(g: &Grid2d, dist: &dyn Fn(f64, f64) -> f64, band: f64) -> CacheSignature {
     let corners = [
         (0usize, 0usize),
         (g.nx - 1, 0usize),
@@ -499,7 +527,13 @@ fn cache_signature(
         .collect::<Vec<_>>()
         .try_into()
         .unwrap();
-    (g.nx, g.ny, band.to_bits(), probes)
+    CacheSignature {
+        nx: g.nx,
+        ny: g.ny,
+        band: band.to_bits(),
+        mesh: mesh_hash(g),
+        probes,
+    }
 }
 
 /// fetch the classification for this grid+body, building it on first use.

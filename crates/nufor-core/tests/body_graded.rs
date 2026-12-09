@@ -215,3 +215,84 @@ fn a_face_the_surface_crosses_on_its_own_line_is_a_wall() {
         "the top face is crossed on its own line and must be a wall"
     );
 }
+
+/// the cache must notice that the MESH changed under it.
+///
+/// the cache signature holds the grid dimensions and four corner probes.
+/// two grids with the same shape and the same corner cell centres but a
+/// different interior produce the same signature, so the second grid
+/// silently reuses the first grid's solid mask. the body sits on
+/// different cells in the two grids, so the reused mask mislocates the
+/// wall by whole cells.
+///
+/// the contract is that a cached mask is only reused when the grid it
+/// was built for is the grid being asked about.
+#[test]
+fn body_cache_rebuilds_when_the_mesh_changes_under_the_same_shape() {
+    let nx = 40;
+    let ny = 40;
+    let mut fx = Vec::new();
+    for i in 0..=nx {
+        fx.push(-1.0 + 2.0 * i as f64 / nx as f64);
+    }
+    let fy_uniform: Vec<f64> = (0..=ny)
+        .map(|j| -1.0 + 2.0 * j as f64 / ny as f64)
+        .collect();
+
+    // the second grid holds the four outer faces exactly where the uniform
+    // grid has them, so the four corner cell centres match bit for bit,
+    // but warps the interior rows into a different distribution.
+    let mut fy_other = vec![0.0f64; ny + 1];
+    fy_other[0] = fy_uniform[0];
+    fy_other[1] = fy_uniform[1];
+    fy_other[ny - 1] = fy_uniform[ny - 1];
+    fy_other[ny] = fy_uniform[ny];
+    let lo = fy_uniform[1];
+    let hi = fy_uniform[ny - 1];
+    for (j, face) in fy_other.iter_mut().enumerate().take(ny - 1).skip(2) {
+        let t = (j - 1) as f64 / (ny - 2) as f64;
+        let warped = t * t * (3.0 - 2.0 * t);
+        *face = lo + (hi - lo) * warped;
+    }
+
+    let ga = rectilinear_grid2d(&fx, &fy_uniform).unwrap();
+    let gb = rectilinear_grid2d(&fx, &fy_other).unwrap();
+    assert_eq!(
+        (ga.nx, ga.ny),
+        (gb.nx, gb.ny),
+        "the two grids must share a shape"
+    );
+
+    // the four corner probes are identical, so the old signature could
+    // not tell these two grids apart.
+    let corner = |g: &Grid2d, i: usize, j: usize| {
+        let k = j * g.nx + i;
+        g.centers_x[k].to_bits() ^ g.centers_y[k].to_bits()
+    };
+    for (i, j) in [(0usize, 0usize), (nx - 1, 0), (0, ny - 1), (nx - 1, ny - 1)] {
+        assert_eq!(
+            corner(&ga, i, j),
+            corner(&gb, i, j),
+            "the corner cells must match so the old signature collides"
+        );
+    }
+
+    let dist = |x: f64, y: f64| (x.powi(2) + y.powi(2)).sqrt() - 0.30;
+    let band = 1.5 * ga.dx.min(ga.dy);
+
+    let _ca = body_cache(&ga, &dist, band);
+    let cb = body_cache(&gb, &dist, band);
+
+    let expected: usize = gb
+        .centers_x
+        .iter()
+        .zip(gb.centers_y.iter())
+        .filter(|(x, y)| dist(**x, **y) <= 0.0)
+        .count();
+    let got = cb.mask.iter().filter(|&&b| b).count();
+    assert_eq!(
+        got, expected,
+        "the cache reused the other grid's mask: {} solid cells, the second grid's geometry says {}",
+        got, expected
+    );
+}
