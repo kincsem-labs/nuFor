@@ -263,6 +263,50 @@ pub fn planar_cut_local_dts(
     Ok(out)
 }
 
+/// the global physical step for the cut lane.
+///
+/// the step comes from the full-cell wave speeds, so the clock advances
+/// at the rate the bulk of the field takes. the per-cell increments carry
+/// their own volume-fraction bound inside the update.
+pub fn planar_cut_global_dt(
+    state: &ConservedState2d,
+    g: &Grid2d,
+    cut: &PlanarCutGeom,
+    model: ThermoModel,
+    cfl: f64,
+    mu: f64,
+) -> Result<f64, Error> {
+    let n = g.nx * g.ny;
+    if cut.nx != g.nx || cut.ny != g.ny || cut.vol.len() != n {
+        return Err(Error::InvalidArgs);
+    }
+    let (u, _v, _e_int, _p, a) = cut_primitives(state, g, model)?;
+    let mut dt = f64::INFINITY;
+    for j in 0..g.ny {
+        for i in 0..g.nx {
+            let k = j * g.nx + i;
+            if cut.vol[k] <= 0.0 {
+                continue;
+            }
+            let h = g.dxs[i].min(g.dys[j]);
+            let speed = u[k].abs() + a[k];
+            let dt_ac = cfl * h / speed.max(1.0e-12);
+            let dt_cell = if mu > 0.0 {
+                let rho = state.rho[k].max(1.0e-6);
+                let nu = mu / rho;
+                dt_ac.min(0.25 * h * h / nu.max(1.0e-14))
+            } else {
+                dt_ac
+            };
+            dt = dt.min(dt_cell);
+        }
+    }
+    if !dt.is_finite() {
+        return Err(Error::InvalidArgs);
+    }
+    Ok(dt)
+}
+
 /// one cartesian planar cut-cell euler step.
 ///
 /// a positive `mu` adds the no-slip wall's viscous traction to the
@@ -362,6 +406,17 @@ pub fn advance2d_planar_cut_heun(
     if !dt_min.is_finite() {
         return Err(Error::InvalidArgs);
     }
+    // the physical step is the global acoustic step, not the smallest
+    // per-cell increment. a cut cell's increment is capped by its own
+    // fluid fraction, so the smallest per-cell increment belongs to a
+    // sliver cell and is many orders of magnitude below the step the
+    // rest of the field takes. reporting that as the clock would advance
+    // the physical time at a millionth of the field's own rate.
+    //
+    // the axisymmetric cut lane reports the same thing: its clock comes
+    // from the full-cell wave speeds, and the small cells ride the
+    // redistribution instead of shrinking it.
+    let dt_physical = planar_cut_global_dt(state, g, cut, model, cfl, mu)?;
     let mut s1 = state.clone();
     let inc1 = cut_increments(&s1, g, cut, model, muscl, bc, nthreads, mu, &dts)?;
     apply_increments(&mut s1, g, cut, &inc1);
@@ -390,7 +445,7 @@ pub fn advance2d_planar_cut_heun(
             .max(inc2.dmy[k].abs())
             .max(inc2.de[k].abs());
     }
-    Ok((dt_min, resid))
+    Ok((dt_physical, resid))
 }
 
 /// apply one set of cut increments to the fluid cells.

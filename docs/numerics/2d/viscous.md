@@ -181,6 +181,18 @@ established as necessary on this mesh, regardless of the case's local time
 stepping flag. the one-stage per-cell form diverges on the graded mesh even
 with the volume bound.
 
+the lane's reported physical step is the global acoustic step, taken from
+the full-cell wave speeds. the per-cell increments keep their own
+volume-fraction bound inside the update, but the clock does not follow the
+smallest of them: that number belongs to a sliver cell and is many orders of
+magnitude below the step the rest of the field takes, so reporting it would
+advance the physical time at a millionth of the field's own rate. the
+axisymmetric cut lane reports the same thing, and there the small cells ride
+the state redistribution instead of shrinking the clock. two gates cover
+this: the reported step must equal the global step of the state the sweep
+starts from, and a mesh carrying a sliver cell must still report the global
+step.
+
 ### Cut-lane force integral
 
 The cut lane also computes the net force on the immersed wall. It walks the

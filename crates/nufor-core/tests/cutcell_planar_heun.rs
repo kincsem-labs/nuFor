@@ -224,3 +224,103 @@ fn the_heun_sweep_leaves_the_solid_cells_alone() {
         }
     }
 }
+
+/// the lane's reported physical step must be the global acoustic step.
+///
+/// a cut cell's increment is capped by its own fluid fraction, so the
+/// smallest per-cell increment belongs to a sliver cell. reporting that
+/// as the clock advances the physical time at a millionth of the field's
+/// own rate, which is invisible in a short run and fatal in a long one.
+#[test]
+fn the_reported_step_is_the_global_acoustic_step() {
+    let fx = graded_axis(12, 18);
+    let g = rectilinear_grid2d(&fx, &fx).expect("graded grid");
+    let poly = body(&g);
+    let cut = PlanarCutGeom::from_polygon(&poly, g.nx, g.ny, &g.faces_x, &g.faces_y);
+    let model = ThermoModel::Perfect { gamma: GAMMA };
+    let mut st = freestream(&g);
+    let bc = boundaries();
+
+    // the global step of the state the sweep starts from. the lane
+    // reports the step it actually took, which is this one.
+    let global =
+        nufor_core::cutcell_planar_march::planar_cut_global_dt(&st, &g, &cut, model, 0.4, 0.0)
+            .unwrap();
+
+    let (dt, _resid) = nufor_core::cutcell_planar_march::advance2d_planar_cut_heun(
+        &mut st, &g, &cut, model, 0.4, false, &bc, 1, 0.0,
+    )
+    .unwrap();
+    assert!(
+        (dt - global).abs() <= 1.0e-12 * global.abs().max(1.0),
+        "the lane reported {dt} but the global step is {global}"
+    );
+
+    // the smallest per-cell increment must be far below the global step
+    // when the mesh carries sliver cells, which is exactly the case that
+    // made the old reporting wrong.
+    let dts =
+        nufor_core::cutcell_planar_march::planar_cut_local_dts(&st, &g, &cut, model, 0.4, 0.0)
+            .unwrap();
+    let dt_min = dts.iter().cloned().fold(f64::INFINITY, f64::min);
+    // the smallest per-cell increment must be strictly below the global
+    // step whenever a sliver cell exists, because the sliver's volume
+    // fraction caps its increment. the old reporting returned exactly
+    // this number as the clock.
+    assert!(
+        dt_min < global,
+        "the smallest per-cell increment {dt_min} is not below the global \
+         step {global}, so the mesh carries no cell whose increment is \
+         capped by its volume fraction"
+    );
+}
+
+/// the same contract on a mesh that carries sliver cells.
+///
+/// a triangle whose vertex lands just inside a cell centre leaves a cell
+/// holding a sliver of fluid, and that cell's increment is capped by the
+/// sliver's volume fraction. the reported step must stay the global one.
+#[test]
+fn the_reported_step_ignores_the_sliver_cells() {
+    let fx = graded_axis(12, 18);
+    let g = rectilinear_grid2d(&fx, &fx).expect("graded grid");
+    // a triangle whose near vertex sits just inside a cell corner, so the
+    // cell it clips keeps only a thin wedge of fluid.
+    let cx = g.faces_x[3] + 1.0e-2;
+    let cy = g.faces_y[3] + 1.0e-2;
+    let poly = vec![
+        (cx, cy),
+        (g.faces_x[8], g.faces_y[4]),
+        (g.faces_x[4], g.faces_y[8]),
+    ];
+    let cut = PlanarCutGeom::from_polygon(&poly, g.nx, g.ny, &g.faces_x, &g.faces_y);
+    let min_vol = cut.vol.iter().cloned().fold(f64::INFINITY, f64::min);
+    assert!(
+        min_vol < 1.0e-2,
+        "the test body produced no sliver cell, so the gate proves nothing: \
+         the smallest volume fraction is {min_vol}"
+    );
+
+    let model = ThermoModel::Perfect { gamma: GAMMA };
+    let mut st = freestream(&g);
+    let bc = boundaries();
+    let global =
+        nufor_core::cutcell_planar_march::planar_cut_global_dt(&st, &g, &cut, model, 0.4, 0.0)
+            .unwrap();
+    let (dt, _resid) =
+        advance2d_planar_cut_heun(&mut st, &g, &cut, model, 0.4, false, &bc, 1, 0.0).unwrap();
+    assert!(
+        (dt - global).abs() <= 1.0e-12 * global.abs().max(1.0),
+        "the lane reported {dt} but the global step is {global}"
+    );
+    // and the sliver cell's own increment must be far below the reported
+    // step, which is what the old reporting got wrong.
+    let dts = planar_cut_local_dts(&st, &g, &cut, model, 0.4, 0.0).unwrap();
+    let dt_min = dts.iter().cloned().fold(f64::INFINITY, f64::min);
+    assert!(
+        dt_min < global,
+        "the smallest per-cell increment {dt_min} is not below the global \
+         step {global}, so the mesh carries no cell whose increment is \
+         capped by its volume fraction"
+    );
+}
