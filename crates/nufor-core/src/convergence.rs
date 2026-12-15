@@ -12,9 +12,8 @@
 //! cell's density, momentum or energy, and a case declares convergence
 //! by setting a target below that number.
 //!
-//! the trackers here hold the one piece of state a march needs to
-//! answer that promise: the residual of the last step, and whether it
-//! met the target.
+//! the trackers here hold the residual of the last step, the requested
+//! consecutive-step window, and whether that window met the target.
 
 use crate::state2d::ConservedState2d;
 use crate::state3d::ConservedState3d;
@@ -25,17 +24,28 @@ use crate::state3d::ConservedState3d;
 pub struct Convergence {
     /// the target the case set, when it set one.
     target: Option<f64>,
+    /// how many consecutive steps must meet the target.
+    required_streak: usize,
+    /// the current run of steps at or below the target.
+    streak: usize,
     /// the residual of the last step.
     pub last_residual: f64,
-    /// whether the last residual met the target.
+    /// whether the requested consecutive-step streak met the target.
     pub converged: bool,
 }
 
 impl Convergence {
-    /// a tracker for the case's target.
+    /// a tracker that accepts the first step at or below the target.
     pub fn new(target: Option<f64>) -> Self {
+        Self::with_streak(target, 1)
+    }
+
+    /// a tracker for the case's target and consecutive-step window.
+    pub fn with_streak(target: Option<f64>, required_streak: usize) -> Self {
         Self {
             target,
+            required_streak: required_streak.max(1),
+            streak: 0,
             last_residual: f64::INFINITY,
             converged: false,
         }
@@ -65,16 +75,24 @@ impl Convergence {
             }
         }
         match self.target {
-            Some(target) => self.last_residual > target,
+            Some(_) => !self.converged,
             None => true,
         }
     }
 
-    /// record the residual a step produced, and report whether it met
-    /// the target.
+    /// record the residual a step produced, and report whether the
+    /// requested consecutive-step streak met the target.
     pub fn record(&mut self, residual: f64) -> bool {
         self.last_residual = residual;
-        self.converged = self.target.is_some_and(|target| residual <= target);
+        if self
+            .target
+            .is_some_and(|target| residual.is_finite() && residual <= target)
+        {
+            self.streak = self.streak.saturating_add(1);
+        } else {
+            self.streak = 0;
+        }
+        self.converged = self.target.is_some() && self.streak >= self.required_streak;
         self.converged
     }
 }
@@ -96,8 +114,13 @@ pub struct Convergence2d {
 impl Convergence2d {
     /// a watcher for the case's target.
     pub fn new(target: Option<f64>) -> Self {
+        Self::with_streak(target, 1)
+    }
+
+    /// a watcher for the case's target and consecutive-step window.
+    pub fn with_streak(target: Option<f64>, required_streak: usize) -> Self {
         Self {
-            conv: Convergence::new(target),
+            conv: Convergence::with_streak(target, required_streak),
             before: None,
         }
     }
@@ -155,8 +178,13 @@ pub struct Convergence3d {
 impl Convergence3d {
     /// a watcher for the case's target.
     pub fn new(target: Option<f64>) -> Self {
+        Self::with_streak(target, 1)
+    }
+
+    /// a watcher for the case's target and consecutive-step window.
+    pub fn with_streak(target: Option<f64>, required_streak: usize) -> Self {
         Self {
-            conv: Convergence::new(target),
+            conv: Convergence::with_streak(target, required_streak),
             before: None,
         }
     }

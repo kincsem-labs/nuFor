@@ -49,6 +49,7 @@ fn run_sod_to_t(n: usize, t: f64) -> (ConservedState, Vec<f64>) {
         max_steps: (20.0 * t / grid.dx).ceil() as usize + 200,
         t_end: t,
         tol: 0.0,
+        residual_streak: 1,
     };
     euler_solve(&mut st, &cfg).unwrap();
     (st, grid.centers)

@@ -172,6 +172,7 @@ fn config(t: f64, n: usize) -> EulerConfig {
         max_steps: step_budget(t, n),
         t_end: t,
         tol: 0.0,
+        residual_streak: 1,
     }
 }
 
@@ -483,6 +484,7 @@ fn benchmark(args: &[String]) -> i32 {
         max_steps: steps,
         t_end: f64::INFINITY,
         tol: 0.0,
+        residual_streak: 1,
     };
     let start = Instant::now();
     if let Err(e) = euler_solve(&mut state, &cfg) {
@@ -2299,6 +2301,7 @@ fn run_case_1d(cfg: &CaseConfig, path: &str) -> i32 {
         max_steps,
         t_end: cfg.time.final_time,
         tol: cfg.time.residual_target.unwrap_or(0.0),
+        residual_streak: cfg.time.residual_streak,
     };
     let t0 = Instant::now();
     let mut prog = progress::Progress::new(path, "1d");

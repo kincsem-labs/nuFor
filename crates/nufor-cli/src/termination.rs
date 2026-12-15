@@ -37,7 +37,7 @@ impl Termination2d {
     /// the limits a case file asks for.
     pub fn from_case(cfg: &CaseConfig, max_steps: usize) -> Self {
         Self {
-            conv: Convergence2d::new(cfg.time.residual_target),
+            conv: Convergence2d::with_streak(cfg.time.residual_target, cfg.time.residual_streak),
             stop_time: stop_time(cfg),
             max_steps,
         }
@@ -91,7 +91,7 @@ impl Termination3d {
     /// the limits a case file asks for.
     pub fn from_case(cfg: &CaseConfig, max_steps: usize) -> Self {
         Self {
-            conv: Convergence3d::new(cfg.time.residual_target),
+            conv: Convergence3d::with_streak(cfg.time.residual_target, cfg.time.residual_streak),
             stop_time: stop_time(cfg),
             max_steps,
         }

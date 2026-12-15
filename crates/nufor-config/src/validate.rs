@@ -304,6 +304,9 @@ impl CaseConfig {
                 problems.push(format!("time.residual_target must be > 0 (got {target})"));
             }
         }
+        if self.time.residual_streak == 0 {
+            problems.push("time.residual_streak must be >= 1 (got 0)".to_owned());
+        }
         let has_termination = self.time.final_time > 0.0
             || self.time.max_steps > 0
             || self.time.residual_target.is_some();
@@ -534,6 +537,27 @@ fields = ["rho", "u", "p"]
         );
         let problems = problems_for(&toml);
         assert!(problems.iter().any(|p| p.contains("residual_target")));
+    }
+
+    #[test]
+    fn accepts_a_consecutive_residual_streak() {
+        let toml = valid_case().replace(
+            "max_steps = 10000\n",
+            "max_steps = 10000\nresidual_target = 1.0\nresidual_streak = 500\n",
+        );
+        let config = parse_case_toml(&toml).expect("a residual streak should parse");
+        assert_eq!(config.time.residual_streak, 500);
+        assert!(CaseConfig::validate(&config).is_empty());
+    }
+
+    #[test]
+    fn rejects_a_zero_residual_streak() {
+        let toml = valid_case().replace(
+            "max_steps = 10000\n",
+            "max_steps = 10000\nresidual_target = 1.0\nresidual_streak = 0\n",
+        );
+        let problems = problems_for(&toml);
+        assert!(problems.iter().any(|p| p.contains("residual_streak")));
     }
 
     #[test]

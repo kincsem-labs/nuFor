@@ -18,6 +18,7 @@ fn cfg(dx: f64, left: Boundary, right: Boundary, max_steps: usize, t_end: f64) -
         max_steps,
         t_end,
         tol: 0.0,
+        residual_streak: 1,
     }
 }
 

@@ -46,6 +46,7 @@ fn sod_cfg(left: Boundary, right: Boundary, max_steps: usize, t_end: f64) -> Eul
         max_steps,
         t_end,
         tol: 1e-6,
+        residual_streak: 1,
     }
 }
 

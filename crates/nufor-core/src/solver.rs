@@ -4,6 +4,7 @@
 //! owns the control flow: assembling face states, the conservative update, the residual, and the log.
 
 use crate::cfl::cfl_dt;
+use crate::convergence::Convergence;
 use crate::flux::hll_flux;
 use crate::state::cons_to_prim;
 use crate::Error;
@@ -107,6 +108,8 @@ pub struct EulerConfig {
     pub t_end: f64,
     /// stop when the residual drops to or below this.
     pub tol: f64,
+    /// how many consecutive steps must meet the residual tolerance.
+    pub residual_streak: usize,
 }
 
 /// ghost-cell conserved state for a boundary given the interior primitive state.
@@ -252,7 +255,9 @@ pub fn euler_solve(state: &mut ConservedState, cfg: &EulerConfig) -> Result<Eule
         f64::INFINITY
     };
     let target = if cfg.tol > 0.0 { cfg.tol } else { 0.0 };
-    while log.len() < cfg.max_steps && time < stop_time && residual > target {
+    let mut convergence =
+        Convergence::with_streak((target > 0.0).then_some(target), cfg.residual_streak.max(1));
+    while log.len() < cfg.max_steps && time < stop_time && !convergence.converged {
         let (dt, r) = advance(state, cfg.gamma, cfg.cfl, cfg.dx, cfg.left, cfg.right)?;
         let chk = check_physical(state, cfg.gamma);
         if !chk.ok {
@@ -268,7 +273,7 @@ pub fn euler_solve(state: &mut ConservedState, cfg: &EulerConfig) -> Result<Eule
             dt,
             residual: r,
         });
-        if target > 0.0 && residual <= target {
+        if convergence.record(residual) {
             reason = TerminationReason::Converged;
         } else if time >= stop_time {
             reason = TerminationReason::TimeEnd;

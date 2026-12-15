@@ -205,6 +205,7 @@ fn xaligned_sod_reproduces_the_1d_result() {
         max_steps: 20_000,
         t_end: 0.2,
         tol: 0.0,
+        residual_streak: 1,
     };
     let r1 = nufor_core::euler_solve(&mut s1, &cfg).unwrap();
     let mut worst = 0.0f64;

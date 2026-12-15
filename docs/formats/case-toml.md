@@ -121,7 +121,8 @@ silently change a run.
 | `numerics.local_time_stepping` | bool | no (default false) | | Steady-state acceleration, not time-accurate. Each cell advances at its own acoustic and diffusion bound through a two-stage Heun sweep, and the viscous term advances at the same per-cell bound. Intermediate states are not conservative. On a mesh whose cell widths span a large ratio the one-stage form turns upward, so the two-stage form is what the flag selects. The default global-dt path remains the validated one for time-accurate runs. |
 | `time.final_time` | float | no (default 0) | >= 0 | Stop time. Zero means the case set no stop time. |
 | `time.max_steps` | int | no (default 0) | >= 0 | Hard cap on iterations. |
-| `time.residual_target` | float | no | > 0 | Early stop when the residual drops below this. The residual is the largest absolute change the step made to the conserved field. Every lane honours it: 1D, 2D, axisymmetric, curvilinear, 3D, and the MPI 2D path. The residual is measured on the conserved variables, so it carries energy units and the target has to sit above the per-step change the field actually makes. |
+| `time.residual_target` | float | no | > 0 | Early stop when the residual drops below this for `residual_streak` consecutive steps. The residual is the largest absolute change the step made to the conserved field. Every lane honours it: 1D, 2D, axisymmetric, curvilinear, 3D, and the MPI 2D path. The residual is measured on the conserved variables, so it carries energy units and the target has to sit above the per-step change the field actually makes. |
+| `time.residual_streak` | int | no (default 1) | >= 1 | How many consecutive steps must meet `time.residual_target` before the march stops. A single restart-induced dip no longer ends a long march. |
 | `time.restart_in` | string | no | | Seed the 2D run from this restart file instead of the initial condition; the file's mesh must match the case grid, and the run resumes at the file's time. |
 | `time.restart_out` | string | no | | Write a restart file to this path when the run ends (serial and MPI paths). |
 | `body` | table | no | | Optional immersed body; the shape set (`sphere_cone`, `sphere`, `polygon`) and keys live in [[formats/case-body|the body section]]. |
@@ -148,7 +149,7 @@ and every violation is reported at once:
 - nx >= 2; x1 > x0
 - every state has rho > 0 and p > 0
 - CFL in (0, 1]
-- final_time >= 0; residual_target > 0 when present
+- final_time >= 0; residual_target > 0 when present; residual_streak >= 1
 - at least one termination criterion: final_time > 0, max_steps > 0, or a
   residual_target
 - interval_steps >= 1; formats and fields non-empty
@@ -213,8 +214,8 @@ Three criteria can end a run, and a case may set any combination of them:
   default of zero means the case set no stop time.
 - `max_steps` ends the run when the step budget runs out.
 - `residual_target` ends the run early, once the residual drops to or
-  below it. The residual is the largest absolute change the step made to
-  the conserved field, per field.
+  below it for `residual_streak` consecutive steps. The residual is the
+  largest absolute change the step made to the conserved field, per field.
 
 The stop time and the step cap are hard limits. The residual target is an
 additional early stop: it never extends a run past `final_time`. A case

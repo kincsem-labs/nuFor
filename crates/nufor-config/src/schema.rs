@@ -715,6 +715,10 @@ pub enum Reconstruction {
     Muscl,
 }
 
+fn default_residual_streak() -> usize {
+    1
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TimeControl {
@@ -724,9 +728,14 @@ pub struct TimeControl {
     /// hard cap on iterations.
     #[serde(default)]
     pub max_steps: u64,
-    /// stop early when the residual drops below this.
+    /// stop early when the residual drops below this for the requested
+    /// consecutive-step window.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub residual_target: Option<f64>,
+    /// how many consecutive steps must meet residual_target before the
+    /// march stops; one preserves the original single-step stop.
+    #[serde(default = "default_residual_streak")]
+    pub residual_streak: usize,
     /// seed the run from this 2d restart file instead of the initial
     /// condition; the mesh dims must match the case.
     #[serde(default, skip_serializing_if = "Option::is_none")]

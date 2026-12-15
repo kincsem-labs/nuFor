@@ -162,6 +162,50 @@ fn two_d_residual_target_stops_the_march_early() {
     std::fs::remove_dir_all(&d).unwrap();
 }
 
+/// the case's consecutive-step window reaches the real 2d march loop.
+#[test]
+fn a_residual_streak_stops_only_after_the_requested_steps() {
+    let d = tmpdir("streak");
+    let case = write_case(&d, "streak", "1e9", 10);
+    let text = std::fs::read_to_string(&case).unwrap().replace(
+        "residual_target = 1e9",
+        "residual_target = 1e9\nresidual_streak = 3",
+    );
+    std::fs::write(&case, text).unwrap();
+    let out = run(&["run", case.to_str().unwrap()], &d);
+    assert!(
+        out.status.success(),
+        "the run failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let text = stdout(&out);
+    assert!(text.contains("converged: true"), "{text}");
+    assert_eq!(reported_steps(&out), 3, "{text}");
+    std::fs::remove_dir_all(&d).unwrap();
+}
+
+/// a streak longer than the step cap cannot claim convergence.
+#[test]
+fn an_incomplete_residual_streak_does_not_converge() {
+    let d = tmpdir("short_streak");
+    let case = write_case(&d, "short-streak", "1e9", 3);
+    let text = std::fs::read_to_string(&case).unwrap().replace(
+        "residual_target = 1e9",
+        "residual_target = 1e9\nresidual_streak = 4",
+    );
+    std::fs::write(&case, text).unwrap();
+    let out = run(&["run", case.to_str().unwrap()], &d);
+    assert!(
+        out.status.success(),
+        "the run failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let text = stdout(&out);
+    assert!(text.contains("converged: false"), "{text}");
+    assert_eq!(reported_steps(&out), 3, "{text}");
+    std::fs::remove_dir_all(&d).unwrap();
+}
+
 /// a target the field never reaches leaves the march on the step cap.
 #[test]
 fn an_unreachable_residual_target_leaves_the_march_running() {

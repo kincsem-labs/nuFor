@@ -81,6 +81,7 @@ fn reason_is_converged_when_tolerance_is_met() {
         max_steps: 10_000,
         t_end: f64::INFINITY,
         tol: 1.0, // the first-step residual is well below this
+        residual_streak: 1,
     };
     let r = euler_solve(&mut s, &cfg).unwrap();
     assert_eq!(r.reason, TerminationReason::Converged);
@@ -100,6 +101,7 @@ fn reason_is_time_end_when_t_is_short() {
         max_steps: 10_000,
         t_end: 1e-6,
         tol: 0.0,
+        residual_streak: 1,
     };
     let r = euler_solve(&mut s, &cfg).unwrap();
     assert_eq!(r.reason, TerminationReason::TimeEnd);
@@ -118,6 +120,7 @@ fn reason_is_max_steps_when_budget_runs_out() {
         max_steps: 1,
         t_end: f64::INFINITY,
         tol: 0.0,
+        residual_streak: 1,
     };
     let r = euler_solve(&mut s, &cfg).unwrap();
     assert_eq!(r.reason, TerminationReason::MaxSteps);
