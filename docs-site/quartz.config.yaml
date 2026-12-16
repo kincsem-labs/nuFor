@@ -7,7 +7,7 @@ configuration:
   enableSPA: true
   enablePopovers: true
   locale: en-US
-  baseUrl: totallynotbrent.github.io/nuFor
+  baseUrl: kincsem-labs.github.io/nuFor
   ignorePatterns:
     - README.md
     - private
@@ -222,7 +222,7 @@ plugins:
     enabled: true
     options:
       links:
-        GitHub: https://github.com/totallynotbrent/nuFor
+        GitHub: https://github.com/kincsem-labs/nuFor
     layout:
       position: footer
       priority: 50
