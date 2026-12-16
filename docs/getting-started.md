@@ -13,7 +13,7 @@ This walks you from a clean checkout to a solved case in a few minutes.
 ## Build and test
 
 ```bash
-git clone https://github.com/totallynotbrent/nuFor.git
+git clone https://github.com/kincsem-labs/nuFor.git
 cd nuFor
 cargo test --workspace
 ```
