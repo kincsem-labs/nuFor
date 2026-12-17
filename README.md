@@ -71,7 +71,7 @@ graph TD
     FTN --> CPU[CPU]
 ```
 
-The Rust layer is the front door.it reads the case file, builds the mesh, and
+The Rust layer is the front door. It reads the case file, builds the mesh, and
 drives the solve. The Fortran layer owns the physics. They cross a C-compatible
 ABI of contiguous arrays, explicit lengths, and structured error codes.
 

@@ -3,7 +3,7 @@ title: Claim register
 ---
 
 Every quantitative claim the published docs make, and the artifact that
-produces it.measured = read off a marched field or run log; gated = a shipped
+produces it. Measured = read off a marched field or run log; gated = a shipped
 script re-measures it against a stored reference within tolerance; provisional
 values are drafts held out of publication; published reference = external paper.
 
@@ -45,7 +45,7 @@ Published in `research/results.md`.
 ## Catalytic wall accommodation
 
 Published in `research/results.md` and the catalytic-walls page. Peak flux is
-withheld at every setting.the wall flow is out of the continuum range
+withheld at every setting. The wall flow is out of the continuum range
 (gradient-length Kn peaks 937 fine / 134 coarse; >10% of cells above
 breakdown). Halving the cell drops the peak sevenfold in Kn and from 4.89 to
 1.23 MW/m2 -- resolution moves the number but does not clear the threshold.
@@ -64,9 +64,9 @@ breakdown). Halving the cell drops the peak sevenfold in Kn and from 4.89 to
 | conductance | Wilke mixture of RP-1232 species conductivities | `species_props.rs` | measured |
 | earlier constant-conductance (4.93 W/m.K) claim, boundary-cell attribution | withdrawn; hot region smooth over several cells | review | withdrawn |
 
-The old 0.240 MW/m^2 pair came from an outside reporter using a closure
-temperature the march never used; not comparable with the march's own peak,
-do not cite.
+The old 0.240 / 1.216 MW/m^2 pair came from an outside reporter using a
+closure temperature the march never used; not comparable with the march's
+own peak, do not cite.
 
 ## Stagnation heating gate
 
@@ -221,14 +221,16 @@ Published in `numerics/2d/engine-wall-bracket.md` and
 | chamber ring amplitude on throat | 0.417% largest (adiabatic leg) | same | measured |
 | chamber mode | period 7085 steps, coherence 0.998, 7.2% of throat variation | same | measured |
 | period tolerance | 6709-7531 all within 1% of best objective | same | measured |
-| settlement screens | 12 core pass over last 14 of 63 fields | same | gated |
+| weakest cross-leg prediction of chamber mode | 0.273 | same | measured |
+| settlement screens | 12 core pass over last 14 of 63 fields, slope tolerance 3.53 SE | same | gated |
+| surrogate null decline rate | 0.765 over 400 detrended rotations | studies/calibration.json | measured |
 | unsettled secondary screens | near-wall temperature, film and regen legs | same | gated |
 | gas inventory drift | 1.69-1.86%, every leg alike | same | measured |
 | screen power at 0.2% whole-record drift | 90.95% of baseline-certified pairs; 0 of 800 escape at 0.1% | studies/power.json | measured |
 | cost of self-chosen window | 8.80-14.01 pp extra misses at weak drifts | studies/search.json | measured |
 
 Channels are path magnitudes; net duty is what the gas actually gave up --
-registered separately. Three cautions stand.near-wall temperature drift on
+registered separately. Three cautions stand. Near-wall temperature drift on
 film/regen legs exceeds noise; absolute mass flow inherits chamber-ring
 uncertainty (claims rest on the paired contrast, not the absolute); horizon
 length was chosen during this campaign, registered for later runs rather than
@@ -261,4 +263,4 @@ live in the same marches, held to a shared tolerance.
 
 Gate keeps the closures tied so a change turns it red instead of quietly
 moving a published number. Last row is why the legacy inversion is confined
-to case initialization.the march reads the closure, never inverts it.
+to case initialization. The march reads the closure, never inverts it.

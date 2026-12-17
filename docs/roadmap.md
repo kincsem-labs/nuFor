@@ -28,7 +28,7 @@ bell, thrust statement, five-leg wall bracket); tank-feed coupling; case
 console with live frames and schlieren; restart chaining; VTK/CSV/HDF5
 export.
 
-Performance.static body classification cached, closure passes threaded;
+Performance. Static body classification cached, closure passes threaded;
 the 1280x640 anchor runs ~8x faster than the serial march (3.96 h for
 11,549 steps on desktop).
 
@@ -69,7 +69,7 @@ flowchart LR
 | 11 | cut cells | closed | wall-pump ratio fixed to exactly 1.0 at every Mach; M22 capsule stagnation ratio 1.32 vs ~2 before |
 | 12 | MPI Fortran core | phases 1-3 landed | bit parity at np=1..5 across lanes; restart reproduces uninterrupted march exactly; perfect-gas, 2T, Park-5, combustion all MPI-native |
 
-Phase notes for rung 12 worth keeping.bitwise parity required pinning
+Phase notes for rung 12 worth keeping. Bitwise parity required pinning
 `-ffp-contract=off` and seeding closures in calm regimes; carrying the SA
 turbulence plane in restart was load-bearing (rank-seam drift of 1.4e-2
 without it); the launcher probe originally tested rank count instead of
@@ -81,9 +81,9 @@ across the discontinuity itself, documented rather than fitted away.
 
 - MHD.no magnetic interaction in the aeroshell trajectory.
 - DSMC / hybrid CFD-DSMC.below 43 km the flow is continuum by orders of Knudsen.
-- Ionized-air species and electron modes.ionization negligible below ~9.5 km/s here.
+- Ionized-air species and electron modes. Ionization negligible below ~9.5 km/s here.
 - k-epsilon/SST. SA exists; the entry regime does not need a model zoo.
-- The OpenFOAM framework itself.build/runtime dependency from another era; nuFor stays self-contained.
+- The OpenFOAM framework itself. Build/runtime dependency from another era; nuFor stays self-contained.
 
 ## Open research items
 
@@ -91,10 +91,10 @@ Worked when they block a milestone, not on a schedule:
 
 - Near-wall u+ odd-even checkerboard from the grid-convergence study (quantified
   by the `uplus_metric` second-difference score).
-- Engine cycle and turbomachinery.absent from the engine lane by choice.
+- Engine cycle and turbomachinery. Absent from the engine lane by choice.
 
-Closed since last revision.feed-system tanks (`physics.tank_feed`, gated
-against an independent replay of the discharge law); near-wall attribution
+Closed since last revision. Feed-system tanks (`physics.tank_feed`, gated
+against an independent replay of the discharge law). Near-wall attribution
 withdrawals and corrections are logged in the claim register.
 
 ## Case workflow
@@ -110,7 +110,7 @@ withdrawals and corrections are logged in the claim register.
 Four-station sweep at alpha 22.5, validated at 320x176. L/D 0.318-0.341,
 flat within 7% across altitudes; peak shock-layer temperatures 5.1-14.7 kK;
 peak pressures to 1.09 MPa read off the rebuilt CEA grid. Wall heat flux is
-citable output since the Fay-Riddell gate.quasi-steady band mean 10.9,
+citable output since the Fay-Riddell gate. Quasi-steady band mean 10.9,
 spread 7.4-14.0 W/cm2 against the planar closed form's 8.5. Defensible
 posture. Newtonian numbers stay the design basis; the CFD sweep is the
 confirmatory run with a limitations paragraph. Figures and full tables on
@@ -119,7 +119,7 @@ confirmatory run with a limitations paragraph. Figures and full tables on
 ## Rocket engine CFD
 
 Cold flow came first (CDV nozzle, above). Behind it sits the axisymmetric
-combustion lane.nine-species H2/O2 closure over CEA anchors, injector,
+combustion lane. Nine-species H2/O2 closure over CEA anchors, injector,
 burned-gas chamber, converging section, throat, bell. Settled contracts:
 
 | contract | tolerance | measured |
@@ -136,7 +136,7 @@ burned-gas chamber, converging section, throat, bell. Settled contracts:
 | reference does not drift | gas within 1% of CEA per level | 0.93% |
 
 The marched throat misses CEA by ~7%, and the cause was wall representation,
-not grid fineness.the staircase quantises the throat radius to whole radial
+not grid fineness. The staircase quantises the throat radius to whole radial
 rows (-5.79% area on three grids alike), while a cut-cell march reading the
 signed-distance contour holds the area to +/-0.2% at every level. Residual
 pressure error on the shipped mesh is discretisation, not the wall rule.
