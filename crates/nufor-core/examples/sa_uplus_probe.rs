@@ -111,8 +111,18 @@ fn make_initial(g: &nufor_core::Grid2d) -> (ConservedState2d, TurbState) {
         e,
     };
     let bc = make_bc();
+    // UP_NT0=1 seeds nu_tilde at exactly zero: the sa source then vanishes
+    // identically (production scales with nu_tilde, destruction too), the
+    // eddy viscosity reads zero, and the coupled march reduces to the
+    // laminar mean flow on the identical code path. the control arm for the
+    // checkerboard: if the mode appears here it does not need turbulence.
+    let nt_seed = if env_f("UP_NT0", 0.0) > 0.5 {
+        0.0
+    } else {
+        3.0 * nu
+    };
     let turb = TurbState {
-        nu_tilde: vec![3.0 * nu; n],
+        nu_tilde: vec![nt_seed; n],
         d: wall_distance2d(&g, &bc, Y_TOP),
         params: SaParams {
             mu: MU,
@@ -552,7 +562,8 @@ fn dump(
             g.centers_y[c], g.dys[j],
             g.centers_y[c] * u_star_mid / (MU / RHO),
             turb.d[c],
-            g.dys[j] * (MU / RHO) / u_star_mid
+            // cell height in viscous lengths: dy / (nu/u*)
+            g.dys[j] * u_star_mid / (MU / RHO)
         ));
     }
     meta.push_str("]}");
