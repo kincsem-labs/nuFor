@@ -902,6 +902,12 @@ thread_local! {
     static ADHOC_MAX_STEPS: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
 }
 
+/// set on engine-lane worker ranks (non-root under mpirun) before they
+/// leave the axi runner: the report belongs to the writer, so these ranks
+/// must not race rank 0 onto the same html path.
+static ENGINE_WORKER_EXIT: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
 fn get_adhoc_max_steps() -> Option<usize> {
     ADHOC_MAX_STEPS.with(|c| c.get())
 }
@@ -935,7 +941,7 @@ fn run_case(path: &str) -> i32 {
     // a finished run leaves a standalone report next to the case: one
     // html file with everything inlined, openable offline or printable
     // to pdf for submission.
-    if rc == 0 {
+    if rc == 0 && !ENGINE_WORKER_EXIT.load(std::sync::atomic::Ordering::Acquire) {
         if let Some(w) = watch::Watch::new(path) {
             let report = w.dir.join(format!("{}-report.html", cfg.metadata.name));
             match watch::write_report(&w, &report) {
@@ -1617,16 +1623,32 @@ fn run_case_axi(cfg: &CaseConfig, path: &str) -> i32 {
         None
     };
 
-    // the axisymmetric class has no multi-rank lane yet, and the planar
-    // lanes' decompositions do not carry over: the fortran bridges are
-    // planar-metric, the windowed cut-cell lane stops at the planar
-    // metric, and the combustion cut kernel pools its neighbour stencils
-    // ring-by-ring with data-dependent reach, while the nine-species
-    // planes have no gather/broadcast wrappers outside the planar
-    // bridges. under mpirun only rank 0 therefore marches, with a loud
-    // notice, instead of every rank duplicating the serial march and
-    // racing on the output files.
-    if mpi_launched() {
+    // the engine-cycle class (combustion eos + cut wall representation)
+    // rides the windowed split-merge lane in nufor_core::cutcell_combustion_mpi
+    // under mpirun: every rank holds the full state, the bounded-reach
+    // stages run on a halo-widened column window through the same shared
+    // kernel functions the serial march calls, and the pooling walk runs
+    // on the merged full state where its unbounded reach needs no halo --
+    // nothing communicates inside the walk. the remaining axisymmetric
+    // classes keep the loud rank-0 fallback: one announcing writer, no
+    // duplicated march, restart bytes rank-invariant by construction.
+    let engine_mpi = mpi_launched()
+        && matches!(model, ThermoModel::Combustion { .. })
+        && combustion_lane(model) == nufor_core::chem_lane::ChemLane::Li2004;
+    if engine_mpi {
+        if !(cfg.physics.wall_representation.as_deref() == Some("cut")) {
+            // the staircase lanes ride the generic axi kernels, which the
+            // planar lanes' decompositions cannot serve.
+            if mpi_rank().unwrap_or(0) != 0 {
+                mpi_shutdown();
+                return 0;
+            }
+            eprintln!(
+                "no mpi lane serves this axisymmetric class yet; \
+                 falling back to the serial rank-0 march"
+            );
+        }
+    } else if mpi_launched() {
         if mpi_rank().unwrap_or(0) != 0 {
             mpi_shutdown();
             return 0;
@@ -1636,6 +1658,11 @@ fn run_case_axi(cfg: &CaseConfig, path: &str) -> i32 {
              falling back to the serial rank-0 march"
         );
     }
+    // the writers gate: the engine lane lets every rank march (they hold
+    // identical replicated state); the output stays rank 0's. the
+    // fallback path keeps single-rank semantics as before.
+    let root_only = engine_mpi && cfg.physics.wall_representation.as_deref() == Some("cut");
+    let is_root = !root_only || mpi_rank().unwrap_or(0) == 0;
 
     let t0 = Instant::now();
     let mut t = restart_time;
@@ -1657,7 +1684,13 @@ fn run_case_axi(cfg: &CaseConfig, path: &str) -> i32 {
             drawn: 0.0,
         });
     }
-    let mut prog = progress::Progress::new(path, "2d-axi");
+    // under mpirun only rank 0 keeps the progress file: every rank would
+    // otherwise fight over the same stream while marching identical state.
+    let mut prog = if is_root {
+        progress::Progress::new(path, "2d-axi")
+    } else {
+        None
+    };
     // the stop conditions the case asked for: the stop time, the step
     // cap, and the residual target.
     let mut term = termination::Termination2d::from_case(cfg, max_steps);
@@ -1693,31 +1726,65 @@ fn run_case_axi(cfg: &CaseConfig, path: &str) -> i32 {
             let cut_wall = cfg.physics.wall_representation.as_deref() == Some("cut");
             if cut_wall {
                 let cut = cut_geom.as_ref().expect("the cut geometry was built above");
-                nufor_core::cutcell_combustion::advance2d_combustion_axi_cut_rk2(
-                    &mut st,
-                    sp,
-                    &g,
-                    cut,
-                    cfl,
-                    // the cut lane honours the case's reconstruction order
-                    // like every other lane: a case that asks for
-                    // first_order gets the first-order update.
-                    cfg.numerics.reconstruction == nufor_config::Reconstruction::Muscl,
-                    &bc,
-                    cfg.numerics.threads,
-                    body.as_ref()
-                        .map(|b| b.0.as_ref() as &dyn Fn(f64, f64) -> f64),
-                    cfg.physics.wall_temperature.unwrap_or(0.0),
-                    cfg.physics.wall_emissivity.unwrap_or(0.0),
-                    cfg.physics.wall_film_coefficient.unwrap_or(0.0),
-                    // the case's viscosity is an ABSOLUTE value, while
-                    // the closure's is the molecule's. the scale is the
-                    // ratio, so the cut-cell lane transports the gas
-                    // with the viscosity the case asked for and the
-                    // molecular diffusivities in proportion.
-                    vis_scale_pre,
-                    combustion_react,
-                )
+                // the windowed engine lane under mpirun; the serial
+                // kernel otherwise. both call the SAME shared stage
+                // functions (closures, increments, srd, guard, scaffold,
+                // transport), so a byte difference between np=1 and np>=2
+                // would be a wiring error, not a scheme drift.
+                let stepped_cut = if engine_mpi {
+                    nufor_core::cutcell_combustion_mpi::engine_cut_step_merged_rk2(
+                        &mut st,
+                        sp,
+                        &g,
+                        cut,
+                        cfl,
+                        // the cut lane honours the case's reconstruction order
+                        // like every other lane: a case that asks for
+                        // first_order gets the first-order update.
+                        cfg.numerics.reconstruction == nufor_config::Reconstruction::Muscl,
+                        &bc,
+                        cfg.numerics.threads,
+                        body.as_ref()
+                            .map(|b| b.0.as_ref() as &dyn Fn(f64, f64) -> f64),
+                        cfg.physics.wall_temperature.unwrap_or(0.0),
+                        cfg.physics.wall_emissivity.unwrap_or(0.0),
+                        cfg.physics.wall_film_coefficient.unwrap_or(0.0),
+                        // the case's viscosity is an ABSOLUTE value, while
+                        // the closure's is the molecule's. the scale is the
+                        // ratio, so the cut-cell lane transports the gas
+                        // with the viscosity the case asked for and the
+                        // molecular diffusivities in proportion.
+                        vis_scale_pre,
+                        combustion_react,
+                    )
+                } else {
+                    nufor_core::cutcell_combustion::advance2d_combustion_axi_cut_rk2(
+                        &mut st,
+                        sp,
+                        &g,
+                        cut,
+                        cfl,
+                        // the cut lane honours the case's reconstruction order
+                        // like every other lane: a case that asks for
+                        // first_order gets the first-order update.
+                        cfg.numerics.reconstruction == nufor_config::Reconstruction::Muscl,
+                        &bc,
+                        cfg.numerics.threads,
+                        body.as_ref()
+                            .map(|b| b.0.as_ref() as &dyn Fn(f64, f64) -> f64),
+                        cfg.physics.wall_temperature.unwrap_or(0.0),
+                        cfg.physics.wall_emissivity.unwrap_or(0.0),
+                        cfg.physics.wall_film_coefficient.unwrap_or(0.0),
+                        // the case's viscosity is an ABSOLUTE value, while
+                        // the closure's is the molecule's. the scale is the
+                        // ratio, so the cut-cell lane transports the gas
+                        // with the viscosity the case asked for and the
+                        // molecular diffusivities in proportion.
+                        vis_scale_pre,
+                        combustion_react,
+                    )
+                };
+                stepped_cut
             } else if mu_case > 0.0 {
                 let tw = cfg.physics.wall_temperature.unwrap_or(0.0);
                 nufor_core::combustion_viscous_axi::advance2d_combustion_axi_visc_rk2(
@@ -1888,7 +1955,7 @@ fn run_case_axi(cfg: &CaseConfig, path: &str) -> i32 {
             };
             p.tick(steps as u64, t, dt_last, &st, extra);
         }
-        if steps % 200 == 0 {
+        if is_root && steps % 200 == 0 {
             println!(
                 "step {steps} t={t:.4} wall={:.1}s",
                 t0.elapsed().as_secs_f64()
@@ -1900,7 +1967,7 @@ fn run_case_axi(cfg: &CaseConfig, path: &str) -> i32 {
         // wait for the vtk interval: the interval is an output choice,
         // and the duty's cadence belongs to the measurement, not to the
         // output volume.
-        if steps % WALL_DUTY_STRIDE == 0 {
+        if is_root && steps % WALL_DUTY_STRIDE == 0 {
             if let Some(sample) = wall_duty_sample(cfg, &st, &g, combustion_state.as_ref()) {
                 write_wall_duty_row(&case_dir(path), steps, t, &sample);
             }
@@ -1909,7 +1976,7 @@ fn run_case_axi(cfg: &CaseConfig, path: &str) -> i32 {
         // when a late step goes bad; the interval vtk keeps the last
         // checkpoint on disk (same name as the final write).
         let iv = cfg.output.interval_steps as usize;
-        if iv > 0 && steps % iv == 0 {
+        if is_root && iv > 0 && steps % iv == 0 {
             let rc = write_case_vtk2d_model(
                 path,
                 &cfg.metadata.name,
@@ -1946,6 +2013,19 @@ fn run_case_axi(cfg: &CaseConfig, path: &str) -> i32 {
             }
         }
     }
+    // the engine lane marches on every rank from identical replicated
+    // state; the answer belongs to rank 0. the other ranks leave without
+    // touching a file -- that guard is what stops the pre-fix behaviour
+    // where every rank duplicated the serial march and raced on the
+    // outputs. their session still finalizes, or mpirun exits nonzero.
+    if engine_mpi && !is_root {
+        ENGINE_WORKER_EXIT.store(true, std::sync::atomic::Ordering::Release);
+        mpi_shutdown();
+        if ok {
+            return 0;
+        }
+        return 1;
+    }
     if ok {
         if let Some(p) = prog.as_mut() {
             p.finish(true, steps as u64, t);
@@ -1961,8 +2041,19 @@ fn run_case_axi(cfg: &CaseConfig, path: &str) -> i32 {
         } else {
             String::new()
         };
+        // the engine lane's marker names the coverage it actually gave:
+        // under mpirun the cut wall rides the windowed split-merge lane,
+        // otherwise the class runs the serial kernel (single rank or the
+        // loud fallback above). a claim of the marker without the lane
+        // would be lying about coverage, exactly as the planar gate
+        // polices in reverse.
+        let lane_marker = if engine_mpi {
+            "axisymmetric-mpi-cut"
+        } else {
+            "axisymmetric"
+        };
         println!(
-            "case {} ({})\nthink: axisymmetric, {}x{}\nsteps: {}\ntime: {:.4}\nwall: {:.3}s{}{}",
+            "case {} ({})\nthink: {lane_marker}, {}x{}\nsteps: {}\ntime: {:.4}\nwall: {:.3}s{}{}",
             cfg.metadata.name,
             path,
             g.nx,
