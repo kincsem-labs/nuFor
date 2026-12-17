@@ -28,7 +28,7 @@ jobs:
       - run: cd docs-site && node check_math.cjs
       - run: cd docs-site && node ./quartz/bootstrap-cli.mjs build -d ../docs
       - run: cd docs-site && python3 check_rendered.py
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: docs-site/public
   deploy:
