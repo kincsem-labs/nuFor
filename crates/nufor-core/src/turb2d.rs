@@ -83,9 +83,9 @@ pub struct SaParams {
 }
 
 /// one even-odd filtering step of a wall-normal column pair, in place shape:
-/// `out[c] = f[c] + (f[c-nx] - 2 f[c] + f[c+nx]) / 4` with constant-extension
-/// ghosts at the domain top and bottom (the same ghost convention the
-/// vorticity stencil pads with). written in laplacian form so a constant
+/// `out[c] = f[c] + (f[c-nx] - 2 f[c] + f[c+nx]) / 4`. interior rows only;
+/// edge rows pass through unchanged, so no ghost convention is involved.
+/// written in laplacian form so a constant
 /// field survives exactly and a pure +-1 alternating field maps to exact
 /// zeros in the interior. bounded: the transfer function of the operator is
 /// `cos^2(theta/2)` in the wall-normal wavenumber, which never exceeds one.

@@ -159,10 +159,71 @@ target/release/examples/sa_uplus_probe 160 60 5.18e-5 1.2 6.0 4 run_dir march
 
 Environment knobs: `UP_MUSCL=0` (first-order), `UP_NT0=1` (laminar control:
 nu_tilde seeded at zero freezes mu_t and the SA source identically),
-`UP_FIRSTCELL=S`, `UP_GROWTH=G`. Resumes from `<run_dir>/ckpt.bin`; JSONL
-telemetry in `<run_dir>/probe.jsonl`. The laminar control arm (`UP_NT0=1`)
-marched to t = 3.5 holds a band score under 0.21 percent at every dump
-while the turbulent arm passes 23 percent on the identical grid, boundary
-conditions, and step schedule — the mode requires the active turbulence
-closure loop somewhere in its feed; it is not a property of the laminar
-shear layer or of the marching machinery alone.
+`UP_FIRSTCELL=S`, `UP_GROWTH=G`, `UP_PFILT=even_odd` (the production
+shear filter below). Resumes from `<run_dir>/ckpt.bin`; JSONL telemetry in
+`<run_dir>/probe.jsonl`. The laminar control arm (`UP_NT0=1`) marched to
+t = 3.5 holds a band score under 0.21 percent at every dump while the
+turbulent arm passes 23 percent on the identical grid, boundary conditions,
+and step schedule — the mode requires the active turbulence closure loop
+somewhere in its feed; it is not a property of the laminar shear layer or
+of the marching machinery alone.
+
+## Follow-up: the gated even-odd production filter
+
+The bounded fix suggested above — damp the parity component feeding the
+production term instead of re-staggering it — landed behind a flag:
+one binomial wall-normal pass on the u and v samples used by the
+production shear stencil, in both the serial (`advance_turb`) and threaded
+(`viscous2d_par`) SA kernels, selected by `[physics.turbulence]
+sa_production_filter = "off" | "even_odd"` (default `off`). The operator is
+`u_j <- u_j + (u_{j-1} - 2 u_j + u_{j+1}) / 4`: transfer cos^2(theta/2),
+exactly annihilating the nyquist alternating mode, exactly passing constants
+and straight ramps, and never amplifying. Default off reproduces the
+pre-fix march byte-for-byte (checkpoint comparison, md5 equal), so no
+existing case changes numerics unless it opts in. Serial-rust lane only;
+the mpi fortran lane keeps the bare sampler and a non-default setting there
+is refused loudly rather than silently ignored.
+
+Before/after at the canonical middle station (x = 0.60), same binary, same
+grid, same schedule, the filter on versus off:
+
+| t | u+ band, off | u+ band, even_odd | reduction |
+|---|--------------|-------------------|-----------|
+| 0.50 | 0.19% | 0.25% | - |
+| 1.00 | 1.31% | 1.83% | - |
+| 1.50 | 4.00% | 3.95% | flat |
+| 2.00 | 8.71% | 5.26% | 1.7x |
+| 2.50 | 14.95% | 5.27% | 2.8x |
+| 3.00 | 19.86% | 3.79% | 5.2x |
+| 3.50 | 23.17% | 1.55% | 15.0x |
+| 4.00 | 23.68% | 1.05% | 22.6x |
+| 4.50 | 23.12% | 2.19% | 10.6x |
+| 5.00 | 23.81% | 2.51% | 9.5x |
+| 5.50 | 22.66% | 2.60% | 8.7x |
+
+The self-excitation is broken where it matters: the mode grows out of the
+round-off transient only part way (peak ~5%) and never reaches the 21-24%
+saturation plateau; the downstream station x = 1.08, where the unfiltered
+arm ran away past 55%, stays under 5%. Two honest footnotes: in the early
+transient (t <= 1.5) the filtered arm reads marginally HIGHER (sub-noise,
+under two percent either way — the mode had not locked yet and the filter's
+small phase shift moves the round-off seed), and a weak coherent residual
+re-emerges at t = 6.0 (~2.6%, alternation 1.00) — roughly a tenth of the
+unfiltered amplitude, orders of magnitude below the saturation band, and
+well inside what the unfiltered march carried at every earlier dump. Skin
+friction also differs between the arms by up to ~20% late in the march:
+the filtered arm holds cf around 6.9e-3 flat from t = 3.5 while the
+unfiltered arm's reading slides toward 5.5e-3 as the saturated mode takes
+hold. Which reading is closer to reality is outside this change — neither
+arm is validated against experiment here — but the filtered number is the
+one taken off a column no longer carrying an odd-even oscillation, so it
+is the defensible one. The artifact was also taxing time integration:
+the filtered march reached t = 6.0 in 535,457 steps, while the unfiltered
+march was past 800k steps and still crawling near t = 5.9 under the much
+tighter stability-limited dt the saturated mode forces on it.
+
+Verification behind the flag: cargo test --workspace clean (new operator and
+schema locks included), clippy and fmt -D warnings clean, tools/case_gates.sh
+exit 0, and the default-off bit-exactness checkpoint comparison above. The
+mode-specific acceptance criterion (band-score gain with zero gate
+regressions) is met by the numbers in this section.

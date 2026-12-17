@@ -76,6 +76,40 @@ The freestream has a small slow decay (at `chi = 3`, `fv2 < 0` floors
 `stilde` and destruction slightly wins); this is the model's known
 freestream behavior, not an instability.
 
+## The production-shear sampler (`sa_production_filter`)
+
+The collocated centered pair admits one discrete artifact worth knowing
+about: on the turbulent plate, the inner-scaled velocity column carries an
+odd-even oscillation riding on the log layer, self-excited from round-off
+and saturating near 21 to 24 percent of the column mean while skin friction
+stays settled. [[research/uplus-checkerboard|the research note]]
+works the mechanism out; the short version is that the production term,
+sampled from centered differences of the alternating u itself, regenerates
+the mode in phase.
+
+`[physics.turbulence] sa_production_filter` selects how the production
+shear samples the velocity, behind a flag so existing cases are untouched:
+
+- `"off"` (default): bare centered velocity. This reproduces every march
+  to date bit for bit, which a pre/post-fix checkpoint comparison confirms.
+- `"even_odd"`: one binomial wall-normal filter step on the velocity
+  samples before the vorticity stencil,
+
+$$u_j \leftarrow u_j + \tfrac14\left(u_{j-1} - 2u_j + u_{j+1}\right)$$
+
+  whose fourier transfer $\cos^2(\theta/2)$ vanishes exactly at the
+  nyquist (alternating) wavenumber and equals one at zero wavenumber.
+  Constants and straight ramps survive exactly, so the resolved mean shear
+  passes through undamped while the parity component feeding the source is
+  annihilated. Edge rows pass through unchanged; no ghost convention is
+  involved. The operator never amplifies: its transfer function is bounded
+  by one everywhere.
+
+The filtered lane is serial-rust only: under mpirun the rans march runs in
+the fortran core, whose transport slab does the production sampling itself,
+so a non-default value there exits with a loud refusal instead of marching
+unfiltered numerics under the requested flag.
+
 ## Verification
 
 - every closure is unit-tested against hand-checked anchors: `fv1(c_v1) =
