@@ -3116,17 +3116,206 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
             }
         }
     }
+    // the mpi cut-cell branch: the embedded-boundary lane cannot ride the
+    // staircase-masked fortran kernel — its face apertures and wall fluxes
+    // ARE the scheme — so it marches the windowed slab decomposition in
+    // rust. every rank holds the full replicated state, evaluates the
+    // serial cut kernels on its owned column window widened by the stencil
+    // halo, and the collector gathers the owned columns back into the full
+    // state on rank 0 before broadcasting it for the next step. the merge
+    // moves bytes, never arithmetic, so every rank count reproduces the
+    // serial cut march bit for bit.
+    let windowed_cut = if mpi_launched() {
+        planar_cut.as_ref()
+    } else {
+        None
+    };
+    if let Some(cut) = windowed_cut {
+        match model {
+            ThermoModel::Perfect { .. } | ThermoModel::EqAir { .. } => {}
+            _ => {
+                eprintln!("the mpi cut-cell lane serves perfect gas and equilibrium air only");
+                mpi_shutdown();
+                return 1;
+            }
+        }
+        // the cut lane and the sa turbulence lane do not combine, exactly
+        // as on the serial path.
+        if turb.is_some() {
+            eprintln!("the planar cut-cell lane does not serve sa turbulence");
+            mpi_shutdown();
+            return 1;
+        }
+        // the two-temperature vibrational substep rides the serial march's
+        // shared loop tail; the windowed lane keeps its scope to the euler
+        // operator and says so rather than marching half the scheme.
+        if matches!(cfg.physics.eos, nufor_config::Eos::Park2t) {
+            eprintln!("the mpi cut-cell lane does not serve the park two-temperature eos yet");
+            mpi_shutdown();
+            return 1;
+        }
+        // the viscous cut term is NOT windowable yet. the interior viscous
+        // momentum stencil walks each row to its two nearest fluid cells
+        // and skips solid runs of unbounded length, so its nodes can land
+        // right at the far window edge, where the transmissive ghost taints
+        // them: no finite halo contains that coupling in general. measured
+        // on the seam-straddling diamond case (64x32, mu=1.716e-5, 25
+        // steps): np=1 bit-exact with serial, np>=2 worst relative drift
+        // 3.1e-11 in x-momentum. until the stencil gains a bounded form or
+        // the window grows a mid-step exchange, a viscous cut case rides
+        // the serial rank-0 march below instead of drifting quietly.
+        let viscous_cut_unwindowable = cfg.physics.mu.is_some_and(|m| m > 0.0);
+        if viscous_cut_unwindowable && mpi_rank().unwrap_or(0) == 0 {
+            eprintln!(
+                "the windowed mpi cut lane serves the inviscid form only (viscous \
+                 stencil reach is unbounded across solid runs); falling back to the \
+                 serial rank-0 march"
+            );
+        }
+        if !viscous_cut_unwindowable {
+            let is_root = mpi_rank().unwrap_or(0) == 0;
+            let mu_cut = cfg.physics.mu.unwrap_or(0.0);
+            let muscl = cfg.numerics.reconstruction == nufor_config::Reconstruction::Muscl;
+            let t0m = Instant::now();
+            let mut t = restart_time;
+            let mut steps = 0usize;
+            let mut ok = true;
+            let mut prog = if is_root {
+                progress::Progress::new(path, "2d-mpi-cut")
+            } else {
+                None
+            };
+            let mut term = termination::Termination2d::from_case(cfg, max_steps);
+            loop {
+                if !term.keep_going(t, steps) {
+                    break;
+                }
+                term.snapshot(&st);
+                let dt = nufor_core::cutcell_planar_mpi::cut_step_merged(
+                    &mut st,
+                    &g,
+                    cut,
+                    model,
+                    &bc,
+                    cfl,
+                    muscl,
+                    cfg.numerics.threads,
+                    mu_cut,
+                );
+                #[allow(unused_assignments)]
+                let mut dt_chunk = 0.0f64;
+                match dt {
+                    Ok(dt) => {
+                        t += dt;
+                        dt_chunk = dt;
+                    }
+                    Err(e) => {
+                        eprintln!("cut solver error at step {steps}: {e}");
+                        ok = false;
+                        break;
+                    }
+                }
+                // the cut lane owns the wall itself: the staircase's solid
+                // fill would overwrite the very cells the cut step advanced.
+                // the sponge sees the full replicated state, so it answers
+                // identically on every rank; the park2t substep is refused
+                // above, so it cannot reach here.
+                if let Some((sp, target)) = &sponge {
+                    sp.relax(&mut st, &g, target, dt_chunk);
+                }
+                term.measure(&st);
+                steps += 1;
+                if let Some(p) = prog.as_mut() {
+                    p.tick(
+                        steps as u64,
+                        t,
+                        dt_chunk,
+                        &st,
+                        progress::SampleExtra::default(),
+                    );
+                }
+            }
+            if !ok {
+                if let Some(p) = prog.as_mut() {
+                    p.finish(false, steps as u64, t);
+                }
+                mpi_shutdown();
+                return 1;
+            }
+            let wall = t0m.elapsed().as_secs_f64();
+            if !is_root {
+                mpi_shutdown();
+                return 0;
+            }
+            if let Some(p) = prog.as_mut() {
+                p.finish(true, steps as u64, t);
+            }
+            let residual_lines = if term.wanted() {
+                format!(
+                    "\nfinal residual: {:.3e}\nconverged: {}",
+                    term.residual(),
+                    term.converged()
+                )
+            } else {
+                String::new()
+            };
+            println!(
+                "case {} ({}) [mpi cut]\nthin: 2d, {}x{}\nsteps: {}\ntime: {:.4}\nwall: {:.3}s{}",
+                cfg.metadata.name, path, g.nx, g.ny, steps, t, wall, residual_lines
+            );
+            let rc = write_case_vtk2d_model(path, &cfg.metadata.name, &g, &st, model, None, None);
+            if rc == 0 {
+                write_run_log_2d(
+                    cfg,
+                    path,
+                    &g,
+                    &st,
+                    model,
+                    park5_species.as_ref(),
+                    combustion_state.as_ref(),
+                    steps,
+                    t,
+                    wall,
+                );
+            }
+            if let Some(rpath) = &cfg.time.restart_out {
+                let meta = Restart2dMeta {
+                    nx: g.nx,
+                    ny: g.ny,
+                    mesh_faces: Some(g.faces_x.clone()),
+                    mesh_faces_y: Some(g.faces_y.clone()),
+                    gamma,
+                    time: t,
+                    step: restart_step + steps as u64,
+                };
+                if let Err(e) = write_restart2d(Path::new(rpath), &st, meta) {
+                    eprintln!("restart write error: {e}");
+                }
+            }
+            mpi_shutdown();
+            return rc;
+        }
+    }
     // the mpi planar branch: the fortran core marches the euler lane over
     // the rank slabs. the eqair lane uses the eqair kernel; the plain
     // perfect-gas lane uses its own kernel (nuforpg2d), never the eqair
     // one. the perfect-gas laminar viscous lane has its own port too;
     // the perfect-gas sa lane stays on the serial rust march until its
-    // fortran port lands.
+    // fortran port lands. cut cases never ride this branch: the embedded
+    // boundary IS the scheme there, so an unwindowed cut form falls to
+    // the serial rank-0 march instead of marching a staircase body under
+    // an mpi label.
     let mpi_euler_lane = matches!(model, ThermoModel::EqAir { .. })
         || (matches!(model, ThermoModel::Perfect { .. })
             && (cfg.physics.mu.map_or(true, |m| m == 0.0) || visc_lam || rans_sa));
+    // cut cases are excluded: their body is the exact embedded boundary,
+    // and the fortran kernel here masks a staircase. an inviscid cut case
+    // took the windowed rust lane above; a form it does not serve yet
+    // falls to the serial rank-0 march below rather than marching a
+    // staircase under an mpi label.
     if mpi_launched()
         && mpi_euler_lane
+        && planar_cut.is_none()
         && (cfg.physics.mu.map_or(true, |m| m == 0.0) || visc_lam || rans_sa)
     {
         let is_root = mpi_rank().unwrap_or(0) == 0;
