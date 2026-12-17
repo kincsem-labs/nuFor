@@ -14,7 +14,6 @@
 //! the finest cell while a one-stage per-cell sweep diverges on the same
 //! field.
 
-use crate::axi::compute_axi_fluxes;
 use crate::cutcell_planar_geom::PlanarCutGeom;
 use crate::grid2d::Grid2d;
 use crate::hllc2d::{hllc_flux, FacePrim, Flux4};
@@ -86,6 +85,19 @@ fn cut_primitives(
     Ok((u, v, e_int, p, a))
 }
 
+/// the global scalars the step's operator evaluation reads besides the
+/// state itself: the field's largest per-cell increment (the
+/// characteristic boundary's relaxation time) and the reference lengths
+/// its ghosts relax over. a serial march derives them from its own grid
+/// and increments; the windowed mpi lane injects the full-domain values
+/// so its ghosts answer exactly what the serial march answers.
+#[derive(Clone, Copy)]
+pub struct CutStepRefs {
+    pub dt_face: f64,
+    pub l_ref_x: f64,
+    pub l_ref_y: f64,
+}
+
 /// the cut step's increments over one evaluation of the operator.
 ///
 /// the open-face fluxes carry the exact fluid apertures, the wall flux
@@ -104,17 +116,51 @@ fn cut_increments(
     mu: f64,
     dts: &[f64],
 ) -> Result<CutIncrements, Error> {
+    // the characteristic boundary's relaxation uses the field's largest
+    // pseudo-time step, which is the face's own increment at the cells
+    // that march slowest.
+    let dt_face = dts.iter().copied().fold(0.0f64, f64::max);
+    let refs = CutStepRefs {
+        dt_face,
+        l_ref_x: g.faces_x[g.nx] - g.faces_x[0],
+        l_ref_y: g.faces_y[g.ny] - g.faces_y[0],
+    };
+    cut_increments_with_refs(state, g, cut, model, muscl, bc, nthreads, mu, dts, &refs)
+}
+
+#[allow(clippy::too_many_arguments)]
+#[allow(clippy::type_complexity)]
+fn cut_increments_with_refs(
+    state: &ConservedState2d,
+    g: &Grid2d,
+    cut: &PlanarCutGeom,
+    model: ThermoModel,
+    muscl: bool,
+    bc: &Boundaries2d,
+    nthreads: usize,
+    mu: f64,
+    dts: &[f64],
+    refs: &CutStepRefs,
+) -> Result<CutIncrements, Error> {
     let gamma = gamma_of(model)?;
     let (nx, ny) = (g.nx, g.ny);
     let n = nx * ny;
     let (u, v, e_int, p, _a) = cut_primitives(state, g, model)?;
 
-    // the characteristic boundary's relaxation uses the field's largest
-    // pseudo-time step, which is the face's own increment at the cells
-    // that march slowest.
-    let dt_face = dts.iter().copied().fold(0.0f64, f64::max);
-    let (fx, fy) = compute_axi_fluxes(
-        model, state, g, muscl, bc, &p, &e_int, None, nthreads, None, dt_face,
+    let (fx, fy) = crate::axi::compute_axi_fluxes_with_refs(
+        model,
+        state,
+        g,
+        muscl,
+        bc,
+        &p,
+        &e_int,
+        None,
+        nthreads,
+        None,
+        refs.dt_face,
+        refs.l_ref_x,
+        refs.l_ref_y,
     )?;
 
     // the no-slip wall's viscous traction, computed from the state's own
@@ -400,7 +446,6 @@ pub fn advance2d_planar_cut_heun(
     if cfl <= 0.0 {
         return Err(Error::InvalidArgs);
     }
-    let n = g.nx * g.ny;
     let dts = planar_cut_local_dts(state, g, cut, model, cfl, mu)?;
     let dt_min = dts.iter().cloned().fold(f64::INFINITY, f64::min);
     if !dt_min.is_finite() {
@@ -417,10 +462,63 @@ pub fn advance2d_planar_cut_heun(
     // from the full-cell wave speeds, and the small cells ride the
     // redistribution instead of shrinking it.
     let dt_physical = planar_cut_global_dt(state, g, cut, model, cfl, mu)?;
+    let refs = CutStepRefs {
+        dt_face: dts.iter().copied().fold(0.0f64, f64::max),
+        l_ref_x: g.faces_x[g.nx] - g.faces_x[0],
+        l_ref_y: g.faces_y[g.ny] - g.faces_y[0],
+    };
+    let resid = heun_core(state, g, cut, model, muscl, bc, nthreads, mu, &dts, &refs)?;
+    Ok((dt_physical, resid))
+}
+
+/// the two-stage sweep itself, given the per-cell increments and the
+/// global scalars the caller derived. [`advance2d_planar_cut_heun`] feeds
+/// them from its own grid and state; the windowed mpi lane feeds the
+/// full-domain values so its operator evaluation answers exactly what the
+/// serial march answers on the same state. the arithmetic below is the
+/// serial lane's, untouched: every rank's window applies these steps to
+/// its owned columns bit for bit.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn cut_heun_step_with(
+    state: &mut ConservedState2d,
+    g: &Grid2d,
+    cut: &PlanarCutGeom,
+    model: ThermoModel,
+    muscl: bool,
+    bc: &Boundaries2d,
+    nthreads: usize,
+    mu: f64,
+    dts: &[f64],
+    refs: &CutStepRefs,
+) -> Result<(), Error> {
+    if cut.nx != g.nx || cut.ny != g.ny || cut.vol.len() != g.nx * g.ny {
+        return Err(Error::InvalidArgs);
+    }
+    if dts.len() != g.nx * g.ny {
+        return Err(Error::InvalidArgs);
+    }
+    let _ = heun_core(state, g, cut, model, muscl, bc, nthreads, mu, dts, refs)?;
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
+fn heun_core(
+    state: &mut ConservedState2d,
+    g: &Grid2d,
+    cut: &PlanarCutGeom,
+    model: ThermoModel,
+    muscl: bool,
+    bc: &Boundaries2d,
+    nthreads: usize,
+    mu: f64,
+    dts: &[f64],
+    refs: &CutStepRefs,
+) -> Result<f64, Error> {
+    let n = g.nx * g.ny;
     let mut s1 = state.clone();
-    let inc1 = cut_increments(&s1, g, cut, model, muscl, bc, nthreads, mu, &dts)?;
+    let inc1 = cut_increments_with_refs(&s1, g, cut, model, muscl, bc, nthreads, mu, dts, refs)?;
     apply_increments(&mut s1, g, cut, &inc1);
-    let inc2 = cut_increments(&s1, g, cut, model, muscl, bc, nthreads, mu, &dts)?;
+    let inc2 = cut_increments_with_refs(&s1, g, cut, model, muscl, bc, nthreads, mu, dts, refs)?;
     apply_increments(&mut s1, g, cut, &inc2);
     let mut resid = 0.0f64;
     for k in 0..n {
@@ -445,7 +543,7 @@ pub fn advance2d_planar_cut_heun(
             .max(inc2.dmy[k].abs())
             .max(inc2.de[k].abs());
     }
-    Ok((dt_physical, resid))
+    Ok(resid)
 }
 
 /// apply one set of cut increments to the fluid cells.
