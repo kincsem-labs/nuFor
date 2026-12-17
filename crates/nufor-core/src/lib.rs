@@ -41,6 +41,7 @@ pub mod curvilinear;
 mod cutcell;
 pub mod cutcell_axi_geom;
 pub mod cutcell_combustion;
+pub mod cutcell_combustion_mpi;
 mod cutcell_march;
 pub mod cutcell_planar_force;
 pub mod cutcell_planar_geom;

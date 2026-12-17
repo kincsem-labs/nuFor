@@ -1,38 +1,24 @@
 //! cli-level mpi gate for the engine-cycle (axisymmetric combustion
 //! cut-cell) class.
 //!
-//! the engine class lives entirely in the axisymmetric runner: the
-//! planar cut lane refuses species closures outright (`gamma_of` in
-//! cutcell_planar_march.rs answers InvalidArgs for Park5/Combustion),
-//! and the fortran bridges carry no nine-species planes. the serial rust
-//! kernel `advance2d_combustion_axi_cut_rk2` does serve the class and is
-//! byte-deterministic, but it cannot ride the windowed-slab decomposition
-//! the planar cut lane uses: its burned-gas source term pools face
-//! increments ring-by-ring until the pooled volume reaches one cell
-//! (cutcell_combustion.rs), a reach that is data-dependent across body
-//! placements and therefore not contained by any fixed halo. windowing
-//! it would pass the committed case while drifting quietly elsewhere —
-//! the failure class the planar lane's viscous refusal exists to prevent.
+//! the class used to announce a loud rank-0 fallback (#25): its burned-gas
+//! source pooling walked face increments ring-by-ring with data-dependent
+//! reach, which no fixed halo contains. the reach measurement landed in
+//! crates/nufor-core/tests/engine_pool_reach.rs (between 1 and 9 cells
+//! across the committed contour's column shifts, worst overshoot 8.9x the
+//! consumed volume), which killed the widened-halo route -- but the pooling
+//! walk's membership reads only the static volume-fraction plane, so
+//! running it on the MERGED full state needs no containment at all. the
+//! nine-species planes ride the existing generic plane collectives
+//! (gather_fields_mpi + mpi_bcast_field), so prerequisite 2 needed no new
+//! fortran either. both prerequisites fell to the #24 replication trick:
+//! every rank holds the full state, the bounded-reach stages ride a
+//! halo-widened column window, and the wire carries bytes only.
 //!
-//! so the class routes loudly instead: under mpirun only rank 0 marches
-//! (the planar runner's non-root guard, mirrored in run_case_axi), with
-//! a notice naming the fallback. the contract checked here:
-//!
-//! - the fallback notice appears at every rank count, exactly once (one
-//!   announcing writer).
-//! - the run does NOT carry the windowed lane's `[mpi cut]` marker: a
-//!   run claiming that marker here would be lying about coverage.
-//! - the restart bytes stay rank-invariant: np=2..4 reproduce the plain
-//!   serial march bit for bit, because one writer runs one kernel on one
-//!   state. this is the same shape as the planar lane's viscous-fallback
-//!   gate — rank invariance by construction, not by tolerance.
-//!
-//! the defect this gate guards against is the pre-fix behaviour: every
-//! rank duplicated the full serial march and raced on the output files
-//! (measured on the wall-regenerative case: np=2 wall 69.3 s versus
-//! 35.3 s serial, both ranks writing the same vtk). a regression that
-//! drops the notice, re-introduces the duplicated march, or lets the
-//! answer depend on the rank split fails the comparisons below.
+//! the gate below therefore checks the SERVED contract on the committed
+//! chamber-throat geometry (110x40, h2o2 li2004, mu=6e-5, the #25 fixture):
+//! notice-free execution at np=2..4, the windowed lane's marker, and
+//! bitwise restart parity against the serial march.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -99,7 +85,7 @@ const RESTART_HEADER: usize = 52;
 fn engine_case() -> String {
     let mut s = String::new();
     s.push_str("schema_version = 1\n\n");
-    s.push_str("[metadata]\nname = \"engine-cut-fallback\"\n\n");
+    s.push_str("[metadata]\nname = \"engine-cut-merged\"\n\n");
     s.push_str(
         "[physics]\nequations = \"euler_axi\"\ngamma = 1.2\ngas_constant = 527.2\n\
          wall_representation = \"cut\"\nmu = 6.0e-5\neos = \"combustion\"\ngas = \"h2o2\"\n\
@@ -211,16 +197,32 @@ fn assert_same(a: &[u8], b: &[u8], np: usize) {
     let vb = f64::from_le_bytes(b[first..first + 8].try_into().unwrap());
     panic!(
         "serial and np={np} disagree: first differing byte at offset {first}, \
-         values {va:e} vs {vb:e}. the rank-invariant fallback answer moved \
-         with the rank split.",
+         values {va:e} vs {vb:e}. the windowed engine lane drifted off the \
+         serial march with the rank split.",
     );
 }
 
-/// the engine-cycle class announces its fallback exactly once, never
-/// claims the windowed lane's marker, and reproduces the serial march's
-/// restart bytes at every rank count.
+/// the engine-cycle class rides the windowed split-merge lane now: every
+/// rank marches from the replicated state, the bounded stages run on the
+/// halo-widened column window through the same shared kernel functions the
+/// serial march calls, and the pooling walk runs on the merged full state.
+/// the contract checked here:
+///
+/// - NO fallback notice at any rank count: the class is served, and a run
+///   announcing the rank-0 fallback here would be lying about coverage.
+/// - the windowed lane's marker (`axisymmetric-mpi-cut`) appears: the run
+///   claims the coverage it actually gave.
+/// - the restart bytes are BITWISE equal to the serial march's at np=2..4:
+///   the merge moves bytes, never arithmetic, so the parity is exact --
+///   the same acceptance bar #24 set for the planar cut lane.
+///
+/// the defect this gate guards against is silent drift: a wiring error in
+/// the window slicing, the gather/broadcast layout or the replicated tail
+/// that lets the parallel answer move with the rank split. a regression
+/// that reintroduces the fallback for this class, drops the marker, or
+/// fails the byte comparison fails the assertions below.
 #[test]
-fn engine_cut_falls_back_loudly_and_stays_rank_invariant() {
+fn engine_cut_merges_notice_free_and_reproduces_the_serial_bytes() {
     let case = engine_case();
     let dir = tmpdir("engine");
     std::fs::write(dir.join("case.toml"), &case).unwrap();
@@ -241,22 +243,16 @@ fn engine_cut_falls_back_loudly_and_stays_rank_invariant() {
         let notices = log
             .matches("falling back to the serial rank-0 march")
             .count();
-        assert!(
-            notices >= 1,
-            "np={np} fell back silently; the run must announce the fallback \
-             (stdout: {}\nstderr: {})",
-            r.stdout,
-            r.stderr
-        );
         assert_eq!(
-            notices, 1,
-            "np={np}: the fallback notice must come from the single \
-             announcing writer, saw {notices}"
+            notices, 0,
+            "np={np}: the served engine class fell back anyway; the windowed \
+             lane must carry it notice-free (stdout: {}\nstderr: {})",
+            r.stdout, r.stderr
         );
         assert!(
-            !r.stdout.contains("[mpi cut]"),
-            "np={np} claimed the windowed cut lane's marker although the \
-             axisymmetric class has no windowed lane (stdout: {})",
+            r.stdout.contains("axisymmetric-mpi-cut"),
+            "np={np} ran without the windowed lane's marker; the run must \
+             claim the coverage it gave (stdout: {})",
             r.stdout
         );
         assert_same(&serial.restart, &r.restart, np);
