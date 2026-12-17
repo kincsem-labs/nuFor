@@ -271,8 +271,8 @@ fn centered_score(col: &[f64]) -> f64 {
 fn station_index(g: &nufor_core::Grid2d, x: f64) -> usize {
     let mut best = 0usize;
     let mut bd = f64::MAX;
-    for i in 0..g.nx {
-        let d = (g.centers_x[i] - x).abs();
+    for (i, &cx) in g.centers_x.iter().enumerate() {
+        let d = (cx - x).abs();
         if d < bd {
             bd = d;
             best = i;
