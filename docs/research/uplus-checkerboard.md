@@ -200,6 +200,7 @@ grid, same schedule, the filter on versus off:
 | 4.50 | 23.12% | 2.19% | 10.6x |
 | 5.00 | 23.81% | 2.51% | 9.5x |
 | 5.50 | 22.66% | 2.60% | 8.7x |
+| 6.00 | 20.78% | 2.60% | 8.0x |
 
 The self-excitation is broken where it matters: the mode grows out of the
 round-off transient only part way (peak ~5%) and never reaches the 21-24%
@@ -218,9 +219,11 @@ hold. Which reading is closer to reality is outside this change — neither
 arm is validated against experiment here — but the filtered number is the
 one taken off a column no longer carrying an odd-even oscillation, so it
 is the defensible one. The artifact was also taxing time integration:
-the filtered march reached t = 6.0 in 535,457 steps, while the unfiltered
-march was past 800k steps and still crawling near t = 5.9 under the much
-tighter stability-limited dt the saturated mode forces on it.
+both arms ran to t = 6.0, but the unfiltered march needed 837,839 steps
+against the filtered march's 535,457 — roughly 1.6x more — because the
+saturated mode drives the coupled-source stiffness down to a much tighter
+late-run step size (unfiltered last-alive dt 2.5e-6 versus 1.1e-5 with
+the filter on, about 4.5x smaller).
 
 Verification behind the flag: cargo test --workspace clean (new operator and
 schema locks included), clippy and fmt -D warnings clean, tools/case_gates.sh
