@@ -243,7 +243,7 @@ pub use thermo::{
     model_from_config, pressure as thermo_pressure, sound_speed as thermo_sound,
     temperature as thermo_temperature, ThermoModel,
 };
-pub use turb2d::{advance_turb, SaParams, TurbState};
+pub use turb2d::{advance_turb, parse_production_filter, ProductionFilter, SaParams, TurbState};
 pub use ugrid::{MeshDiagnostics, Ugrid};
 pub use vectorize::{apply_divergence, simd_capability};
 pub use viscous2d::{

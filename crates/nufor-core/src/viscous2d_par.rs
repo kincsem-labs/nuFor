@@ -223,7 +223,17 @@ pub fn advance_turb_par(
     let (u, v, _et) = crate::cons_to_prim2d(&state.rho, &state.mx, &state.my, &state.e)?;
     let unif_x = (0..nx).all(|i| (g.dxs[i] - g.dxs[0]).abs() <= 1e-9 * g.dxs[0].abs().max(1e-12));
     let unif_y = (0..ny).all(|j| (g.dys[j] - g.dys[0]).abs() <= 1e-9 * g.dys[0].abs().max(1e-12));
-    let s = vorticity(&u, &v, g, unif_x, unif_y);
+    // the production-shear sampler, mirroring the serial advance_turb: the
+    // even_odd filter runs once over the whole field before the stencil and
+    // the slab shard sees identical inputs, so the bit-identity contract
+    // holds. off leaves the bare centered sampling untouched.
+    let s = if turb.params.production_filter == crate::turb2d::ProductionFilter::EvenOdd {
+        let su = crate::turb2d::even_odd_smooth(&u, nx, ny);
+        let sv = crate::turb2d::even_odd_smooth(&v, nx, ny);
+        vorticity(&su, &sv, g, unif_x, unif_y)
+    } else {
+        vorticity(&u, &v, g, unif_x, unif_y)
+    };
     let pn = crate::turb2d::pad_scalar(&turb.nu_tilde, nx, ny, bc);
     let w = nx + 2;
     let inv_xs: Vec<f64> = g.dxs.iter().map(|wv| 1.0 / wv).collect();

@@ -29,6 +29,42 @@ pub struct TurbState {
     pub params: SaParams,
 }
 
+/// how the sa production shear samples the velocity field, selected by the
+/// `sa_production_filter` case.toml key. the near-wall u+ checkerboard
+/// (docs/research/uplus-checkerboard.md) is a parity-selective discrete mode
+/// of the collocated centered fv pair: the production term, evaluated from
+/// centered differences of the alternating u itself, regenerates the mode in
+/// phase. the even-odd variant filters that feed by smoothing the velocity
+/// samples that enter the production shear.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ProductionFilter {
+    /// bare centered velocity: the historical numerics, bit-identical
+    /// default. every march to date ran this path.
+    #[default]
+    Off,
+    /// even-odd (binomial) filter on the wall-normal velocity samples that
+    /// feed the production shear: each sample becomes
+    /// `u_j + (u_{j-1} - 2 u_j + u_{j+1}) / 4`, whose fourier transfer
+    /// `cos^2(theta/2)` is exactly zero at the nyquist (alternating)
+    /// wavenumber and one at zero. constants survive exactly and a pure
+    /// +-1 checkerboard maps to exact zeros in the interior, so the filter
+    /// removes the diagnosed mode without damping the resolved mean shear.
+    EvenOdd,
+}
+
+/// parse the `sa_production_filter` case.toml string into its enum form.
+/// "off" is the historical numerics; unknown strings are rejected loudly
+/// rather than silently falling back.
+pub fn parse_production_filter(s: &str) -> Result<ProductionFilter, String> {
+    match s {
+        "off" => Ok(ProductionFilter::Off),
+        "even_odd" => Ok(ProductionFilter::EvenOdd),
+        other => Err(format!(
+            "unknown sa_production_filter '{other}' (use off or even_odd)"
+        )),
+    }
+}
+
 /// the sa model parameters.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SaParams {
@@ -40,6 +76,37 @@ pub struct SaParams {
     pub nu_tilde_inf: f64,
     /// turbulent prandtl number for the eddy heat flux.
     pub pr_t: f64,
+    /// how the production shear samples the velocity (see
+    /// [`parse_production_filter`]). the default reproduces the bare
+    /// centered sampling of every march to date, bit for bit.
+    pub production_filter: ProductionFilter,
+}
+
+/// one even-odd filtering step of a wall-normal column pair, in place shape:
+/// `out[c] = f[c] + (f[c-nx] - 2 f[c] + f[c+nx]) / 4` with constant-extension
+/// ghosts at the domain top and bottom (the same ghost convention the
+/// vorticity stencil pads with). written in laplacian form so a constant
+/// field survives exactly and a pure +-1 alternating field maps to exact
+/// zeros in the interior. bounded: the transfer function of the operator is
+/// `cos^2(theta/2)` in the wall-normal wavenumber, which never exceeds one.
+pub(crate) fn even_odd_smooth(f: &[f64], nx: usize, ny: usize) -> Vec<f64> {
+    let mut out = f.to_vec();
+    if ny < 3 {
+        return out;
+    }
+    for j in 1..ny - 1 {
+        let row = j * nx;
+        for i in 0..nx {
+            let c = row + i;
+            out[c] = f[c] + 0.25 * (f[c - nx] - 2.0 * f[c] + f[c + nx]);
+        }
+    }
+    // edge rows pass through unchanged: no ghost convention needed, the
+    // operator stays exact on straight ramps everywhere, and the
+    // alternation annihilation holds over the interior where the diagnosed
+    // log-layer mode lives (its single-cell peak sits many rows from both
+    // faces).
+    out
 }
 
 /// vorticity magnitude s = sqrt(2 omega_ij omega_ij) from centered velocity
@@ -186,7 +253,19 @@ pub fn advance_turb(
     // per-cell width ratios; uniform axes keep the scalar fast path.
     let unif_x = (0..nx).all(|i| (g.dxs[i] - g.dxs[0]).abs() <= 1e-9 * g.dxs[0].abs().max(1e-12));
     let unif_y = (0..ny).all(|j| (g.dys[j] - g.dys[0]).abs() <= 1e-9 * g.dys[0].abs().max(1e-12));
-    let s = vorticity(&u, &v, g, unif_x, unif_y);
+    // the production-shear sampler. even_odd passes the velocity samples
+    // through one binomial wall-normal filter step before the vorticity
+    // stencil, which annihilates the nyquist-parity component of the
+    // diagnosed u+ checkerboard while preserving constants, linear ramps,
+    // and the resolved mean shear. off leaves this path untouched, bit for
+    // bit (the historical numerics).
+    let s = if turb.params.production_filter == ProductionFilter::EvenOdd {
+        let su = even_odd_smooth(&u, nx, ny);
+        let sv = even_odd_smooth(&v, nx, ny);
+        vorticity(&su, &sv, g, unif_x, unif_y)
+    } else {
+        vorticity(&u, &v, g, unif_x, unif_y)
+    };
     let pn = pad_scalar(&turb.nu_tilde, nx, ny, bc);
     let w = nx + 2;
     let inv_xs: Vec<f64> = g.dxs.iter().map(|w| 1.0 / w).collect();
