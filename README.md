@@ -4,27 +4,10 @@
 
 A CPU-first computational fluid dynamics research code built in Rust and Fortran.
 
-> **Work in progress.** nuFor is not complete. The validated core today:
-> 1D/2D/3D Euler, 2D/3D viscous Navier-Stokes, Spalart-Allmaras RANS,
-> masked bodies and cut cells, an axisymmetric solver, an equilibrium-air
-> closure (CEA table + TGAS1 fits) on the hypersonic 2D paths, and an
-> MPI-parallel Fortran march for the 2D equilibrium-air cases,
-> exercised across a four-station atmospheric-entry sweep with a
-> 1280x640 anchor run. The GRI-Mech 3.0 chemistry now burns a
-> zero-dimensional parcel from a case file and matches Cantera's own
-> reactor on the settled flame state. Since then the harder lanes
-> landed as well: live two-temperature Park nonequilibrium with a
-> Millikan-White vibrational relaxation, a Fay-Riddell wall-heating
-> gate, a Bird-Knudsen continuum-validity probe, five-species Park
-> chemistry, catalytic walls, three-level AMR with hysteretic
-> regridding, a gated unstructured triangle path, and cut cells with
-> a convergent supersonic wall treatment, all recorded on the
-> [roadmap](docs/roadmap.md). Remaining openly on the [claim
-> register](docs/research/claim-register.md): the catalyst-wall peak
-> flux (withheld past the declared continuum cutoff) and two research
-> refinements. Cases run from the CLI today; the web UI
-> covers the fixed case set with field visualization, probes, and
-> CSV / VTK / HDF5 export.
+> **Work in progress.** Solvers, chemistry, mesh adaptivity, and the
+> parallel march are gated and passing. What ships next is on the
+> [roadmap](docs/roadmap.md); every quantitative claim is sourced in the
+> [claim register](docs/research/claim-register.md).
 
 ## Summary
 
@@ -37,6 +20,33 @@ the numerical kernels across a narrow C ABI. Python is used for reference
 solutions and verification, never the hot path. It builds with cargo, requires
 gfortran and CMake (HDF5 optional; OpenMPI for the parallel path), and runs on
 Linux.
+
+## Cut cells vs staircase walls
+
+Same NACA 2412 at 12 deg, same first-order scheme; only the wall treatment
+differs.
+
+![Mach and temperature around the converged cut-cell run](docs/img/naca2412-cut-converged-21x9.png)
+
+| wall | h (µm) | C_D | C_L | L/D | result |
+|---|---|---|---|---|---|
+| cut | 100 | 0.182 | 1.186 | 6.53 | converged |
+| cut | 200 | 0.115 | 0.953 | 8.33 | converged |
+| cut | 400 | 0.175 | 1.091 | 6.24 | converged |
+| staircase | 200 | - | - | - | residual stuck at 118-221 |
+| staircase | 400 | - | - | - | C_L goes negative |
+
+![Cut-cell residuals fall below target; staircase residuals oscillate above it, and lift drifts negative](docs/img/cutcell-vs-staircase-convergence.png)
+
+Cut cells settle. Staircases never do. Step-induced separation keeps
+re-energizing the flow. Numbers are first-order; compare within one scheme.
+No validation data attached.
+
+## Coverage
+
+Twelve domains, all CI-gated.
+
+![Capability board](docs/img/capability-board.png)
 
 ## Project structure
 
@@ -61,7 +71,7 @@ graph TD
     FTN --> CPU[CPU]
 ```
 
-The Rust layer is the front door: it reads the case file, builds the mesh, and
+The Rust layer is the front door. It reads the case file, builds the mesh, and
 drives the solve. The Fortran layer owns the physics. They cross a C-compatible
 ABI of contiguous arrays, explicit lengths, and structured error codes.
 
