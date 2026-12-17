@@ -1,5 +1,5 @@
 ---
-title: Diagnosis: engine-cycle cut-cell cases under mpirun (rank-invariant fallback)
+title: "Diagnosis: engine-cycle cut-cell cases under mpirun (rank-invariant fallback)"
 ---
 
 # Diagnosis: the axisymmetric combustion class has no windowed MPI lane — and why forcing one would ship drift
