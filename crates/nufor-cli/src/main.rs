@@ -1617,6 +1617,26 @@ fn run_case_axi(cfg: &CaseConfig, path: &str) -> i32 {
         None
     };
 
+    // the axisymmetric class has no multi-rank lane yet, and the planar
+    // lanes' decompositions do not carry over: the fortran bridges are
+    // planar-metric, the windowed cut-cell lane stops at the planar
+    // metric, and the combustion cut kernel pools its neighbour stencils
+    // ring-by-ring with data-dependent reach, while the nine-species
+    // planes have no gather/broadcast wrappers outside the planar
+    // bridges. under mpirun only rank 0 therefore marches, with a loud
+    // notice, instead of every rank duplicating the serial march and
+    // racing on the output files.
+    if mpi_launched() {
+        if mpi_rank().unwrap_or(0) != 0 {
+            mpi_shutdown();
+            return 0;
+        }
+        eprintln!(
+            "no mpi lane serves the axisymmetric class yet; \
+             falling back to the serial rank-0 march"
+        );
+    }
+
     let t0 = Instant::now();
     let mut t = restart_time;
     let mut steps = 0usize;
@@ -2003,11 +2023,17 @@ fn run_case_axi(cfg: &CaseConfig, path: &str) -> i32 {
                 eprintln!("restart write error: {e}");
             }
         }
+        // under mpirun rank 0 still holds an open mpi session on this
+        // path: the non-root ranks finalized at the dispatch guard above,
+        // so rank 0 has to finalize too or mpirun reports abnormal
+        // termination and exits nonzero even though the work succeeded.
+        mpi_shutdown();
         rc
     } else {
         if let Some(p) = prog.as_mut() {
             p.finish(false, steps as u64, t);
         }
+        mpi_shutdown();
         1
     }
 }
