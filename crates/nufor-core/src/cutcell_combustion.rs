@@ -65,14 +65,14 @@ use crate::thermo::ThermoModel;
 use crate::{Boundaries2d, Error};
 
 /// the per-cell closure state the cut-cell march needs.
-struct Closure {
-    p: Vec<f64>,
-    a: Vec<f64>,
-    e_int: Vec<f64>,
-    e_floor: Vec<f64>,
+pub(crate) struct Closure {
+    pub p: Vec<f64>,
+    pub a: Vec<f64>,
+    pub e_int: Vec<f64>,
+    pub e_floor: Vec<f64>,
 }
 
-fn closures(
+pub(crate) fn closures(
     state: &ConservedState2d,
     species: &CombustionState,
     n: usize,
@@ -112,7 +112,7 @@ fn closures(
 /// the update is on rho*Y, divided by the cell's own fluid volume, so
 /// the per-species mass stays consistent with the conserved mass.
 #[allow(clippy::too_many_arguments)]
-fn transport_species_apertures(
+pub(crate) fn transport_species_apertures(
     y: &mut [Vec<f64>],
     rho: &[f64],
     dt: f64,
@@ -241,7 +241,6 @@ pub fn advance2d_combustion_axi_cut(
     viscosity_scale: f64,
 ) -> Result<(f64, f64), Error> {
     let (nx, ny) = (g.nx, g.ny);
-    let idx = |i: usize, j: usize| j * nx + i;
     let n = nx * ny;
 
     let clo = closures(state, species, n)?;
@@ -299,7 +298,105 @@ pub fn advance2d_combustion_axi_cut(
         dt,
     )?;
 
-    // the WALL FACES: a face the body's boundary lies flush against
+    // the wall-face installation and the conservative annular divergence
+    // live in [`cut_cell_flow_increments`]: the windowed mpi lane calls
+    // the same function on its column window, so the two lanes share one
+    // implementation and cannot drift apart. the entry snapshot is taken
+    // here, before any stage mutates the state, exactly where the inline
+    // version took it (no stage between the flux solve and this point
+    // writes the state).
+    let entry_rho = state.rho.clone();
+    let entry_e = state.e.clone();
+    let (drho, dmx, dmy, de) =
+        cut_cell_flow_increments(state, &u, &v, &clo, species, &fx, &fy, cut, g, dt);
+    let mut resid = 0.0f64;
+    // state redistribution (srd): the increments land on the fluid cells
+    // and the cut cells' states are redistributed over their grown
+    // neighborhoods; see [`srd_redistribute`], which the windowed mpi
+    // lane calls on the merged full state.
+    resid = resid.max(srd_redistribute(state, &drho, &dmx, &dmy, &de, cut, g));
+    // the positivity guard on the post-redistribution composition, and
+    // the renormalization that precedes it; see [`positivity_guard`],
+    // shared with the windowed mpi lane.
+    positivity_guard(state, species, &clo, cut);
+    // the VISCOUS stage, when the wall has a temperature. the wall is
+    // on the immersed boundary, so its one-sided derivative uses the
+    // EXACT distance from the cell's centre to the wall, which the
+    // signed distance function gives. this is the cut-cell's advantage
+    // over the staircase: the wall's flux does not depend on where the
+    // wall falls against the grid.
+    //
+    // the wall is PRESENT whenever the case asks for it, adiabatic or
+    // not: an insulated wall still imposes no slip, and its shear is
+    // what the boundary layer feels. the earlier gate on a positive
+    // wall temperature turned the adiabatic leg into a slip wall and
+    // silently dropped the shear, so the leg stopped measuring the
+    // same thing the staircase measures.
+    if wall.is_some() {
+        if let Some(dist) = wall {
+            let tr = crate::cutcell_viscous::transport_props(state, species, g, viscosity_scale)?;
+            crate::cutcell_viscous::add_cut_combustion_viscous(
+                state,
+                species,
+                g,
+                cut,
+                &tr,
+                dt,
+                wall_temperature,
+                wall_emissivity,
+                wall_film_coefficient,
+                dist,
+            )?;
+        }
+    }
+
+    // the species transport rides the SAME apertures, on the same face
+    // mass fluxes the momentum used.
+    let fx_mass: Vec<Vec<f64>> = fx.iter().map(|s| s.mass.clone()).collect();
+    let fy_mass: Vec<Vec<f64>> = fy.iter().map(|s| s.mass.clone()).collect();
+    let resid_y =
+        transport_species_apertures(&mut species.y, &state.rho, dt, g, &fx_mass, &fy_mass, cut);
+    for k in 0..n {
+        species.renorm(k);
+    }
+
+    // the solid scaffold is restored, exactly as the staircase does: it
+    // is scaffolding, not flow. see [`restore_solid_scaffold`], shared
+    // with the windowed mpi lane.
+    restore_solid_scaffold(state, &entry_rho, &entry_e, g, wall);
+    Ok((dt, resid.max(resid_y)))
+}
+
+/// the closed-face wall-flux installation plus the conservative annular
+/// divergence: the per-cell increments `(drho, dmx, dmy, de)` of one
+/// cut-cell step, exactly as the serial kernel computes them. the
+/// windowed mpi lane ([`crate::cutcell_combustion_mpi`]) calls this on
+/// its column window, so the two lanes share ONE implementation of the
+/// bounded-reach stages and cannot drift apart.
+///
+/// every quantity is the window's own: the window state, its prim
+/// velocities, its closure variables, its composition, its flux sweeps,
+/// the dissected geometry and the grid, sliced from the replicated full
+/// state. the arithmetic is face-local, so a window evaluates its owned
+/// columns bit-identically to the full field when the halo keeps the
+/// muscl budget's contamination away from them (the containment #24
+/// proved for the inviscid planar form; the parity gate checks it).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn cut_cell_flow_increments(
+    state: &ConservedState2d,
+    u: &[f64],
+    v: &[f64],
+    clo: &Closure,
+    species: &CombustionState,
+    fx: &[crate::axi::Sweep],
+    fy: &[crate::axi::Sweep],
+    cut: &AxiCutGeom,
+    g: &Grid2d,
+    dt: f64,
+) -> (Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>) {
+    let (nx, ny) = (g.nx, g.ny);
+    let n = nx * ny;
+    let idx = |i: usize, j: usize| j * nx + i;
     // carries no mass, but it still presses on the fluid beside it.
     //
     // the treatment is the repository's own, taken from the staircase's
@@ -362,10 +459,6 @@ pub fn advance2d_combustion_axi_cut(
         }
     }
 
-    // the entry state, so the solid scaffold can be restored after the
-    // update exactly as the staircase does.
-    let entry_rho = state.rho.clone();
-    let entry_e = state.e.clone();
     let mut drho = vec![0.0f64; n];
     let mut dmx = vec![0.0f64; n];
     let mut dmy = vec![0.0f64; n];
@@ -589,141 +682,176 @@ pub fn advance2d_combustion_axi_cut(
             de[k] = -div_e / beta - we;
         }
     }
+    (drho, dmx, dmy, de)
+}
 
+/// state redistribution (SRD, berger-giuliani) over the cut band: every
+/// fluid cell lands its full flux update; then each cut cell's state is
+/// replaced by the volume-weighted average over a neighborhood grown
+/// ring by ring until the pooled fluid volume reaches one full cell.
+/// the weights are the cells' fluid volumes divided by their cover
+/// counts, so the totals are preserved exactly: averaging cannot create
+/// or destroy mass, momentum or energy, it only moves a sliver's update
+/// amplification into cells that can hold it.
+///
+/// the neighborhood geometry reads ONLY the static [`AxiCutGeom::vol`]:
+/// pool membership is a property of the body placement, never of the
+/// flow state, and the arithmetic is cell-local given the membership.
+/// the windowed mpi lane therefore runs this on the MERGED full state,
+/// where every rank executes the identical pooling locally — the
+/// unbounded ring reach needs no halo containment, because no
+/// communication sits inside the walk.
+///
+/// the update-handoff form (sliver keeps limit*frac of its update,
+/// excess spread over open-face neighbours) was measured and
+/// rejected: weighting receivers by (1 - limit) concentrates the
+/// excess in fellow slivers and drains the wall band dry (rho hits
+/// the 1e-10 floor by step ~750); weighting by receiver room instead
+/// breaks the wall conservation test's drift bound. SRD needs no
+/// receiver weights at all, which is why it is the one that works.
+///
+/// returns the largest absolute increment the landing wrote, the
+/// step's residual contribution.
+pub(crate) fn srd_redistribute(
+    state: &mut ConservedState2d,
+    drho: &[f64],
+    dmx: &[f64],
+    dmy: &[f64],
+    de: &[f64],
+    cut: &AxiCutGeom,
+    g: &Grid2d,
+) -> f64 {
+    let (nx, ny) = (g.nx, g.ny);
+    let idx = |i: usize, j: usize| j * nx + i;
+    let n = nx * ny;
     let mut resid = 0.0f64;
-    // STATE REDISTRIBUTION (SRD, Berger-Giuliani) over the cut band:
-    // the scheme the perfect-gas march survives the throat with. every
-    // fluid cell lands its FULL flux update; then each cut cell's state
-    // is replaced by the volume-weighted average over a neighborhood
-    // grown ring by ring until the pooled fluid volume reaches one full
-    // cell. the weights are the cells' fluid volumes divided by their
-    // cover counts, so the totals are preserved exactly: averaging
-    // cannot create or destroy mass, momentum or energy, it only moves
-    // a sliver's update amplification into cells that can hold it.
-    //
-    // the update-handoff form (sliver keeps limit*frac of its update,
-    // excess spread over open-face neighbours) was measured and
-    // rejected: weighting receivers by (1 - limit) concentrates the
-    // excess in fellow slivers and drains the wall band dry (rho hits
-    // the 1e-10 floor by step ~750); weighting by receiver room instead
-    // breaks the wall conservation test's drift bound. SRD needs no
-    // receiver weights at all, which is why it is the one that works.
-    {
-        // the planar fluid volume used for pooling and weighing, the
-        // same measure the march lane's SRD uses.
-        let vfull_cell = g.dx * g.dy;
-        let vcell = |m: usize| -> f64 { cut.vol[m] * vfull_cell };
+    // the planar fluid volume used for pooling and weighing, the
+    // same measure the march lane's SRD uses.
+    let vfull_cell = g.dx * g.dy;
+    let vcell = |m: usize| -> f64 { cut.vol[m] * vfull_cell };
 
-        // land the full update on every fluid cell.
-        for k in 0..n {
-            if cut.vol[k] <= 0.0 {
+    // land the full update on every fluid cell.
+    for k in 0..n {
+        if cut.vol[k] <= 0.0 {
+            continue;
+        }
+        state.rho[k] += drho[k];
+        state.mx[k] += dmx[k];
+        state.my[k] += dmy[k];
+        state.e[k] += de[k];
+        resid = resid
+            .max(drho[k].abs())
+            .max(dmx[k].abs())
+            .max(dmy[k].abs())
+            .max(de[k].abs());
+    }
+
+    // neighborhoods: full cells are their own; every cut cell grows
+    // a ring of fluid neighbours until the pooled fluid volume
+    // reaches one full cell of its own row.
+    let mut nbrs: Vec<Vec<usize>> = vec![Vec::new(); n];
+    for j in 0..ny {
+        for i in 0..nx {
+            let k = idx(i, j);
+            let alpha = cut.vol[k];
+            if alpha >= 1.0 || alpha <= 0.0 {
+                if alpha > 0.0 {
+                    nbrs[k].push(k);
+                }
                 continue;
             }
-            state.rho[k] += drho[k];
-            state.mx[k] += dmx[k];
-            state.my[k] += dmy[k];
-            state.e[k] += de[k];
-            resid = resid
-                .max(drho[k].abs())
-                .max(dmx[k].abs())
-                .max(dmy[k].abs())
-                .max(de[k].abs());
-        }
-
-        // neighborhoods: full cells are their own; every cut cell grows
-        // a ring of fluid neighbours until the pooled fluid volume
-        // reaches one full cell of its own row.
-        let mut nbrs: Vec<Vec<usize>> = vec![Vec::new(); n];
-        for j in 0..ny {
-            for i in 0..nx {
-                let k = idx(i, j);
-                let alpha = cut.vol[k];
-                if alpha >= 1.0 || alpha <= 0.0 {
-                    if alpha > 0.0 {
-                        nbrs[k].push(k);
-                    }
-                    continue;
-                }
-                let vtarg = vfull_cell;
-                let mut member = vec![k];
-                let mut vol = vcell(k);
-                let (mut r0, mut r1, mut c0, mut c1) = (i, i, j, j);
-                while vol < vtarg && (r0 > 0 || r1 + 1 < nx || c0 > 0 || c1 + 1 < ny) {
-                    let (pr0, pr1, pc0, pc1) = (r0, r1, c0, c1);
-                    r0 = r0.saturating_sub(1);
-                    r1 = (r1 + 1).min(nx - 1);
-                    c0 = c0.saturating_sub(1);
-                    c1 = (c1 + 1).min(ny - 1);
-                    for jj in c0..=c1 {
-                        for ii in r0..=r1 {
-                            let on_new_ring = ii == r0 || ii == r1 || jj == c0 || jj == c1;
-                            if !on_new_ring
-                                || (ii == pr0 && jj >= pc0 && jj <= pc1)
-                                || (ii == pr1 && jj >= pc0 && jj <= pc1)
-                            {
-                                continue;
-                            }
-                            let k2 = idx(ii, jj);
-                            if cut.vol[k2] > 0.0 && !member.contains(&k2) {
-                                member.push(k2);
-                                vol += vcell(k2);
-                            }
+            let vtarg = vfull_cell;
+            let mut member = vec![k];
+            let mut vol = vcell(k);
+            let (mut r0, mut r1, mut c0, mut c1) = (i, i, j, j);
+            while vol < vtarg && (r0 > 0 || r1 + 1 < nx || c0 > 0 || c1 + 1 < ny) {
+                let (pr0, pr1, pc0, pc1) = (r0, r1, c0, c1);
+                r0 = r0.saturating_sub(1);
+                r1 = (r1 + 1).min(nx - 1);
+                c0 = c0.saturating_sub(1);
+                c1 = (c1 + 1).min(ny - 1);
+                for jj in c0..=c1 {
+                    for ii in r0..=r1 {
+                        let on_new_ring = ii == r0 || ii == r1 || jj == c0 || jj == c1;
+                        if !on_new_ring
+                            || (ii == pr0 && jj >= pc0 && jj <= pc1)
+                            || (ii == pr1 && jj >= pc0 && jj <= pc1)
+                        {
+                            continue;
+                        }
+                        let k2 = idx(ii, jj);
+                        if cut.vol[k2] > 0.0 && !member.contains(&k2) {
+                            member.push(k2);
+                            vol += vcell(k2);
                         }
                     }
                 }
-                nbrs[k] = member;
             }
-        }
-
-        // overlap counts.
-        let mut cover = vec![0usize; n];
-        for row in &nbrs {
-            for &m in row {
-                cover[m] += 1;
-            }
-        }
-
-        // weighted neighborhood averages of the updated states.
-        let mut qavg: Vec<[f64; 4]> = vec![[0.0; 4]; n];
-        for k in 0..n {
-            if nbrs[k].is_empty() {
-                continue;
-            }
-            let mut wv = 0.0f64;
-            let mut acc = [0.0f64; 4];
-            for &m in &nbrs[k] {
-                let w = vcell(m) / cover[m].max(1) as f64;
-                wv += w;
-                acc[0] += w * state.rho[m];
-                acc[1] += w * state.mx[m];
-                acc[2] += w * state.my[m];
-                acc[3] += w * state.e[m];
-            }
-            qavg[k] = [acc[0] / wv, acc[1] / wv, acc[2] / wv, acc[3] / wv];
-        }
-
-        // final state: the average of the averages covering the cell.
-        let mut nacc = vec![[0.0f64; 4]; n];
-        let mut ncnt = vec![0usize; n];
-        for k in 0..n {
-            for &m in &nbrs[k] {
-                nacc[m][0] += qavg[k][0];
-                nacc[m][1] += qavg[k][1];
-                nacc[m][2] += qavg[k][2];
-                nacc[m][3] += qavg[k][3];
-                ncnt[m] += 1;
-            }
-        }
-        for m in 0..n {
-            if ncnt[m] > 0 && cut.vol[m] < 1.0 {
-                state.rho[m] = nacc[m][0] / ncnt[m] as f64;
-                state.mx[m] = nacc[m][1] / ncnt[m] as f64;
-                state.my[m] = nacc[m][2] / ncnt[m] as f64;
-                state.e[m] = nacc[m][3] / ncnt[m] as f64;
-            }
+            nbrs[k] = member;
         }
     }
 
+    // overlap counts.
+    let mut cover = vec![0usize; n];
+    for row in &nbrs {
+        for &m in row {
+            cover[m] += 1;
+        }
+    }
+
+    // weighted neighborhood averages of the updated states.
+    let mut qavg: Vec<[f64; 4]> = vec![[0.0; 4]; n];
+    for k in 0..n {
+        if nbrs[k].is_empty() {
+            continue;
+        }
+        let mut wv = 0.0f64;
+        let mut acc = [0.0f64; 4];
+        for &m in &nbrs[k] {
+            let w = vcell(m) / cover[m].max(1) as f64;
+            wv += w;
+            acc[0] += w * state.rho[m];
+            acc[1] += w * state.mx[m];
+            acc[2] += w * state.my[m];
+            acc[3] += w * state.e[m];
+        }
+        qavg[k] = [acc[0] / wv, acc[1] / wv, acc[2] / wv, acc[3] / wv];
+    }
+
+    // final state: the average of the averages covering the cell.
+    let mut nacc = vec![[0.0f64; 4]; n];
+    let mut ncnt = vec![0usize; n];
+    for k in 0..n {
+        for &m in &nbrs[k] {
+            nacc[m][0] += qavg[k][0];
+            nacc[m][1] += qavg[k][1];
+            nacc[m][2] += qavg[k][2];
+            nacc[m][3] += qavg[k][3];
+            ncnt[m] += 1;
+        }
+    }
+    for m in 0..n {
+        if ncnt[m] > 0 && cut.vol[m] < 1.0 {
+            state.rho[m] = nacc[m][0] / ncnt[m] as f64;
+            state.mx[m] = nacc[m][1] / ncnt[m] as f64;
+            state.my[m] = nacc[m][2] / ncnt[m] as f64;
+            state.e[m] = nacc[m][3] / ncnt[m] as f64;
+        }
+    }
+    resid
+}
+
+/// the positivity guard on the post-redistribution state: renormalize
+/// the cell's composition, then restore the stagnant floor wherever the
+/// energy went non-physical. cell-local; shared verbatim with the
+/// windowed mpi lane.
+pub(crate) fn positivity_guard(
+    state: &mut ConservedState2d,
+    species: &mut CombustionState,
+    clo: &Closure,
+    cut: &AxiCutGeom,
+) {
+    let n = cut.nx * cut.ny;
     // the chemistry, per cell, on the composition the cell ended up
     // with. this is the operator split the staircase uses: the flow
     // update first, then the chemistry at fixed total energy.
@@ -750,48 +878,19 @@ pub fn advance2d_combustion_axi_cut(
             state.e[k] = clo.e_floor[k] * state.rho[k] + 1.0e-6;
         }
     }
+}
 
-    // the VISCOUS stage, when the wall has a temperature. the wall is
-    // on the immersed boundary, so its one-sided derivative uses the
-    // EXACT distance from the cell's centre to the wall, which the
-    // signed distance function gives. this is the cut-cell's advantage
-    // over the staircase: the wall's flux does not depend on where the
-    // wall falls against the grid.
-    //
-    // the wall is PRESENT whenever the case asks for it, adiabatic or
-    // not: an insulated wall still imposes no slip, and its shear is
-    // what the boundary layer feels. the earlier gate on a positive
-    // wall temperature turned the adiabatic leg into a slip wall and
-    // silently dropped the shear, so the leg stopped measuring the
-    // same thing the staircase measures.
-    if wall.is_some() {
-        if let Some(dist) = wall {
-            let tr = crate::cutcell_viscous::transport_props(state, species, g, viscosity_scale)?;
-            crate::cutcell_viscous::add_cut_combustion_viscous(
-                state,
-                species,
-                g,
-                cut,
-                &tr,
-                dt,
-                wall_temperature,
-                wall_emissivity,
-                wall_film_coefficient,
-                dist,
-            )?;
-        }
-    }
-
-    // the species transport rides the SAME apertures, on the same face
-    // mass fluxes the momentum used.
-    let fx_mass: Vec<Vec<f64>> = fx.iter().map(|s| s.mass.clone()).collect();
-    let fy_mass: Vec<Vec<f64>> = fy.iter().map(|s| s.mass.clone()).collect();
-    let resid_y =
-        transport_species_apertures(&mut species.y, &state.rho, dt, g, &fx_mass, &fy_mass, cut);
-    for k in 0..n {
-        species.renorm(k);
-    }
-
+/// the solid scaffold is restored, exactly as the staircase does: it
+/// is scaffolding, not flow. the entry planes are the caller's snapshot
+/// from before this step's updates landed. cell-local; shared verbatim
+/// with the windowed mpi lane.
+pub(crate) fn restore_solid_scaffold(
+    state: &mut ConservedState2d,
+    entry_rho: &[f64],
+    entry_e: &[f64],
+    g: &Grid2d,
+    wall: Option<&dyn Fn(f64, f64) -> f64>,
+) {
     // the solid scaffold is restored, exactly as the staircase does: it
     // is scaffolding, not flow.
     if let Some(dist) = wall {
@@ -804,8 +903,6 @@ pub fn advance2d_combustion_axi_cut(
             state.e[k] = entry_e[k];
         }
     }
-
-    Ok((dt, resid.max(resid_y)))
 }
 
 /// the cut-cell axisymmetric combustion march in the same heun (rk2)
