@@ -364,9 +364,9 @@ fn engine_kernel_merged(
     // the timestep respects the SMALLEST cut cell, the serial kernel's
     // own bound (a sliver's update is amplified by 1/beta).
     let mut beta_min = 1.0f64;
-    for k in 0..n_full {
-        if cut.vol[k] > 0.0 && cut.vol[k] < beta_min {
-            beta_min = cut.vol[k];
+    for &vol in &cut.vol {
+        if vol > 0.0 && vol < beta_min {
+            beta_min = vol;
         }
     }
     let dt = cfl * g.dx.min(g.dy) * beta_min / smax.max(1.0e-12);
