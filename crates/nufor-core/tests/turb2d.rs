@@ -203,9 +203,9 @@ fn even_odd_filter_leaves_the_default_march_bit_identical() {
     let g = grid2d(20, 12, 0.0, 1.0, 0.0, 0.4).unwrap();
     let n = g.nx * g.ny;
     // linear shear u(y) = 0.5 + y, v = 0: zero second difference in y.
-    let mut rho_v = vec![1.0; n];
+    let rho_v = vec![1.0; n];
     let mut u_v = vec![0.0; n];
-    let mut v_v = vec![0.0; n];
+    let v_v = vec![0.0; n];
     let gamma = 1.4;
     for j in 0..g.ny {
         for i in 0..g.nx {
@@ -217,7 +217,12 @@ fn even_odd_filter_leaves_the_default_march_bit_identical() {
         .map(|c| 1.0 / (gamma - 1.0) + 0.5 * u_v[c] * u_v[c])
         .collect();
     let (mx, my, e) = prim_to_cons2d(&rho_v, &u_v, &v_v, &et).unwrap();
-    let st = ConservedState2d { rho: rho_v, mx, my, e };
+    let st = ConservedState2d {
+        rho: rho_v,
+        mx,
+        my,
+        e,
+    };
     let bc = Boundaries2d::default();
     let mk = |filt| TurbState {
         nu_tilde: vec![2.0; n],

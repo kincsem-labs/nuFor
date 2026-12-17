@@ -614,6 +614,36 @@ fields = ["rho", "u", "p"]
     }
 
     #[test]
+    fn sa_production_filter_defaults_off_and_parses_even_odd() {
+        // the default case must carry the historical numerics: the key is
+        // absent and resolves to off.
+        let config = parse_case_toml(&sa_case()).expect("rans case should parse");
+        let t = config.physics.turbulence.unwrap();
+        assert_eq!(
+            t.sa_production_filter,
+            super::super::SaProductionFilter::Off
+        );
+        // the opt-in value parses through the same block.
+        let filtered = sa_case().replace(
+            "[physics.turbulence]\nnu_tilde_inf = 0.15\npr_t = 0.9\n",
+            "[physics.turbulence]\nnu_tilde_inf = 0.15\npr_t = 0.9\nsa_production_filter = \"even_odd\"\n",
+        );
+        let config = parse_case_toml(&filtered).expect("filtered rans case should parse");
+        assert_eq!(
+            config.physics.turbulence.unwrap().sa_production_filter,
+            super::super::SaProductionFilter::EvenOdd
+        );
+        assert!(config.validate().is_empty(), "{:?}", config.validate());
+        // an unknown sampler name is rejected at parse, not silently ignored.
+        let bogus = sa_case().replace(
+            "pr_t = 0.9\n",
+            "pr_t = 0.9\nsa_production_filter = \"banana\"\n",
+        );
+        let problems = problems_for(&bogus);
+        assert!(!problems.is_empty(), "bogus filter must fail validation");
+    }
+
+    #[test]
     fn rans_case_requires_turbulence_block_and_mu() {
         let no_turb = sa_case().replace(
             "[physics.turbulence]\nnu_tilde_inf = 0.15\npr_t = 0.9\n",

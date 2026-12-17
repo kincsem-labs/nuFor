@@ -465,3 +465,58 @@ pub fn advance_turb(
     turb.nu_tilde = new_nt;
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// the filter annihilates a pure +-1 alternating column in the interior
+    /// rows, preserves constants exactly, and stays exact on straight ramps.
+    #[test]
+    fn even_odd_smooth_kills_nyquist_and_keeps_ramps() {
+        let (nx, ny) = (6usize, 8usize);
+        // pure alternation over rows.
+        let checker: Vec<f64> = (0..nx * ny)
+            .map(|c| if (c / nx) % 2 == 0 { 1.0 } else { -1.0 })
+            .collect();
+        let out = even_odd_smooth(&checker, nx, ny);
+        for j in 1..ny - 1 {
+            for i in 0..nx {
+                assert!(
+                    out[j * nx + i].abs() < 1e-15,
+                    "nyquist parity leaked at row {j}: {}",
+                    out[j * nx + i]
+                );
+            }
+        }
+        // constants survive exactly.
+        let flat = vec![2.5; nx * ny];
+        let out = even_odd_smooth(&flat, nx, ny);
+        assert!(out.iter().all(|&x| (x - 2.5).abs() < 1e-15));
+        // straight ramps are preserved everywhere (zero second difference).
+        let ramp: Vec<f64> = (0..ny).map(|j| j as f64 * 0.375).collect();
+        let field: Vec<f64> = (0..ny)
+            .flat_map(|j| std::iter::repeat(ramp[j]).take(nx))
+            .collect();
+        let out = even_odd_smooth(&field, nx, ny);
+        for c in 0..nx * ny {
+            assert!((out[c] - field[c]).abs() < 1e-15, "ramp distorted at {c}");
+        }
+    }
+
+    /// the enum parses its case.toml spellings and rejects anything else.
+    #[test]
+    fn production_filter_parses_off_and_even_odd_only() {
+        assert_eq!(
+            parse_production_filter("off").unwrap(),
+            ProductionFilter::Off
+        );
+        assert_eq!(
+            parse_production_filter("even_odd").unwrap(),
+            ProductionFilter::EvenOdd
+        );
+        assert!(parse_production_filter("stagger").is_err());
+        assert!(parse_production_filter("").is_err());
+        assert_eq!(ProductionFilter::default(), ProductionFilter::Off);
+    }
+}
