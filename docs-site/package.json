@@ -65,7 +65,7 @@
     "@quartz-community/folder-page": "^0.1.0",
     "@quartz-community/footer": "^0.1.0",
     "@quartz-community/github-flavored-markdown": "^2.2.2",
-    "@quartz-community/graph": "^0.1.0",
+    "@quartz-community/graph": "^1.0.11",
     "@quartz-community/hard-line-breaks": "^0.1.0",
     "@quartz-community/latex": "^0.1.0",
     "@quartz-community/note-properties": "^0.1.0",
