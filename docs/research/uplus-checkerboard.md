@@ -37,11 +37,18 @@ Growth history at the middle station (x = 0.60):
 | 3.00 | 1.346 | 19.86% | +36.97% | 1.00 |
 | 3.50 | 1.312 | 23.17% | +47.54% | 1.00 |
 | 4.00 | 1.311 | 23.68% | +49.31% | 1.00 |
+| 4.50 | 1.341 | 23.12% | +48.38% | 1.00 |
+| 5.00 | 1.397 | 23.81% | +50.04% | 1.00 |
+| 5.50 | 1.351 | 22.66% | +47.43% | 1.00 |
+| 6.00 | 1.330 | 20.78% | +44.16% | 1.00 |
 
 The score rises through the historical band (medium grid 10.9 to 25.1%,
-fine 12.6 to 22.3%) and saturates near 23% at the latest dump while the
-mid-plate skin friction settles to its converged value: the mode rides on a
-physically settled flow. It is not transient sloshing that washes out.
+fine 12.6 to 22.3%) and saturates in the 21 to 24 percent range for the
+last three units of march time while the mid-plate skin friction hovers
+near its converged value (1.31 to 1.40 over t = 3.5 to 6.0): the mode
+rides on a physically settled flow. It is not transient sloshing that
+washes out, and it does not grow without bound either — the alternation
+fraction stays pinned at 1.00 to the end of the planned march.
 
 Field-by-field band scores at the last dump (t = 4.00):
 
@@ -50,6 +57,13 @@ Field-by-field band scores at the last dump (t = 4.00):
 | x=0.24 | 11.3% (1.00) | 1.5% (0.30) | 1.6% (0.30) | 70.8% (1.00) | 59.8% (1.00) |
 | x=0.60 | 23.7% (1.00) | 2.4% (0.00) | 2.5% (0.00) | 38.8% (1.00) | 63.6% (0.80) |
 | x=1.08 | 32.3% (1.00) | 1.6% (0.00) | 1.6% (0.00) | 35.5% (1.00) | 54.3% (0.80) |
+
+The completed march to t = 6.0 leaves the picture unchanged in kind: at
+the final dump the stations read u+ 11.3 / 20.8 / 28.0 percent, nu_tilde
+and mu_t/mu under 2 percent with alternation fraction 0.0 to 0.3, and the
+production term still strongly alternating where the layer resolves it
+(70.6 percent at x=0.24; its coherence with the velocity residual relaxes
+downstream to +0.48 at x=1.08 as destruction damping takes over there).
 
 The velocity owns the checkerboard: alternation fraction 1.00 everywhere,
 signed amplitude tens of percent. The turbulence scalars carry only about
@@ -146,6 +160,9 @@ target/release/examples/sa_uplus_probe 160 60 5.18e-5 1.2 6.0 4 run_dir march
 Environment knobs: `UP_MUSCL=0` (first-order), `UP_NT0=1` (laminar control:
 nu_tilde seeded at zero freezes mu_t and the SA source identically),
 `UP_FIRSTCELL=S`, `UP_GROWTH=G`. Resumes from `<run_dir>/ckpt.bin`; JSONL
-telemetry in `<run_dir>/probe.jsonl`; the laminar control arm stays below
-0.1% band score where the turbulent arm passes 23%, confirming the mode
-requires the active turbulence closure loop somewhere in its feed.
+telemetry in `<run_dir>/probe.jsonl`. The laminar control arm (`UP_NT0=1`)
+marched to t = 3.5 holds a band score under 0.21 percent at every dump
+while the turbulent arm passes 23 percent on the identical grid, boundary
+conditions, and step schedule — the mode requires the active turbulence
+closure loop somewhere in its feed; it is not a property of the laminar
+shear layer or of the marching machinery alone.
