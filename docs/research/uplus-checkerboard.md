@@ -92,12 +92,14 @@ Three observations pin the mechanism.
    leads nor aligns. So the chain runs u -> production sampling -> net
    momentum forcing, not nu_tilde -> eddy viscosity -> u.
 
-2. **Location.** The peak of the alternating residual sits where
-   dy/nu_star ~= 20 (y+ ~= 100 to 170 depending on station), deep in the log
-   layer, not at the wall-adjacent cells. There dy exceeds thirty viscous
-   lengths, so the wall rows themselves (dy/nu* < 1) carry sub-percent
-   ripple: the anomaly is a property of the resolved shear layer's discrete
-   representation, not of no-slip wall treatment or first-cell height.
+2. **Location.** The single-cell peak of the alternating residual sits deep
+   in the log layer at every station — y+ ~= 94 / 200 / 242 at x = 0.24 /
+   0.60 / 1.08 (dy/nu* ~= 20 / 37 / 48) — carrying 15 to 50 percent of twice
+   the column mean in that cell. It is not at the wall-adjacent cells: the
+   first rows (dy/nu* < 1) hold under one percent of the twice-mean residual
+   scale (at most ~8 percent of local u+), so the anomaly is a property of
+   the resolved shear layer's discrete representation, not of no-slip wall
+   treatment or first-cell height.
 
 3. **Growth signature.** From round-off-level residuals at t = 0.5 (0.2%),
    the band score grows superexponentially early then saturates at ~23%
