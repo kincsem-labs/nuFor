@@ -188,6 +188,7 @@ fn run_lane(
                     pr: 0.72,
                     pr_t: 0.9,
                     nu_tilde_inf,
+                    production_filter: nufor_core::ProductionFilter::Off,
                 },
             };
             for _ in 0..steps {

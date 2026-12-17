@@ -724,6 +724,8 @@ fn mpi_np1_sa_matches_rust_inner() {
             pr,
             nu_tilde_inf: 3.0 * nu,
             pr_t,
+
+            production_filter: nufor_core::ProductionFilter::Off,
         },
     };
     let mut dt_ref_last = 0.0;
@@ -766,6 +768,8 @@ fn mpi_np1_sa_matches_rust_inner() {
             pr,
             nu_tilde_inf: 3.0 * nu,
             pr_t,
+
+            production_filter: nufor_core::ProductionFilter::Off,
         },
     };
     let solid = vec![false; n];
@@ -3996,6 +4000,8 @@ fn mpi_np1_sa_body_matches_rust_inner() {
             pr,
             nu_tilde_inf: 3.0 * nu,
             pr_t,
+
+            production_filter: nufor_core::ProductionFilter::Off,
         },
     };
     let seed_ref = st_ref.clone();
@@ -4050,6 +4056,8 @@ fn mpi_np1_sa_body_matches_rust_inner() {
             pr,
             nu_tilde_inf: 3.0 * nu,
             pr_t,
+
+            production_filter: nufor_core::ProductionFilter::Off,
         },
     };
     let (r, nt_out) = march_rans2d_mpi(
@@ -4337,6 +4345,8 @@ fn mpi_perfect_sa_matches_rust_inner() {
             pr,
             nu_tilde_inf: 3.0 * nu,
             pr_t,
+
+            production_filter: nufor_core::ProductionFilter::Off,
         },
     };
 
@@ -4521,6 +4531,8 @@ fn mpi_perfect_sa_reservoir_matches_rust_inner() {
             pr,
             nu_tilde_inf: 3.0 * nu,
             pr_t,
+
+            production_filter: nufor_core::ProductionFilter::Off,
         },
     };
 
@@ -4699,6 +4711,8 @@ fn mpi_perfect_sa_body_matches_rust_inner() {
             pr,
             nu_tilde_inf: 3.0 * nu,
             pr_t,
+
+            production_filter: nufor_core::ProductionFilter::Off,
         },
     };
 
@@ -4903,6 +4917,8 @@ fn mpi_eqair_sa_body_matches_rust_inner() {
             pr,
             nu_tilde_inf: 3.0 * nu,
             pr_t,
+
+            production_filter: nufor_core::ProductionFilter::Off,
         },
     };
 
@@ -5069,6 +5085,8 @@ fn mpi_eqair_sa_reservoir_matches_rust_inner() {
             pr,
             nu_tilde_inf: 3.0 * nu,
             pr_t,
+
+            production_filter: nufor_core::ProductionFilter::Off,
         },
     };
 

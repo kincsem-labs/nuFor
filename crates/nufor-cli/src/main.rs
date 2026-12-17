@@ -8,7 +8,7 @@ use std::time::Instant;
 
 use nufor_config::{
     load_case_config, BoundaryKind, CaseConfig, Equations, InflowProfileSpec, InitialCondition,
-    Mesh, OutputFormat, Reconstruction,
+    Mesh, OutputFormat, Reconstruction, Turbulence,
 };
 use nufor_core::ffi_mpi::{
     march_comb_2d_mpi, march_euler2d_mpi, march_park5_2d_mpi_body, march_perfect2d_mpi,
@@ -2877,11 +2877,29 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
                     pr: cfg.physics.pr,
                     nu_tilde_inf: turb_cfg.nu_tilde_inf,
                     pr_t: turb_cfg.pr_t,
+                    production_filter: sa_production_filter(turb_cfg),
                 },
             })
         }
         _ => None,
     };
+    // the production-shear filter lives in the rust sa kernels. the mpi
+    // rans lane marches in the fortran core, whose transport slab samples
+    // the production shear itself, so the filter cannot reach it: refuse
+    // loudly rather than silently dropping the requested numerics.
+    if mpi_launched() {
+        if let Some(tb) = &turb {
+            if tb.params.production_filter != nufor_core::ProductionFilter::Off {
+                eprintln!(
+                    "sa_production_filter serves the serial rust sa lane only; \
+                     the mpi rans lane (fortran core) does not carry it yet. \
+                     unset the key or rerun without mpirun."
+                );
+                mpi_shutdown();
+                return 2;
+            }
+        }
+    }
     // mpi path: under mpirun (or NFOR_MPI=1) the eqair euler march runs in
     // the fortran core across ranks. laminar viscous eqair cases route
     // through the fortran viscous step (two-stage heun euler + viscous per
@@ -4833,6 +4851,15 @@ fn write_run_log_2d(
     println!("wrote: {}", txt_path.display());
 }
 
+/// map the case's production-shear sampler choice onto the solver's enum.
+/// "off" is the default and reproduces every historical march bit for bit.
+fn sa_production_filter(turb_cfg: &Turbulence) -> nufor_core::ProductionFilter {
+    match turb_cfg.sa_production_filter {
+        nufor_config::SaProductionFilter::Off => nufor_core::ProductionFilter::Off,
+        nufor_config::SaProductionFilter::EvenOdd => nufor_core::ProductionFilter::EvenOdd,
+    }
+}
+
 /// solve a 2d rans case with the spalart-allmaras model: viscous mean flow
 /// coupled to the transported nu_tilde, advancing both per heun stage.
 fn run_case_2d_sa(cfg: &CaseConfig, path: &str) -> i32 {
@@ -5045,8 +5072,21 @@ fn run_case_2d_sa(cfg: &CaseConfig, path: &str) -> i32 {
             pr: cfg.physics.pr,
             nu_tilde_inf: turb_cfg.nu_tilde_inf,
             pr_t: turb_cfg.pr_t,
+            production_filter: sa_production_filter(&turb_cfg),
         },
     };
+    // same honesty contract as run_case_2d: the fortran mpi rans lane does
+    // not carry the production-shear filter yet, so refuse loudly instead
+    // of marching unfiltered numerics under the requested flag.
+    if mpi_launched() && turb.params.production_filter != nufor_core::ProductionFilter::Off {
+        eprintln!(
+            "sa_production_filter serves the serial rust sa lane only; \
+             the mpi rans lane (fortran core) does not carry it yet. \
+             unset the key or rerun without mpirun."
+        );
+        mpi_shutdown();
+        return 2;
+    }
     let cfl = cfg.numerics.cfl;
     let max_steps = if cfg.time.max_steps > 0 {
         cfg.time.max_steps as usize

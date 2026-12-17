@@ -196,6 +196,8 @@ fn model_sa_march_is_bit_identical_at_every_thread_count() {
                 pr: 0.72,
                 pr_t: 0.9,
                 nu_tilde_inf,
+
+                production_filter: nufor_core::ProductionFilter::Off,
             },
         };
         let mut last_dt = 0.0;

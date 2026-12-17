@@ -81,6 +81,8 @@ fn turbidity_state(g: &nufor_core::Grid2d, bc: &Boundaries2d) -> TurbState {
             pr,
             nu_tilde_inf: 3.0 * nu,
             pr_t,
+
+            production_filter: nufor_core::ProductionFilter::Off,
         },
     }
 }

@@ -66,6 +66,8 @@ fn plate(
             pr: 0.72,
             pr_t: 0.9,
             nu_tilde_inf,
+
+            production_filter: nufor_core::ProductionFilter::Off,
         },
     };
     (g, st, bc, turb)

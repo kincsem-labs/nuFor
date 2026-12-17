@@ -89,6 +89,7 @@ silently change a run.
 | `physics.pr` | float | no (default 0.72) | > 0 | Molecular Prandtl number for the heat flux. |
 | `physics.turbulence.nu_tilde_inf` | float | required with `rans_2d_sa` | > 0 | Freestream SA working variable; the usual convention is three times the molecular kinematic viscosity. |
 | `physics.turbulence.pr_t` | float | no (default 0.9) | > 0 | Turbulent Prandtl number for the eddy heat flux. |
+| `physics.turbulence.sa_production_filter` | string | no (default `"off"`) | `off` \| `even_odd` | How the SA production shear samples the velocity. `"off"` is the historical bare centered sampling and reproduces every existing march bit for bit; `"even_odd"` runs one binomial wall-normal filter step on the samples feeding the production shear, breaking the parity-selective feedback behind the near-wall u+ checkerboard ([[numerics/2d/sa-model|the sa model page]]). Serial-rust lane only; refuses under mpirun. |
 | `mesh.nx` | int | yes | >= 2 | Number of cells (x for 2D/3D). |
 | `mesh.x0` | float | yes | | Left domain edge. |
 | `mesh.x1` | float | yes | > x0 | Right domain edge. |

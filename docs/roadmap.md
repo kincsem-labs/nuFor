@@ -90,14 +90,20 @@ across the discontinuity itself, documented rather than fitted away.
 Worked when they block a milestone, not on a schedule:
 
 - Near-wall u+ odd-even checkerboard from the grid-convergence study (quantified
-  by the `uplus_metric` second-difference score) — identified artifact, fix
-  deferred: a self-sustaining parity-selective discrete mode of the collocated
-  centered scheme in the log layer, resonantly forced by its own production
-  sampling; reconstruction, limiters, diffusion stability, and wall treatment
-  excluded by measurement. Diagnosis and repro in
-  `docs/research/uplus-checkerboard.md`. Commissioned 2026-12-17: a gated
-  fix behind a default-off case option, accepted only on measured
-  `uplus_metric` gain plus zero gate regressions.
+  by the `uplus_metric` second-difference score) — identified artifact, gated
+  fix now landed: a self-sustaining parity-selective discrete mode of the
+  collocated centered scheme in the log layer, resonantly forced by its own
+  production sampling; reconstruction, limiters, diffusion stability, and wall
+  treatment excluded by measurement. Diagnosis, repro, and before/after table
+  in `docs/research/uplus-checkerboard.md`. Commissioned 2026-12-17 as a gated
+  fix behind a default-off case option, accepted on measured `uplus_metric`
+  gain plus zero gate regressions; that bar is met — the opt-in even-odd
+  production-shear filter (`[physics.turbulence] sa_production_filter =
+  "even_odd"`, default off, bit-exact against every prior march when off)
+  suppresses the saturated band ~10x on the canonical plate scenario; see
+  [[numerics/2d/sa-model|the sa model page]]. Serial-rust lane only, mpi
+  refused loudly on non-default; filtered skin friction still needs
+  experimental validation under an owner.
 - Engine cycle and turbomachinery. Absent from the engine lane by choice.
 
 Closed since last revision. Feed-system tanks (`physics.tank_feed`, gated
