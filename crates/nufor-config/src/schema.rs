@@ -289,6 +289,43 @@ pub struct Turbulence {
         skip_serializing_if = "is_default_prandtl_t"
     )]
     pub pr_t: f64,
+    /// how the sa production shear samples the velocity field. default
+    /// ("off") reproduces every existing march bit for bit; "even_odd"
+    /// filters the samples feeding the production shear (see below).
+    #[serde(default, skip_serializing_if = "SaProductionFilter::is_default")]
+    pub sa_production_filter: SaProductionFilter,
+}
+
+/// the sa production-shear sampler selection of a rans_2d_sa case.
+///
+/// the collocated centered fv pair admits a parity-selective discrete mode
+/// (the near-wall u+ checkerboard, documented in
+/// docs/research/uplus-checkerboard.md): the sa production term, evaluated
+/// from centered differences of the alternating u itself, regenerates the
+/// mode in phase and self-excites it from round off. the filter is keyed to
+/// break that feedback inside the sa source sampling only:
+///
+/// - "off": bare centered velocity (historical numerics, default).
+/// - "even_odd": one binomial wall-normal filtering step,
+///   `u_j + (u_{j-1} - 2 u_j + u_{j+1}) / 4`, on the velocity samples that
+///   enter the production shear before the vorticity stencil. its fourier
+///   transfer cos^2(theta/2) is exactly zero at the nyquist (alternating)
+///   wavenumber and one at zero, so the diagnosed mode is annihilated while
+///   constants, linear ramps, and the resolved mean shear survive. bounded:
+///   the operator never amplifies.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum SaProductionFilter {
+    #[default]
+    #[serde(rename = "off")]
+    Off,
+    #[serde(rename = "even_odd")]
+    EvenOdd,
+}
+
+impl SaProductionFilter {
+    fn is_default(&self) -> bool {
+        *self == Self::Off
+    }
 }
 
 fn default_gas() -> String {
