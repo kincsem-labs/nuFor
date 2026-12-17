@@ -21,6 +21,9 @@
 //!   UP_MUSCL=0        first-order reconstruction (no muscl, no limiter)
 //!   UP_FIRSTCELL=S    scale first_cell by S
 //!   UP_GROWTH=G       override the growth ratio
+//!   UP_NT0=1          seed nu_tilde at zero: laminar control through the
+//!                     identical coupled march (eddy viscosity and sa source
+//!                     vanish identically when nu_tilde is zero)
 //!
 //! resumes from <outdir>/ckpt.bin when present (magic UPPRKPT1, geometry
 //! and clustering recorded in the header; a mismatched header starts fresh).
@@ -123,7 +126,7 @@ fn make_initial(g: &nufor_core::Grid2d) -> (ConservedState2d, TurbState) {
     };
     let turb = TurbState {
         nu_tilde: vec![nt_seed; n],
-        d: wall_distance2d(&g, &bc, Y_TOP),
+        d: wall_distance2d(g, &bc, Y_TOP),
         params: SaParams {
             mu: MU,
             pr: 0.72,
@@ -153,12 +156,12 @@ fn mode_strength(col: &[f64], j0: usize, j1: usize) -> (f64, f64, f64) {
     let mut no = 0usize;
     let mut se = 0.0;
     let mut ne = 0usize;
-    for j in j0..j1 {
+    for (j, &v) in col.iter().enumerate().take(j1).skip(j0) {
         if j % 2 == 0 {
-            se += col[j];
+            se += v;
             ne += 1;
         } else {
-            so += col[j];
+            so += v;
             no += 1;
         }
     }
@@ -297,7 +300,7 @@ fn station_profile(
     i: usize,
     u_star_mid: f64,
 ) -> StationDump {
-    let (u, _v, _et) = cons_to_prim2d(&st.rho, &st.mx, &st.my, &st.e).unwrap();
+    let (u, v, _et) = cons_to_prim2d(&st.rho, &st.mx, &st.my, &st.e).unwrap();
     let du = wall_du(g, &u, i);
     let cf = 2.0 * MU * du / (RHO * U_INF * U_INF);
     let u_star = (MU * du / RHO).max(1e-30).sqrt();
@@ -336,12 +339,14 @@ fn station_profile(
         let d = turb.d[c];
         // vorticity with the same stencil family the sa source uses:
         // centered in x (uniform axis), three-point lagrange in y on true
-        // positions (the grid is stretched in y).
+        // positions (the grid is stretched in y). the x term is tiny on the
+        // plate but computed rather than dropped so the reported production
+        // matches what the transport sees.
         let ip = if i + 1 < g.nx { i + 1 } else { i };
         let im = if i == 0 { 0 } else { i - 1 };
         let dx_eff = g.centers_x[j * g.nx + ip] - g.centers_x[j * g.nx + im];
         let dvdx = if dx_eff > 0.0 {
-            (0.0 - 0.0) / dx_eff // v ~ 0 on the plate; kept explicit
+            (v[j * g.nx + ip] - v[j * g.nx + im]) / dx_eff
         } else {
             0.0
         };
