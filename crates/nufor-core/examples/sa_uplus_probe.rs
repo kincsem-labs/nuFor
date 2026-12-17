@@ -24,6 +24,11 @@
 //!   UP_NT0=1          seed nu_tilde at zero: laminar control through the
 //!                     identical coupled march (eddy viscosity and sa source
 //!                     vanish identically when nu_tilde is zero)
+//!   UP_PFILT=even_odd production-shear sampler ablation arm: filters the
+//!                     velocity samples feeding the sa production shear
+//!                     (binomial wall-normal step) against the diagnosed
+//!                     near-wall u+ checkerboard; unset keeps bare centered
+//!                     sampling (the historical numerics)
 //!
 //! resumes from <outdir>/ckpt.bin when present (magic UPPRKPT1, geometry
 //! and clustering recorded in the header; a mismatched header starts fresh).
@@ -66,6 +71,16 @@ fn env_f(key: &str, default: f64) -> f64 {
         .ok()
         .and_then(|s| s.parse().ok())
         .unwrap_or(default)
+}
+
+/// UP_PFILT selects the production-shear sampler for both arms of an
+/// ablation pair: "even_odd" enables the binomial filter, anything else
+/// (the default) keeps the historical bare centered sampling.
+fn env_production_filter() -> nufor_core::ProductionFilter {
+    match std::env::var("UP_PFILT").as_deref() {
+        Ok("even_odd") => nufor_core::ProductionFilter::EvenOdd,
+        _ => nufor_core::ProductionFilter::Off,
+    }
 }
 
 fn make_grid(cfg: &ProbeCfg) -> nufor_core::Grid2d {
@@ -132,6 +147,7 @@ fn make_initial(g: &nufor_core::Grid2d) -> (ConservedState2d, TurbState) {
             pr: 0.72,
             pr_t: 0.9,
             nu_tilde_inf: 3.0 * nu,
+            production_filter: env_production_filter(),
         },
     };
     (st, turb)
@@ -492,6 +508,7 @@ fn load_ckpt(
             pr: 0.72,
             pr_t: 0.9,
             nu_tilde_inf: 3.0 * MU / RHO,
+            production_filter: env_production_filter(),
         },
     };
     Some((t, steps, st, turb))

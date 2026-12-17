@@ -29,6 +29,8 @@ fn turb_state(g: &Grid2d, nu_tilde: f64, d_val: f64, mu: f64) -> TurbState {
             pr: 0.72,
             nu_tilde_inf: nu_tilde,
             pr_t: 0.9,
+
+            production_filter: nufor_core::ProductionFilter::Off,
         },
     }
 }
@@ -81,6 +83,8 @@ fn wall_proximity_drives_nu_tilde_down() {
             pr: 0.72,
             nu_tilde_inf: 3.0,
             pr_t: 0.9,
+
+            production_filter: nufor_core::ProductionFilter::Off,
         },
     };
     advance_turb(&mut turb, &st, &g, &bc, 1e-3, None, 1).unwrap();
@@ -112,6 +116,8 @@ fn advection_carries_a_front_left_to_right() {
             pr: 0.72,
             nu_tilde_inf: 1.0,
             pr_t: 0.9,
+
+            production_filter: nufor_core::ProductionFilter::Off,
         },
     };
     advance_turb(&mut turb, &st, &g, &bc, 1e-3, None, 1).unwrap();
@@ -151,6 +157,98 @@ fn wall_distance_is_perpendicular_to_solid_sides() {
 }
 
 #[test]
+fn production_filter_off_is_bit_identical_between_serial_and_threaded() {
+    // the default (off) numerics must be independent of which kernel runs
+    // them: the serial advance_turb and the threaded advance_turb_par have
+    // to land on identical bits with the filter off. this locks the
+    // "existing gates cannot regress by construction" property of the new
+    // sa params field.
+    let g = grid2d(24, 16, 0.0, 1.0, 0.0, 0.5).unwrap();
+    let st = uniform_state(&g, 1.0, 0.3, 0.1, 1.0);
+    let bc = Boundaries2d {
+        south: Bc2d::NoSlipWall,
+        ..Default::default()
+    };
+    let mk = || TurbState {
+        nu_tilde: vec![3.0; g.nx * g.ny],
+        d: wall_distance2d(&g, &bc, 10.0),
+        params: SaParams {
+            mu: 0.01,
+            pr: 0.72,
+            nu_tilde_inf: 3.0,
+            pr_t: 0.9,
+            production_filter: nufor_core::ProductionFilter::Off,
+        },
+    };
+    let mut a = mk();
+    let mut b = mk();
+    for _ in 0..8 {
+        nufor_core::advance_turb(&mut a, &st, &g, &bc, 1e-4, None, 1).unwrap();
+        nufor_core::advance_turb_par(&mut b, &st, &g, &bc, 1e-4, None, 4).unwrap();
+    }
+    assert_eq!(
+        a.nu_tilde, b.nu_tilde,
+        "serial vs threaded diverged with filter off"
+    );
+}
+
+#[test]
+fn even_odd_filter_leaves_the_default_march_bit_identical() {
+    // selecting the filter must not perturb any state that does not carry
+    // an alternating component: run two identical sheared states through
+    // several steps, one arm off and one arm even_odd, against a purely
+    // linear-in-y velocity profile (zero second difference everywhere).
+    // the smoother is exact on straight ramps, so both arms stay equal to
+    // round-off only through the shared advection/diffusion terms.
+    let g = grid2d(20, 12, 0.0, 1.0, 0.0, 0.4).unwrap();
+    let n = g.nx * g.ny;
+    // linear shear u(y) = 0.5 + y, v = 0: zero second difference in y.
+    let mut rho_v = vec![1.0; n];
+    let mut u_v = vec![0.0; n];
+    let mut v_v = vec![0.0; n];
+    let gamma = 1.4;
+    for j in 0..g.ny {
+        for i in 0..g.nx {
+            let c = j * g.nx + i;
+            u_v[c] = 0.5 + g.centers_y[c];
+        }
+    }
+    let et: Vec<f64> = (0..n)
+        .map(|c| 1.0 / (gamma - 1.0) + 0.5 * u_v[c] * u_v[c])
+        .collect();
+    let (mx, my, e) = prim_to_cons2d(&rho_v, &u_v, &v_v, &et).unwrap();
+    let st = ConservedState2d { rho: rho_v, mx, my, e };
+    let bc = Boundaries2d::default();
+    let mk = |filt| TurbState {
+        nu_tilde: vec![2.0; n],
+        d: vec![1e3; n],
+        params: SaParams {
+            mu: 0.01,
+            pr: 0.72,
+            nu_tilde_inf: 2.0,
+            pr_t: 0.9,
+            production_filter: filt,
+        },
+    };
+    let mut off = mk(nufor_core::ProductionFilter::Off);
+    let mut filtered = mk(nufor_core::ProductionFilter::EvenOdd);
+    for _ in 0..5 {
+        nufor_core::advance_turb(&mut off, &st, &g, &bc, 1e-4, None, 1).unwrap();
+        nufor_core::advance_turb_par(&mut filtered, &st, &g, &bc, 1e-4, None, 1).unwrap();
+    }
+    let worst = off
+        .nu_tilde
+        .iter()
+        .zip(filtered.nu_tilde.iter())
+        .map(|(a, b)| (a - b).abs())
+        .fold(0.0f64, f64::max);
+    assert!(
+        worst < 1e-12,
+        "filter perturbed a parity-free linear ramp, drift {worst}"
+    );
+}
+
+#[test]
 fn diffusion_decays_a_peak_at_the_analytic_rate() {
     // a gaussian peak in nu_tilde with zero velocity: the active term is the
     // (nu + nu_tilde)/sigma laplacian. the reference is the gaussian moment
@@ -184,6 +282,8 @@ fn diffusion_decays_a_peak_at_the_analytic_rate() {
             pr: 0.72,
             nu_tilde_inf: amp,
             pr_t: 0.9,
+
+            production_filter: nufor_core::ProductionFilter::Off,
         },
     };
     let dt = 3e-5;

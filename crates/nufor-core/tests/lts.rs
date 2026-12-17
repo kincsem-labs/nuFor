@@ -62,6 +62,8 @@ fn plate_case(
             pr: 0.72,
             pr_t: 0.9,
             nu_tilde_inf,
+
+            production_filter: nufor_core::ProductionFilter::Off,
         },
     };
     (g, st, bc, turb)
@@ -221,6 +223,8 @@ fn lts_survives_the_clustered_plate_grid() {
             pr: 0.72,
             pr_t: 0.9,
             nu_tilde_inf: 0.0,
+
+            production_filter: nufor_core::ProductionFilter::Off,
         },
     };
     for k in 0..20 {
@@ -282,6 +286,8 @@ fn lts_channel_grid_clustering_is_accepted() {
             pr: 0.72,
             pr_t: 0.9,
             nu_tilde_inf: 0.0,
+
+            production_filter: nufor_core::ProductionFilter::Off,
         },
     };
     for _ in 0..50 {

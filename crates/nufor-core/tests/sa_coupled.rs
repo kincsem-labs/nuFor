@@ -48,6 +48,8 @@ fn laminar_reduction_matches_the_viscous_stepper() {
             pr: v.pr,
             nu_tilde_inf: 0.0,
             pr_t: 0.9,
+
+            production_filter: nufor_core::ProductionFilter::Off,
         },
     );
     advance2d_sa_rk2(&mut a, &mut turb, &g, 1.4, 0.4, true, &bc).unwrap();
@@ -78,6 +80,8 @@ fn uniform_freestream_is_a_fixed_point() {
             pr: v.pr,
             nu_tilde_inf: 3.0 * v.mu,
             pr_t: 0.9,
+
+            production_filter: nufor_core::ProductionFilter::Off,
         },
     );
     let before = st.clone();
@@ -119,6 +123,8 @@ fn walled_channel_runs_stable_and_nu_tilde_stays_bounded() {
             pr: v.pr,
             nu_tilde_inf: 3.0 * v.mu,
             pr_t: 0.9,
+
+            production_filter: nufor_core::ProductionFilter::Off,
         },
     );
     for _ in 0..150 {
