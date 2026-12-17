@@ -1547,6 +1547,37 @@ pub(crate) fn compute_axi_fluxes(
     // the characteristic boundary relaxes over the domain's normal extent.
     let l_ref_x = g.faces_x[nx] - g.faces_x[0];
     let l_ref_y = g.faces_y[ny] - g.faces_y[0];
+    compute_axi_fluxes_with_refs(
+        model, state, g, muscl, bc, p, e_int, species, nthreads, wall, dt, l_ref_x, l_ref_y,
+    )
+}
+
+/// the same flux sweep with the characteristic boundary's reference lengths
+/// carried in from the caller. the windowed mpi cut lane evaluates on a
+/// column window of the full domain, but the characteristic ghosts must
+/// relax over the *domain's* extent exactly as the serial march passes, so
+/// the reference lengths travel with the step rather than being read off
+/// the (windowed) grid. the plain entry point above derives them from the
+/// grid itself, which is the domain for every serial caller.
+#[allow(clippy::needless_range_loop)]
+#[allow(clippy::too_many_arguments)]
+#[allow(clippy::type_complexity)]
+pub(crate) fn compute_axi_fluxes_with_refs(
+    model: ThermoModel,
+    state: &ConservedState2d,
+    g: &Grid2d,
+    muscl: bool,
+    bc: &Boundaries2d,
+    p: &[f64],
+    e_int: &[f64],
+    species: Option<SpeciesField>,
+    nthreads: usize,
+    wall: Option<&dyn Fn(f64, f64) -> f64>,
+    dt: f64,
+    l_ref_x: f64,
+    l_ref_y: f64,
+) -> Result<(Vec<Sweep>, Vec<Sweep>), Error> {
+    let (nx, ny) = (g.nx, g.ny);
     // the solid mask: the rows the chamber's wall covers carry no
     // flow, and the injector's face area has to count only the fluid.
     let solid_mask: Option<Vec<bool>> = wall.map(|dist| {

@@ -46,6 +46,7 @@ pub mod cutcell_planar_force;
 pub mod cutcell_planar_geom;
 pub mod cutcell_planar_interior_viscous;
 pub mod cutcell_planar_march;
+pub mod cutcell_planar_mpi;
 pub mod cutcell_planar_viscous;
 pub mod cutcell_viscous;
 mod eos;
