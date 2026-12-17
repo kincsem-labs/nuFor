@@ -99,3 +99,93 @@ vs 35.308 s serial, identical VTK content written twice (race), zero notices.
   would add untested surface. Flagged for a follow-up commission.
 - **Park5 cuts, park2t cuts, SA cuts** keep their #24-era refusals unchanged;
   this branch adds nothing to those lanes.
+
+## Follow-up (2026-12-17, branch `worker/trawler/engine-cut-lane`): both prerequisites fell; the lane shipped
+
+The three findings above stand as measured, but two claims about them were too
+strong, and correcting them is what unlocked the lane. This section supersedes
+"What remains uncovered" and the fallback contract in "What ships".
+
+### Correction 1: the pool reach is placement-dependent, not flow-data-dependent
+
+The SRD ring walk reads ONLY the static `cut.vol` plane -- pool membership is a
+property of where the contour falls against the grid, never of the flow state.
+Measured on the committed chamber-throat geometry (110x40 h2o2 Li2004 mu=6e-5,
+the #25 fixture) across nine placements, reproducing the campaign in
+`crates/nufor-core/tests/engine_pool_reach.rs`:
+
+| placement      | cut cells | max reach | rings | overshoot |
+|----------------|-----------|-----------|-------|-----------|
+| committed      | 159       | 9         | 9     | 6.39x     |
+| shift +1 col   | 131       | 1         | 1     | 6.39x     |
+| shift -1 col   | 159       | 1         | 1     | 6.76x     |
+| shift +2 col   | 130       | 1         | 1     | 6.39x     |
+| shift -2 col   | 158       | 1         | 1     | 6.76x     |
+| shift +1 row   | 148       | 9         | 9     | 6.40x     |
+| shift -1 row   | 159       | 5         | 5     | 8.93x     |
+| shift half col | 135       | 1         | 1     | 6.50x     |
+| shift diagonal | 238       | 1         | 1     | 7.49x     |
+
+The reach VARIES across placements (1 to 9 cells) and stays finite and bounded
+by the discretisation (box growth saturates at the domain edges; overshoot stops
+one ring past the target volume, worst 8.93x here). So the diagnosis was right
+that NO fixed halo contains the reach against every placement -- a widened halo
+(route A) was correctly rejected -- but the reason it cannot be made sound is
+the VARIANCE, not unboundedness. That distinction mattered: a walk whose
+membership is static and fully replicated needs no containment at all.
+
+### Correction 2: the species planes already had collectives
+
+`gather_fields_mpi` (`nfor_mpi_gather_nf`) gathers ANY nf plane-major fields
+through the same slab decomposition as the conserved four, and
+`mpi_bcast_field` broadcasts any f64 buffer from rank 0. No new Fortran was
+written: prerequisite 2 dissolved into calling the existing generic pair.
+
+### What shipped instead: replication + split-merge (#24's trick, extended)
+
+Every rank holds the full state and species planes; one kernel call splits:
+
+1. HALF A (windowed): flux sweep + per-cell increments run on the owned slab
+   widened by a five-column halo (the #24 floor of four plus one column for the
+   closed-face slot margin) through the SAME shared stage functions the serial
+   kernel calls, on COPIES of the parent grid's widths/centers -- bit-identity
+   at owned columns by construction.
+2. MERGE 1 (bytes only): owned increment strips -> `gather_fields_mpi` ->
+   `mpi_bcast_field`; arithmetic never rides the wire.
+3. FULL TAIL (replicated, zero communication): SRD pooling, positivity guard,
+   viscous wall, scaffold restore run verbatim on the merged full state via the
+   serial stage functions. Identical arithmetic on identical numbers on every
+   rank => states stay bit-identical by induction, and the pooled neighborhoods
+   need no halo because nothing communicates inside the walk. This is what
+   neutralizes the variance finding above.
+4. HALF B (windowed): aperture-weighted species transport on post-tail slices,
+   riding the immutable mass-flux sweeps HALF A retained; owned species strips
+   merge through the same generic collectives.
+5. The rk2 wrapper mirrors the serial one exactly (clone/kernel-twice/average,
+   post-step dt probe, chemistry substep), all full-state and identical across
+   ranks by induction; stop decisions therefore agree everywhere.
+
+Serial and MPI lanes share ONE implementation of every bounded stage
+(`cutcell_combustion.rs` stage functions, commit c6e01df); drift between them
+is structurally impossible short of a wiring error, which the gate polices.
+
+### Gate results (committed geometry, OpenMPI 5.0.2, this branch)
+
+| check | result |
+|---|---|
+| np=1 determinism (refactor invariant) | sha256 stable across two runs (`e1f6e821...`) |
+| np=2 notice-free execution | 0 fallback notices, marker `axisymmetric-mpi-cut`, exit 0 |
+| np=2..4 restart parity vs serial | BYTE-IDENTICAL at every rank count (gate `engine_cut_merges_notice_free_and_reproduces_the_serial_bytes`) |
+| `cargo test --workspace` | clean (see PR verification table) |
+| clippy + fmt `-D warnings` | clean |
+
+Wall-time note for the record: the debug-build engine march is dominated by the
+flux closures (~37 s serial / ~68 s np=2 over 12 steps on this box); speedup
+characteristics are a release-build question, out of this rung's scope.
+
+### Still uncovered (unchanged from above)
+
+The curvilinear axi runner keeps its non-root guard posture; Park5/park2t/SA
+cuts keep their #24-era refusals; non-Li2004 combustion lanes fall back loudly
+(the merged kernel mirrors the serial one's hardcoded Li2004 flux-closure lane,
+and says so rather than serving a second mechanism quietly).
