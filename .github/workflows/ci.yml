@@ -16,7 +16,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install toolchain (Linux)
         if: runner.os == 'Linux'
         shell: bash
@@ -61,7 +61,7 @@ jobs:
     name: engine wall bracket evidence
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Re-judge the committed record and compare the artefact
         shell: bash
         run: python3 cases/engine-wall-bracket/verify_committed_gate.py
@@ -93,7 +93,7 @@ jobs:
     name: native build + FFI test (ubuntu)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install toolchain
         shell: bash
         run: |
