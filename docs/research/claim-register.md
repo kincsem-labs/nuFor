@@ -264,3 +264,17 @@ live in the same marches, held to a shared tolerance.
 Gate keeps the closures tied so a change turns it red instead of quietly
 moving a published number. Last row is why the legacy inversion is confined
 to case initialization. The march reads the closure, never inverts it.
+
+## NACA 2412 wall-treatment study
+
+Published in the README cut-cell section. Campaign trees under `plans/` are
+gitignored; the durable receipts are frozen in `cases/naca2412-wall-study/`
+(settled.csv, h50-series.csv, PROVENANCE.md).
+
+| claim | value | source | state |
+|---|---|---|---|
+| settled coefficients, cut lanes | C_D/C_L/L_D = 0.182/1.186/6.53 (h100), 0.115/0.953/8.33 (h200), 0.175/1.091/6.24 (h400), 0.1806/1.185/6.56 (h50) | settled.csv final rows | measured |
+| h50 marquee scale | 2572x876 = 2,253,072 cells, 34 chunks, 10.4 h wall | PROVENANCE.md, campaign ledger | measured |
+| convergence verdict rule | residual <= 30 held through a 500-step streak AND \|dC_D\|, \|dC_L\| < 2% across the chunk boundary | ledger CONVERGED rows quoted in PROVENANCE.md | measured |
+| staircase contrast | never reached the bar at any resolution; h400 stair ends with C_L -0.0718, residual 56.7 | settled.csv verdict rows | measured |
+| scheme caveat | first-order magnitudes shift with grid (C_D 0.115-0.182 band); compare within one scheme only; no experimental validation attached | settled.csv spread | stated limitation |

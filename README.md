@@ -24,17 +24,22 @@ Linux.
 ## Cut cells vs staircase walls
 
 Same NACA 2412 at 12 deg, same first-order scheme; only the wall treatment
-differs.
+differs. Finest run resolved at h = 50 µm, 2.25M cells.
 
-![Mach and temperature around the converged cut-cell run](docs/img/naca2412-cut-converged-21x9.png)
+![Mach and temperature around the converged h=50um cut-cell run](docs/img/naca2412-h50-converged-21x9.png)
 
 | wall | h (µm) | C_D | C_L | L/D | result |
 |---|---|---|---|---|---|
+| cut | 50 | 0.181 | 1.185 | 6.56 | converged, strict dual gate |
 | cut | 100 | 0.182 | 1.186 | 6.53 | converged |
 | cut | 200 | 0.115 | 0.953 | 8.33 | converged |
 | cut | 400 | 0.175 | 1.091 | 6.24 | converged |
 | staircase | 200 | - | - | - | residual stuck at 118-221 |
 | staircase | 400 | - | - | - | C_L goes negative |
+
+Converged means two things here. Residual ≤30 held through a 500-step streak,
+and drag and lift moved less than 2% across the chunk boundary. Receipts frozen
+in [cases/naca2412-wall-study](cases/naca2412-wall-study/PROVENANCE.md).
 
 ![Cut-cell residuals fall below target; staircase residuals oscillate above it, and lift drifts negative](docs/img/cutcell-vs-staircase-convergence.png)
 

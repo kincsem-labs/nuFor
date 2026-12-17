@@ -1,0 +1,7 @@
+lane,wall,h_um,grid_cells,t_end_s,C_D,C_L,L_D,residual_final,verdict
+steady-attempt-cut,cut,100,1286x438,0.025708,0.1817,1.1864,6.5310,13.71,converged-strict-dual-gate
+steady-attempt-coarse-cut,cut,200,642x218,0.002078,0.1145,0.9533,8.3266,2.034,converged-strict-dual-gate
+steady-attempt-h400-cut,cut,400,321x109,0.002665,0.1748,1.0905,6.2383,2.013,converged-strict-dual-gate
+steady-attempt-h50-cut,cut,50,2572x876,0.000855,0.1806,1.1850,6.5626,3.122,converged-strict-dual-gate
+steady-attempt-stair,staircase,100,1286x438,0.024753,0.0939,0.9530,10.1475,216.0,never-converged-residual-oscillates
+steady-attempt-h400-stair,staircase,400,321x109,0.009250,0.0416,-0.0718,-1.7248,56.67,never-converged-cl-goes-negative
