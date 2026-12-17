@@ -307,9 +307,8 @@ pub fn advance2d_combustion_axi_cut(
     // writes the state).
     let entry_rho = state.rho.clone();
     let entry_e = state.e.clone();
-    let (drho, dmx, dmy, de) = cut_cell_flow_increments(
-        state, &u, &v, &clo, species, &fx, &fy, cut, g, dt,
-    );
+    let (drho, dmx, dmy, de) =
+        cut_cell_flow_increments(state, &u, &v, &clo, species, &fx, &fy, cut, g, dt);
     let mut resid = 0.0f64;
     // state redistribution (srd): the increments land on the fluid cells
     // and the cut cells' states are redistributed over their grown
@@ -398,292 +397,291 @@ pub(crate) fn cut_cell_flow_increments(
     let (nx, ny) = (g.nx, g.ny);
     let n = nx * ny;
     let idx = |i: usize, j: usize| j * nx + i;
-        // carries no mass, but it still presses on the fluid beside it.
-        //
-        // the treatment is the repository's own, taken from the staircase's
-        // wall pass: the fluid state is REFLECTED about the wall (both
-        // velocity components reversed, a POINT reflection, not a flip of
-        // the normal component alone) and the riemann is solved on the
-        // mirrored PAIR in the global frame. the reflection is the true
-        // one: reversing only the normal component leaves the shear
-        // unsymmetrised and the wall pushes harder than it should.
-        //
-        // the flux is INSTALLED ON THE FACE, so the cell's divergence picks
-        // it up exactly as it picks up any other face's flux. that is what
-        // makes the cut lane's wall behave like the staircase's wall: the
-        // same sign, the same scaling, the same place in the accounting.
-        let mut wx: Vec<Option<crate::hllc2d::Flux4>> = vec![None; ny * (nx + 1)];
-        let mut wy: Vec<Option<crate::hllc2d::Flux4>> = vec![None; nx * (ny + 1)];
-        for cf in &cut.closed_face {
-            let k = cf.cell;
-            // the axis the face couples: an x-face couples the x momentum,
-            // a y-face the y momentum.
-            let axis = if cf.side == 0 || cf.side == 1 { 0 } else { 1 };
-            // the cell's own centred state, and the SHAPED sound speed the
-            // staircase's wall path uses for the combustion model. using the
-            // composite closure's sound speed here instead would make the
-            // wall a little softer than the staircase's.
-            let pc = clo.p[k].max(1.0e-12);
-            let ac = (1.2 * pc / state.rho[k].max(1.0e-12)).sqrt();
-            let fluid = crate::hllc2d::FacePrim {
-                rho: state.rho[k].max(1.0e-12),
-                u: u[k],
-                v: v[k],
-                p: pc,
-                a: ac,
-                e: clo.e_int[k],
-            };
-            let mirror = crate::hllc2d::FacePrim {
-                rho: state.rho[k].max(1.0e-12),
-                u: -u[k],
-                v: -v[k],
-                p: pc,
-                a: ac,
-                e: clo.e_int[k],
-            };
-            // the pair's order follows which side of the face the FLUID is
-            // on, exactly as the staircase's mirror_hllc does: for a west
-            // face the fluid is on the right, for an east face on the left.
-            let left_fluid = cf.side == 1 || cf.side == 3;
-            let (l, r) = if left_fluid {
-                (fluid, mirror)
-            } else {
-                (mirror, fluid)
-            };
-            let q = hllc_flux(1.2, l, r, axis);
-            if axis == 0 {
-                let f = if cf.side == 0 { cf.col } else { cf.col + 1 };
-                wx[cf.row * (nx + 1) + f] = Some(q);
-            } else {
-                let f = if cf.side == 2 { cf.row } else { cf.row + 1 };
-                wy[cf.col * (ny + 1) + f] = Some(q);
-            }
+    // carries no mass, but it still presses on the fluid beside it.
+    //
+    // the treatment is the repository's own, taken from the staircase's
+    // wall pass: the fluid state is REFLECTED about the wall (both
+    // velocity components reversed, a POINT reflection, not a flip of
+    // the normal component alone) and the riemann is solved on the
+    // mirrored PAIR in the global frame. the reflection is the true
+    // one: reversing only the normal component leaves the shear
+    // unsymmetrised and the wall pushes harder than it should.
+    //
+    // the flux is INSTALLED ON THE FACE, so the cell's divergence picks
+    // it up exactly as it picks up any other face's flux. that is what
+    // makes the cut lane's wall behave like the staircase's wall: the
+    // same sign, the same scaling, the same place in the accounting.
+    let mut wx: Vec<Option<crate::hllc2d::Flux4>> = vec![None; ny * (nx + 1)];
+    let mut wy: Vec<Option<crate::hllc2d::Flux4>> = vec![None; nx * (ny + 1)];
+    for cf in &cut.closed_face {
+        let k = cf.cell;
+        // the axis the face couples: an x-face couples the x momentum,
+        // a y-face the y momentum.
+        let axis = if cf.side == 0 || cf.side == 1 { 0 } else { 1 };
+        // the cell's own centred state, and the SHAPED sound speed the
+        // staircase's wall path uses for the combustion model. using the
+        // composite closure's sound speed here instead would make the
+        // wall a little softer than the staircase's.
+        let pc = clo.p[k].max(1.0e-12);
+        let ac = (1.2 * pc / state.rho[k].max(1.0e-12)).sqrt();
+        let fluid = crate::hllc2d::FacePrim {
+            rho: state.rho[k].max(1.0e-12),
+            u: u[k],
+            v: v[k],
+            p: pc,
+            a: ac,
+            e: clo.e_int[k],
+        };
+        let mirror = crate::hllc2d::FacePrim {
+            rho: state.rho[k].max(1.0e-12),
+            u: -u[k],
+            v: -v[k],
+            p: pc,
+            a: ac,
+            e: clo.e_int[k],
+        };
+        // the pair's order follows which side of the face the FLUID is
+        // on, exactly as the staircase's mirror_hllc does: for a west
+        // face the fluid is on the right, for an east face on the left.
+        let left_fluid = cf.side == 1 || cf.side == 3;
+        let (l, r) = if left_fluid {
+            (fluid, mirror)
+        } else {
+            (mirror, fluid)
+        };
+        let q = hllc_flux(1.2, l, r, axis);
+        if axis == 0 {
+            let f = if cf.side == 0 { cf.col } else { cf.col + 1 };
+            wx[cf.row * (nx + 1) + f] = Some(q);
+        } else {
+            let f = if cf.side == 2 { cf.row } else { cf.row + 1 };
+            wy[cf.col * (ny + 1) + f] = Some(q);
         }
+    }
 
+    let mut drho = vec![0.0f64; n];
+    let mut dmx = vec![0.0f64; n];
+    let mut dmy = vec![0.0f64; n];
+    let mut de = vec![0.0f64; n];
 
-        let mut drho = vec![0.0f64; n];
-        let mut dmx = vec![0.0f64; n];
-        let mut dmy = vec![0.0f64; n];
-        let mut de = vec![0.0f64; n];
+    // the CONSERVATIVE annular update.
+    //
+    // the staircase advances a cell's density with the divergence of
+    // the face fluxes. a cut cell holds only a FRACTION of the annular
+    // volume, so its density advances by the same flux divergence
+    // divided by that fraction: the same mass moves through a smaller
+    // volume, so the density changes faster.
+    //
+    // the accounting is integral, not differential, and that is what
+    // makes it conserve. the flux sweeps carry per-area fluxes, so a
+    // face's contribution is its OPEN area times the flux:
+    //
+    //     axial face    open area = alpha * pi(rhi^2 - rlo^2)
+    //     radial face   open area = alpha * 2 pi r_face * dx
+    //
+    // and the cell's fluid volume is beta * V_full. each face's open
+    // area is the SAME NUMBER for the two cells that share it, so the
+    // mass leaving one cell enters its neighbour, and the domain's
+    // mass changes only at its boundaries.
+    //
+    // the pressure's radial source is an INTEGRAL over the cell's
+    // fluid volume, so it scales with beta and does not get the extra
+    // division. for a uniform pressure in a fully open cell it
+    // cancels the radial divergence's metric part exactly, as it does
+    // in the staircase.
+    for (j, fxrow) in fx.iter().enumerate() {
+        let (rm, rp) = (g.faces_y[j], g.faces_y[j + 1]);
+        let rc = 0.5 * (rm + rp);
+        let dr = g.dys[j];
+        for (i, fycol) in fy.iter().enumerate() {
+            let k = idx(i, j);
+            let beta = cut.vol[k];
+            if beta <= 0.0 {
+                continue;
+            }
+            let dxi = dt / g.dxs[i];
 
-        // the CONSERVATIVE annular update.
-        //
-        // the staircase advances a cell's density with the divergence of
-        // the face fluxes. a cut cell holds only a FRACTION of the annular
-        // volume, so its density advances by the same flux divergence
-        // divided by that fraction: the same mass moves through a smaller
-        // volume, so the density changes faster.
-        //
-        // the accounting is integral, not differential, and that is what
-        // makes it conserve. the flux sweeps carry per-area fluxes, so a
-        // face's contribution is its OPEN area times the flux:
-        //
-        //     axial face    open area = alpha * pi(rhi^2 - rlo^2)
-        //     radial face   open area = alpha * 2 pi r_face * dx
-        //
-        // and the cell's fluid volume is beta * V_full. each face's open
-        // area is the SAME NUMBER for the two cells that share it, so the
-        // mass leaving one cell enters its neighbour, and the domain's
-        // mass changes only at its boundaries.
-        //
-        // the pressure's radial source is an INTEGRAL over the cell's
-        // fluid volume, so it scales with beta and does not get the extra
-        // division. for a uniform pressure in a fully open cell it
-        // cancels the radial divergence's metric part exactly, as it does
-        // in the staircase.
-        for (j, fxrow) in fx.iter().enumerate() {
-            let (rm, rp) = (g.faces_y[j], g.faces_y[j + 1]);
-            let rc = 0.5 * (rm + rp);
-            let dr = g.dys[j];
-            for (i, fycol) in fy.iter().enumerate() {
-                let k = idx(i, j);
-                let beta = cut.vol[k];
-                if beta <= 0.0 {
-                    continue;
+            // the open fractions of the four faces. the x-faces are
+            // measured on the face and weighted by the radius, because
+            // an axial face is an annulus; the y-faces are measured as
+            // length fractions, because a radial face is at one radius.
+            let af_x_e = cut.ax_at(i + 1, j);
+            let af_x_w = cut.ax_at(i, j);
+            let af_y_n = cut.ay_at(j + 1, i);
+            let af_y_s = cut.ay_at(j, i);
+
+            // the radial flux difference, with each face's own radius
+            // and its own opening.
+            // the radial flux difference, with each face's own radius
+            // and its own opening. a wall face's flux REPLACES the open
+            // face's, in the axis the face couples.
+            let radial_of = |arr: &Vec<f64>,
+                             ov_n: &Option<crate::hllc2d::Flux4>,
+                             ov_s: &Option<crate::hllc2d::Flux4>,
+                             which: usize| {
+                let val = |q: &Option<crate::hllc2d::Flux4>| -> Option<f64> {
+                    q.map(|qq| match which {
+                        0 => qq.mass,
+                        1 => qq.mx,
+                        2 => qq.my,
+                        _ => qq.e,
+                    })
+                };
+                let north = val(ov_n).unwrap_or(af_y_n * arr[j + 1]);
+                let south = val(ov_s).unwrap_or(af_y_s * arr[j]);
+                (rp * north - rm * south) / (rc * dr)
+            };
+
+            // the wall face, when the body shuts it flush: the face's
+            // flux is the wall's own, installed in place of the open
+            // face's.
+            let ov_e = wx[j * (nx + 1) + i + 1];
+            let ov_w = wx[j * (nx + 1) + i];
+            let ov_n = wy[i * (ny + 1) + j + 1];
+            let ov_s = wy[i * (ny + 1) + j];
+
+            // the divergence of each conserved flux, as a density rate.
+            // an open face carries its opening's share of the flux; a
+            // wall face carries the wall's flux outright.
+            let xe = |f: &Vec<f64>, q: &Option<crate::hllc2d::Flux4>, which: usize| -> f64 {
+                match q {
+                    Some(_) => match which {
+                        0 => q.unwrap().mass,
+                        1 => q.unwrap().mx,
+                        2 => q.unwrap().my,
+                        _ => q.unwrap().e,
+                    },
+                    None => af_x_e * f[i + 1],
                 }
-                let dxi = dt / g.dxs[i];
+            };
+            let xw = |f: &Vec<f64>, q: &Option<crate::hllc2d::Flux4>, which: usize| -> f64 {
+                match q {
+                    Some(_) => match which {
+                        0 => q.unwrap().mass,
+                        1 => q.unwrap().mx,
+                        2 => q.unwrap().my,
+                        _ => q.unwrap().e,
+                    },
+                    None => af_x_w * f[i],
+                }
+            };
+            let div_m = dxi * (xe(&fxrow.mass, &ov_e, 0) - xw(&fxrow.mass, &ov_w, 0))
+                + dt * radial_of(&fycol.mass, &ov_n, &ov_s, 0);
+            let div_mx = dxi * (xe(&fxrow.mx, &ov_e, 1) - xw(&fxrow.mx, &ov_w, 1))
+                + dt * radial_of(&fycol.mx, &ov_n, &ov_s, 1);
+            let div_my = dxi * (xe(&fxrow.my, &ov_e, 2) - xw(&fxrow.my, &ov_w, 2))
+                + dt * radial_of(&fycol.my, &ov_n, &ov_s, 2);
+            let div_e = dxi * (xe(&fxrow.e, &ov_e, 3) - xw(&fxrow.e, &ov_w, 3))
+                + dt * radial_of(&fycol.e, &ov_n, &ov_s, 3);
 
-                // the open fractions of the four faces. the x-faces are
-                // measured on the face and weighted by the radius, because
-                // an axial face is an annulus; the y-faces are measured as
-                // length fractions, because a radial face is at one radius.
-                let af_x_e = cut.ax_at(i + 1, j);
-                let af_x_w = cut.ax_at(i, j);
-                let af_y_n = cut.ay_at(j + 1, i);
-                let af_y_s = cut.ay_at(j, i);
-
-                // the radial flux difference, with each face's own radius
-                // and its own opening.
-                // the radial flux difference, with each face's own radius
-                // and its own opening. a wall face's flux REPLACES the open
-                // face's, in the axis the face couples.
-                let radial_of = |arr: &Vec<f64>,
-                                 ov_n: &Option<crate::hllc2d::Flux4>,
-                                 ov_s: &Option<crate::hllc2d::Flux4>,
-                                 which: usize| {
-                    let val = |q: &Option<crate::hllc2d::Flux4>| -> Option<f64> {
-                        q.map(|qq| match which {
-                            0 => qq.mass,
-                            1 => qq.mx,
-                            2 => qq.my,
-                            _ => qq.e,
-                        })
-                    };
-                    let north = val(ov_n).unwrap_or(af_y_n * arr[j + 1]);
-                    let south = val(ov_s).unwrap_or(af_y_s * arr[j]);
-                    (rp * north - rm * south) / (rc * dr)
+            // the immersed-boundary wall flux: the reflected ghost pair
+            // in the wall-local frame, using the combustion face state.
+            //
+            // the wall's coefficient is its AREA, measured in the same
+            // dissection as the cells: the meridian length inside the
+            // cell swept about the axis. the earlier version used a
+            // dimensionless aperture imbalance here, which is not a
+            // length at all, and the wall quietly stopped being a wall.
+            let (mut wmass, mut wmx, mut wmy, mut we) = (0.0, 0.0, 0.0, 0.0);
+            if cut.eb_area[k] > 0.0 {
+                let (enx, eny) = (cut.eb_nx[k], cut.eb_ny[k]);
+                // the wall-LOCAL frame: x along the wall's normal (into
+                // the solid) and y along its tangent. the riemann is
+                // solved in that frame, so the cell's velocity must be
+                // expressed in it before the solve, and the momentum
+                // rotated back afterwards.
+                let (tx, ty) = (-eny, enx);
+                let un = u[k] * enx + v[k] * eny;
+                let ut = u[k] * tx + v[k] * ty;
+                let mut y9 = [0.0f64; ct::NS];
+                #[allow(clippy::needless_range_loop)]
+                for s in 0..ct::NS {
+                    y9[s] = species.y[s][k];
+                }
+                let t = closure9::temperature_at(clo.e_int[k], &y9);
+                let rmix = closure9::mix_gas_constant(&y9);
+                let pw = state.rho[k].max(1.0e-12) * rmix * t;
+                let cp = ct::mix_cp_mass(&y9, t);
+                let cv = (cp - rmix).max(1.0);
+                let ga = (cp / cv).max(1.01);
+                let aw = (ga * pw.max(1.0e-9) / state.rho[k].max(1.0e-12)).sqrt();
+                let fw = |uu: f64| FacePrim {
+                    rho: state.rho[k],
+                    u: uu,
+                    v: ut,
+                    p: pw,
+                    a: aw,
+                    e: clo.e_int[k],
                 };
-
-                // the wall face, when the body shuts it flush: the face's
-                // flux is the wall's own, installed in place of the open
-                // face's.
-                let ov_e = wx[j * (nx + 1) + i + 1];
-                let ov_w = wx[j * (nx + 1) + i];
-                let ov_n = wy[i * (ny + 1) + j + 1];
-                let ov_s = wy[i * (ny + 1) + j];
-
-                // the divergence of each conserved flux, as a density rate.
-                // an open face carries its opening's share of the flux; a
-                // wall face carries the wall's flux outright.
-                let xe = |f: &Vec<f64>, q: &Option<crate::hllc2d::Flux4>, which: usize| -> f64 {
-                    match q {
-                        Some(_) => match which {
-                            0 => q.unwrap().mass,
-                            1 => q.unwrap().mx,
-                            2 => q.unwrap().my,
-                            _ => q.unwrap().e,
-                        },
-                        None => af_x_e * f[i + 1],
+                // same cutoff as the perfect-gas cut march: when the
+                // wall-frame normal speed exceeds the local sound speed
+                // the mirrored hllc pair pumps ram-scale momentum into
+                // the cell (star pressure grows like rho*a*|un|), so the
+                // wall switches to the exact pressure-only slip flux.
+                let supersonic_wall = un.abs() > aw;
+                let q = if supersonic_wall {
+                    crate::hllc2d::Flux4 {
+                        mass: 0.0,
+                        mx: pw,
+                        my: 0.0,
+                        e: 0.0,
                     }
+                } else {
+                    // the subsonic mirrored pair still carries a small
+                    // residual mass/energy flux from its star region;
+                    // an adiabatic impermeable wall exchanges neither.
+                    let mut qq = hllc_flux(1.2, fw(un), fw(-un), 0);
+                    qq.mass = 0.0;
+                    qq.e = 0.0;
+                    qq
                 };
-                let xw = |f: &Vec<f64>, q: &Option<crate::hllc2d::Flux4>, which: usize| -> f64 {
-                    match q {
-                        Some(_) => match which {
-                            0 => q.unwrap().mass,
-                            1 => q.unwrap().mx,
-                            2 => q.unwrap().my,
-                            _ => q.unwrap().e,
-                        },
-                        None => af_x_w * f[i],
-                    }
-                };
-                let div_m = dxi * (xe(&fxrow.mass, &ov_e, 0) - xw(&fxrow.mass, &ov_w, 0))
-                    + dt * radial_of(&fycol.mass, &ov_n, &ov_s, 0);
-                let div_mx = dxi * (xe(&fxrow.mx, &ov_e, 1) - xw(&fxrow.mx, &ov_w, 1))
-                    + dt * radial_of(&fycol.mx, &ov_n, &ov_s, 1);
-                let div_my = dxi * (xe(&fxrow.my, &ov_e, 2) - xw(&fxrow.my, &ov_w, 2))
-                    + dt * radial_of(&fycol.my, &ov_n, &ov_s, 2);
-                let div_e = dxi * (xe(&fxrow.e, &ov_e, 3) - xw(&fxrow.e, &ov_w, 3))
-                    + dt * radial_of(&fycol.e, &ov_n, &ov_s, 3);
-
-                // the immersed-boundary wall flux: the reflected ghost pair
-                // in the wall-local frame, using the combustion face state.
+                // the wall's flux is a per-area flux, so it meets the
+                // wall's area and then the cell's fluid volume.
                 //
-                // the wall's coefficient is its AREA, measured in the same
-                // dissection as the cells: the meridian length inside the
-                // cell swept about the axis. the earlier version used a
-                // dimensionless aperture imbalance here, which is not a
-                // length at all, and the wall quietly stopped being a wall.
-                let (mut wmass, mut wmx, mut wmy, mut we) = (0.0, 0.0, 0.0, 0.0);
-                if cut.eb_area[k] > 0.0 {
-                    let (enx, eny) = (cut.eb_nx[k], cut.eb_ny[k]);
-                    // the wall-LOCAL frame: x along the wall's normal (into
-                    // the solid) and y along its tangent. the riemann is
-                    // solved in that frame, so the cell's velocity must be
-                    // expressed in it before the solve, and the momentum
-                    // rotated back afterwards.
-                    let (tx, ty) = (-eny, enx);
-                    let un = u[k] * enx + v[k] * eny;
-                    let ut = u[k] * tx + v[k] * ty;
-                    let mut y9 = [0.0f64; ct::NS];
-                    #[allow(clippy::needless_range_loop)]
-                    for s in 0..ct::NS {
-                        y9[s] = species.y[s][k];
-                    }
-                    let t = closure9::temperature_at(clo.e_int[k], &y9);
-                    let rmix = closure9::mix_gas_constant(&y9);
-                    let pw = state.rho[k].max(1.0e-12) * rmix * t;
-                    let cp = ct::mix_cp_mass(&y9, t);
-                    let cv = (cp - rmix).max(1.0);
-                    let ga = (cp / cv).max(1.01);
-                    let aw = (ga * pw.max(1.0e-9) / state.rho[k].max(1.0e-12)).sqrt();
-                    let fw = |uu: f64| FacePrim {
-                        rho: state.rho[k],
-                        u: uu,
-                        v: ut,
-                        p: pw,
-                        a: aw,
-                        e: clo.e_int[k],
-                    };
-                    // same cutoff as the perfect-gas cut march: when the
-                    // wall-frame normal speed exceeds the local sound speed
-                    // the mirrored hllc pair pumps ram-scale momentum into
-                    // the cell (star pressure grows like rho*a*|un|), so the
-                    // wall switches to the exact pressure-only slip flux.
-                    let supersonic_wall = un.abs() > aw;
-                    let q = if supersonic_wall {
-                        crate::hllc2d::Flux4 {
-                            mass: 0.0,
-                            mx: pw,
-                            my: 0.0,
-                            e: 0.0,
-                        }
-                    } else {
-                        // the subsonic mirrored pair still carries a small
-                        // residual mass/energy flux from its star region;
-                        // an adiabatic impermeable wall exchanges neither.
-                        let mut qq = hllc_flux(1.2, fw(un), fw(-un), 0);
-                        qq.mass = 0.0;
-                        qq.e = 0.0;
-                        qq
-                    };
-                    // the wall's flux is a per-area flux, so it meets the
-                    // wall's area and then the cell's fluid volume.
-                    //
-                    // the MIRRORED states carry no mass across the wall: the
-                    // mass flux of the mirrored pair is exactly zero, which
-                    // is what makes the wall impermeant.
-                    //
-                    // the wall's impulse carries the timestep, exactly as
-                    // the face fluxes do: the divergence below subtracts a
-                    // FLUX TIMES dt, so the wall's contribution has to be
-                    // scaled by dt as well. without it the wall applies its
-                    // full impulse every step, which at a timestep of
-                    // 1e-14 is an amplification of 1e14 and tears the
-                    // boundary cell apart on the first step.
-                    let area = cut.eb_area[k];
-                    let v_fluid = beta * std::f64::consts::PI * (rp * rp - rm * rm) * g.dx;
-                    let v_fluid = v_fluid.max(1.0e-12);
-                    // the wall's flux-times-area-times-dt, over the cell's
-                    // own fluid volume, matching the face terms' shape.
-                    let wd = dt * area / v_fluid;
-                    wmass = q.mass * wd;
-                    // the MOMENTUM FLUX is a tensor, so it rotates with the
-                    // SQUARED projections, not the linear ones: with the
-                    // riemann's axes along the wall's normal and tangent,
-                    //
-                    //     M_xx = n_x^2 M_xx_local + t_x^2 M_yy_local
-                    //     M_yy = n_y^2 M_xx_local + t_y^2 M_yy_local
-                    //
-                    // rotating it linearly instead drops the normal
-                    // component's contribution to the shear, and the wall
-                    // stops pushing the gas back.
-                    wmx = (enx * enx * q.mx + tx * tx * q.my) * wd;
-                    wmy = (eny * eny * q.mx + ty * ty * q.my) * wd;
-                    we = q.e * wd;
-                }
-
-                // the pressure's radial source, the metric correction the
-                // staircase's radial term needs. the reference cut march
-                // adds it OUTSIDE the volume division, so it does.
-                let dp = dt * clo.p[k] / rc;
-
-                drho[k] = -div_m / beta - wmass;
-                dmx[k] = -div_mx / beta - wmx;
-                dmy[k] = -div_my / beta - wmy + dp;
-                de[k] = -div_e / beta - we;
+                // the MIRRORED states carry no mass across the wall: the
+                // mass flux of the mirrored pair is exactly zero, which
+                // is what makes the wall impermeant.
+                //
+                // the wall's impulse carries the timestep, exactly as
+                // the face fluxes do: the divergence below subtracts a
+                // FLUX TIMES dt, so the wall's contribution has to be
+                // scaled by dt as well. without it the wall applies its
+                // full impulse every step, which at a timestep of
+                // 1e-14 is an amplification of 1e14 and tears the
+                // boundary cell apart on the first step.
+                let area = cut.eb_area[k];
+                let v_fluid = beta * std::f64::consts::PI * (rp * rp - rm * rm) * g.dx;
+                let v_fluid = v_fluid.max(1.0e-12);
+                // the wall's flux-times-area-times-dt, over the cell's
+                // own fluid volume, matching the face terms' shape.
+                let wd = dt * area / v_fluid;
+                wmass = q.mass * wd;
+                // the MOMENTUM FLUX is a tensor, so it rotates with the
+                // SQUARED projections, not the linear ones: with the
+                // riemann's axes along the wall's normal and tangent,
+                //
+                //     M_xx = n_x^2 M_xx_local + t_x^2 M_yy_local
+                //     M_yy = n_y^2 M_xx_local + t_y^2 M_yy_local
+                //
+                // rotating it linearly instead drops the normal
+                // component's contribution to the shear, and the wall
+                // stops pushing the gas back.
+                wmx = (enx * enx * q.mx + tx * tx * q.my) * wd;
+                wmy = (eny * eny * q.mx + ty * ty * q.my) * wd;
+                we = q.e * wd;
             }
+
+            // the pressure's radial source, the metric correction the
+            // staircase's radial term needs. the reference cut march
+            // adds it OUTSIDE the volume division, so it does.
+            let dp = dt * clo.p[k] / rc;
+
+            drho[k] = -div_m / beta - wmass;
+            dmx[k] = -div_mx / beta - wmx;
+            dmy[k] = -div_my / beta - wmy + dp;
+            de[k] = -div_e / beta - we;
         }
+    }
     (drho, dmx, dmy, de)
 }
 
@@ -727,119 +725,120 @@ pub(crate) fn srd_redistribute(
     let idx = |i: usize, j: usize| j * nx + i;
     let n = nx * ny;
     let mut resid = 0.0f64;
-            // the planar fluid volume used for pooling and weighing, the
-            // same measure the march lane's SRD uses.
-            let vfull_cell = g.dx * g.dy;
-            let vcell = |m: usize| -> f64 { cut.vol[m] * vfull_cell };
+    // the planar fluid volume used for pooling and weighing, the
+    // same measure the march lane's SRD uses.
+    let vfull_cell = g.dx * g.dy;
+    let vcell = |m: usize| -> f64 { cut.vol[m] * vfull_cell };
 
-            // land the full update on every fluid cell.
-            for k in 0..n {
-                if cut.vol[k] <= 0.0 {
-                    continue;
+    // land the full update on every fluid cell.
+    for k in 0..n {
+        if cut.vol[k] <= 0.0 {
+            continue;
+        }
+        state.rho[k] += drho[k];
+        state.mx[k] += dmx[k];
+        state.my[k] += dmy[k];
+        state.e[k] += de[k];
+        resid = resid
+            .max(drho[k].abs())
+            .max(dmx[k].abs())
+            .max(dmy[k].abs())
+            .max(de[k].abs());
+    }
+
+    // neighborhoods: full cells are their own; every cut cell grows
+    // a ring of fluid neighbours until the pooled fluid volume
+    // reaches one full cell of its own row.
+    let mut nbrs: Vec<Vec<usize>> = vec![Vec::new(); n];
+    for j in 0..ny {
+        for i in 0..nx {
+            let k = idx(i, j);
+            let alpha = cut.vol[k];
+            if alpha >= 1.0 || alpha <= 0.0 {
+                if alpha > 0.0 {
+                    nbrs[k].push(k);
                 }
-                state.rho[k] += drho[k];
-                state.mx[k] += dmx[k];
-                state.my[k] += dmy[k];
-                state.e[k] += de[k];
-                resid = resid
-                    .max(drho[k].abs())
-                    .max(dmx[k].abs())
-                    .max(dmy[k].abs())
-                    .max(de[k].abs());
+                continue;
             }
-
-            // neighborhoods: full cells are their own; every cut cell grows
-            // a ring of fluid neighbours until the pooled fluid volume
-            // reaches one full cell of its own row.
-            let mut nbrs: Vec<Vec<usize>> = vec![Vec::new(); n];
-            for j in 0..ny {
-                for i in 0..nx {
-                    let k = idx(i, j);
-                    let alpha = cut.vol[k];
-                    if alpha >= 1.0 || alpha <= 0.0 {
-                        if alpha > 0.0 {
-                            nbrs[k].push(k);
+            let vtarg = vfull_cell;
+            let mut member = vec![k];
+            let mut vol = vcell(k);
+            let (mut r0, mut r1, mut c0, mut c1) = (i, i, j, j);
+            while vol < vtarg && (r0 > 0 || r1 + 1 < nx || c0 > 0 || c1 + 1 < ny) {
+                let (pr0, pr1, pc0, pc1) = (r0, r1, c0, c1);
+                r0 = r0.saturating_sub(1);
+                r1 = (r1 + 1).min(nx - 1);
+                c0 = c0.saturating_sub(1);
+                c1 = (c1 + 1).min(ny - 1);
+                for jj in c0..=c1 {
+                    for ii in r0..=r1 {
+                        let on_new_ring = ii == r0 || ii == r1 || jj == c0 || jj == c1;
+                        if !on_new_ring
+                            || (ii == pr0 && jj >= pc0 && jj <= pc1)
+                            || (ii == pr1 && jj >= pc0 && jj <= pc1)
+                        {
+                            continue;
                         }
-                        continue;
-                    }
-                    let vtarg = vfull_cell;
-                    let mut member = vec![k];
-                    let mut vol = vcell(k);
-                    let (mut r0, mut r1, mut c0, mut c1) = (i, i, j, j);
-                    while vol < vtarg && (r0 > 0 || r1 + 1 < nx || c0 > 0 || c1 + 1 < ny) {
-                        let (pr0, pr1, pc0, pc1) = (r0, r1, c0, c1);
-                        r0 = r0.saturating_sub(1);
-                        r1 = (r1 + 1).min(nx - 1);
-                        c0 = c0.saturating_sub(1);
-                        c1 = (c1 + 1).min(ny - 1);
-                        for jj in c0..=c1 {
-                            for ii in r0..=r1 {
-                                let on_new_ring = ii == r0 || ii == r1 || jj == c0 || jj == c1;
-                                if !on_new_ring
-                                    || (ii == pr0 && jj >= pc0 && jj <= pc1)
-                                    || (ii == pr1 && jj >= pc0 && jj <= pc1)
-                                {
-                                    continue;
-                                }
-                                let k2 = idx(ii, jj);
-                                if cut.vol[k2] > 0.0 && !member.contains(&k2) {
-                                    member.push(k2);
-                                    vol += vcell(k2);
-                                }
-                            }
+                        let k2 = idx(ii, jj);
+                        if cut.vol[k2] > 0.0 && !member.contains(&k2) {
+                            member.push(k2);
+                            vol += vcell(k2);
                         }
                     }
-                    nbrs[k] = member;
                 }
             }
+            nbrs[k] = member;
+        }
+    }
 
-            // overlap counts.
-            let mut cover = vec![0usize; n];
-            for row in &nbrs {
-                for &m in row {
-                    cover[m] += 1;
-                }
-            }
+    // overlap counts.
+    let mut cover = vec![0usize; n];
+    for row in &nbrs {
+        for &m in row {
+            cover[m] += 1;
+        }
+    }
 
-            // weighted neighborhood averages of the updated states.
-            let mut qavg: Vec<[f64; 4]> = vec![[0.0; 4]; n];
-            for k in 0..n {
-                if nbrs[k].is_empty() {
-                    continue;
-                }
-                let mut wv = 0.0f64;
-                let mut acc = [0.0f64; 4];
-                for &m in &nbrs[k] {
-                    let w = vcell(m) / cover[m].max(1) as f64;
-                    wv += w;
-                    acc[0] += w * state.rho[m];
-                    acc[1] += w * state.mx[m];
-                    acc[2] += w * state.my[m];
-                    acc[3] += w * state.e[m];
-                }
-                qavg[k] = [acc[0] / wv, acc[1] / wv, acc[2] / wv, acc[3] / wv];
-            }
+    // weighted neighborhood averages of the updated states.
+    let mut qavg: Vec<[f64; 4]> = vec![[0.0; 4]; n];
+    for k in 0..n {
+        if nbrs[k].is_empty() {
+            continue;
+        }
+        let mut wv = 0.0f64;
+        let mut acc = [0.0f64; 4];
+        for &m in &nbrs[k] {
+            let w = vcell(m) / cover[m].max(1) as f64;
+            wv += w;
+            acc[0] += w * state.rho[m];
+            acc[1] += w * state.mx[m];
+            acc[2] += w * state.my[m];
+            acc[3] += w * state.e[m];
+        }
+        qavg[k] = [acc[0] / wv, acc[1] / wv, acc[2] / wv, acc[3] / wv];
+    }
 
-            // final state: the average of the averages covering the cell.
-            let mut nacc = vec![[0.0f64; 4]; n];
-            let mut ncnt = vec![0usize; n];
-            for k in 0..n {
-                for &m in &nbrs[k] {
-                    nacc[m][0] += qavg[k][0];
-                    nacc[m][1] += qavg[k][1];
-                    nacc[m][2] += qavg[k][2];
-                    nacc[m][3] += qavg[k][3];
-                    ncnt[m] += 1;
-                }
-            }
-            for m in 0..n {
-                if ncnt[m] > 0 && cut.vol[m] < 1.0 {
-                    state.rho[m] = nacc[m][0] / ncnt[m] as f64;
-                    state.mx[m] = nacc[m][1] / ncnt[m] as f64;
-                    state.my[m] = nacc[m][2] / ncnt[m] as f64;
-                    state.e[m] = nacc[m][3] / ncnt[m] as f64;
-                }
-            }    resid
+    // final state: the average of the averages covering the cell.
+    let mut nacc = vec![[0.0f64; 4]; n];
+    let mut ncnt = vec![0usize; n];
+    for k in 0..n {
+        for &m in &nbrs[k] {
+            nacc[m][0] += qavg[k][0];
+            nacc[m][1] += qavg[k][1];
+            nacc[m][2] += qavg[k][2];
+            nacc[m][3] += qavg[k][3];
+            ncnt[m] += 1;
+        }
+    }
+    for m in 0..n {
+        if ncnt[m] > 0 && cut.vol[m] < 1.0 {
+            state.rho[m] = nacc[m][0] / ncnt[m] as f64;
+            state.mx[m] = nacc[m][1] / ncnt[m] as f64;
+            state.my[m] = nacc[m][2] / ncnt[m] as f64;
+            state.e[m] = nacc[m][3] / ncnt[m] as f64;
+        }
+    }
+    resid
 }
 
 /// the positivity guard on the post-redistribution state: renormalize
@@ -853,32 +852,33 @@ pub(crate) fn positivity_guard(
     cut: &AxiCutGeom,
 ) {
     let n = cut.nx * cut.ny;
-        // the chemistry, per cell, on the composition the cell ended up
-        // with. this is the operator split the staircase uses: the flow
-        // update first, then the chemistry at fixed total energy.
-        for k in 0..n {
-            if cut.vol[k] <= 0.0 {
-                continue;
-            }
-            species.renorm(k);
-            // the positivity guard, the staircase's own.
-            // the state's energy is an energy DENSITY (rho times the
-            // specific total energy), so the guard compares the SPECIFIC
-            // internal energy against the closure's SPECIFIC floor.
-            let rho = state.rho[k].max(1.0e-12);
-            let ke = crate::state2d::specific_kinetic_energy(rho, state.mx[k], state.my[k]);
-            let e_int = state.e[k] / rho - ke;
-            if !state.e[k].is_finite()
-                || !state.rho[k].is_finite()
-                || state.rho[k] <= 0.0
-                || e_int < clo.e_floor[k]
-            {
-                state.rho[k] = state.rho[k].max(1.0e-10);
-                state.mx[k] = 0.0;
-                state.my[k] = 0.0;
-                state.e[k] = clo.e_floor[k] * state.rho[k] + 1.0e-6;
-            }
-        }}
+    // the chemistry, per cell, on the composition the cell ended up
+    // with. this is the operator split the staircase uses: the flow
+    // update first, then the chemistry at fixed total energy.
+    for k in 0..n {
+        if cut.vol[k] <= 0.0 {
+            continue;
+        }
+        species.renorm(k);
+        // the positivity guard, the staircase's own.
+        // the state's energy is an energy DENSITY (rho times the
+        // specific total energy), so the guard compares the SPECIFIC
+        // internal energy against the closure's SPECIFIC floor.
+        let rho = state.rho[k].max(1.0e-12);
+        let ke = crate::state2d::specific_kinetic_energy(rho, state.mx[k], state.my[k]);
+        let e_int = state.e[k] / rho - ke;
+        if !state.e[k].is_finite()
+            || !state.rho[k].is_finite()
+            || state.rho[k] <= 0.0
+            || e_int < clo.e_floor[k]
+        {
+            state.rho[k] = state.rho[k].max(1.0e-10);
+            state.mx[k] = 0.0;
+            state.my[k] = 0.0;
+            state.e[k] = clo.e_floor[k] * state.rho[k] + 1.0e-6;
+        }
+    }
+}
 
 /// the solid scaffold is restored, exactly as the staircase does: it
 /// is scaffolding, not flow. the entry planes are the caller's snapshot
@@ -891,18 +891,19 @@ pub(crate) fn restore_solid_scaffold(
     g: &Grid2d,
     wall: Option<&dyn Fn(f64, f64) -> f64>,
 ) {
-        // the solid scaffold is restored, exactly as the staircase does: it
-        // is scaffolding, not flow.
-        if let Some(dist) = wall {
-            let band = 1.5 * g.dx.min(g.dy);
-            let cache = crate::body::body_cache(g, dist, band);
-            for &k in &cache.solid_cells {
-                state.rho[k] = entry_rho[k];
-                state.mx[k] = 0.0;
-                state.my[k] = 0.0;
-                state.e[k] = entry_e[k];
-            }
-        }}
+    // the solid scaffold is restored, exactly as the staircase does: it
+    // is scaffolding, not flow.
+    if let Some(dist) = wall {
+        let band = 1.5 * g.dx.min(g.dy);
+        let cache = crate::body::body_cache(g, dist, band);
+        for &k in &cache.solid_cells {
+            state.rho[k] = entry_rho[k];
+            state.mx[k] = 0.0;
+            state.my[k] = 0.0;
+            state.e[k] = entry_e[k];
+        }
+    }
+}
 
 /// the cut-cell axisymmetric combustion march in the same heun (rk2)
 /// wrapper the staircase uses, with the operator-split chemistry at the
