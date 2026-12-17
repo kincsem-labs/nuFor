@@ -13,5 +13,5 @@ path = "src/lib.rs"
 [lints]
 workspace = true
 [dependencies]
-png = "0.17"
+png = "0.18"
 nufor-config = { path = "../nufor-config" }
