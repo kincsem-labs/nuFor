@@ -9,6 +9,7 @@ Checks the two things that quietly rot a public repo:
    published site), so they are required to be tracked.
 2. tracked text files must be LF-only, so line-ending drift never
    lands in a clone.
+3. tracked markdown files carrying YAML frontmatter must parse.
 
 Runs on linux and windows runners. reads only git-tracked files, so
 ignored work areas never enter a fresh checkout.
@@ -19,6 +20,18 @@ from __future__ import annotations
 import subprocess
 import sys
 from pathlib import Path
+
+try:
+    import yaml
+except ImportError:
+    subprocess.run(
+        [sys.executable, "-m", "pip", "install", "--quiet", "pyyaml"],
+        capture_output=True,
+    )
+    try:
+        import yaml
+    except ImportError:
+        yaml = None
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -55,6 +68,36 @@ def tracked_paths(root: Path) -> list[str]:
     return [p for p in out.stdout.split("\n") if p]
 
 
+def frontmatter_yaml_errors(text: str) -> list[str]:
+    """yaml parse errors inside a markdown frontmatter block.
+
+    empty list when there is no frontmatter (first line '---', closing
+    '---') or when the block parses cleanly. otherwise one error string
+    carrying the parser message; callers attach the filename.
+    """
+    lines = text.split("\n")
+    if not lines or lines[0].strip() != "---":
+        return []
+    close = None
+    for i, line in enumerate(lines[1:], start=1):
+        if line.strip() == "---":
+            close = i
+            break
+    if close is None:
+        # opened but never closed: no frontmatter contract to honour.
+        return []
+    if yaml is None:
+        # main() records the hard error when pyyaml is unavailable.
+        return []
+    block = "\n".join(lines[1:close])
+    errors: list[str] = []
+    try:
+        yaml.safe_load(block)
+    except yaml.YAMLError as exc:
+        errors.append(str(exc))
+    return errors
+
+
 def main() -> int:
     errors: list[str] = []
     tracked = tracked_paths(ROOT)
@@ -89,6 +132,30 @@ def main() -> int:
             continue
         if b"\r\n" in path.read_bytes():
             errors.append(f"CRLF line endings in {rel}")
+
+    # a research doc shipped 2026-12-17 whose frontmatter carried
+    # 'title: Diagnosis: engine-cycle...' -- an unquoted colon that made
+    # the yaml unparseable and broke the quartz build AFTER merge. gate
+    # that class pre-merge instead: tracked markdown frontmatter must
+    # parse. no silent skip; a missing parser fails the gate loudly.
+    if yaml is None:
+        errors.append(
+            "pyyaml unavailable: cannot verify markdown frontmatter "
+            "(pip self-install failed)"
+        )
+    else:
+        for rel in tracked:
+            if not rel.endswith(".md"):
+                continue
+            path = ROOT / rel
+            if not path.is_file():
+                continue
+            try:
+                text = path.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                continue
+            for msg in frontmatter_yaml_errors(text):
+                errors.append(f"frontmatter yaml invalid in {rel}: {msg}")
 
     if errors:
         for err in errors:
