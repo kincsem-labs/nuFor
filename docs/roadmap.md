@@ -19,8 +19,8 @@ combustion matching Cantera (zero-dim parcel and spatial field); catalytic
 walls with accommodation coefficient and an explicit continuum cutoff; cut
 cells with the supersonic wall pump fixed; three-level AMR with hysteretic
 regridding consumed by the march loop; unstructured 2D triangles with second
-order and viscous duals; MPI Fortran core at bit parity with serial np=1.5
-for euler, viscous, SA, species, and combustion lanes; Fay-Riddell
+order and viscous duals; MPI Fortran core at bit parity with serial np=1..5
+for euler, viscous, SA, species, combustion lanes and cut-cell bodies; Fay-Riddell
 stagnation-heating gate making wall heat flux citable; Bird-Knudsen
 continuum probes; CDV nozzle cold flow in three pressure-ratio regimes; the
 axisymmetric engine lane (nine-species H2/O2, injector, chamber, throat,
@@ -67,7 +67,7 @@ flowchart LR
 | 9 | AMR | closed | 3.4x cell saving; Sod/mass/end-state gates; hysteresis cuts churn 4482->2579; regrid drift 0.0023 |
 | 10 | unstructured triangles | closed | star plateau 0.414 vs 0.426 analytic; viscous duals conservative; quarter-annulus curved validation |
 | 11 | cut cells | closed | wall-pump ratio fixed to exactly 1.0 at every Mach; M22 capsule stagnation ratio 1.32 vs ~2 before |
-| 12 | MPI Fortran core | phases 1-3 landed | bit parity at np=1..5 across lanes; restart reproduces uninterrupted march exactly; perfect-gas, 2T, Park-5, combustion all MPI-native |
+| 12 | MPI Fortran core | phases 1-3 landed | bit parity at np=1..5 across lanes including the windowed-slab cut-cell lane (#24); restart reproduces uninterrupted march exactly; perfect-gas, 2T, Park-5, combustion all MPI-native; axisymmetric engine runs fall back loudly to rank 0 instead of duplicating the march (#25) |
 
 Phase notes for rung 12 worth keeping. Bitwise parity required pinning
 `-ffp-contract=off` and seeding closures in calm regimes; carrying the SA
@@ -95,9 +95,9 @@ Worked when they block a milestone, not on a schedule:
   centered scheme in the log layer, resonantly forced by its own production
   sampling; reconstruction, limiters, diffusion stability, and wall treatment
   excluded by measurement. Diagnosis and repro in
-  `docs/research/uplus-checkerboard.md`; a fix changes numerics (staggered
-  production-shear evaluation or a gated log-band filter) and needs the full
-  verification suite, so it waits for an owner.
+  `docs/research/uplus-checkerboard.md`. Commissioned 2026-12-17: a gated
+  fix behind a default-off case option, accepted only on measured
+  `uplus_metric` gain plus zero gate regressions.
 - Engine cycle and turbomachinery. Absent from the engine lane by choice.
 
 Closed since last revision. Feed-system tanks (`physics.tank_feed`, gated
