@@ -1,70 +1,74 @@
 ---
-title: Unstructured finite-volume prototype
+title: Unstructured finite-volume solver
 ---
 
-The research note laid out the destination: cell-centered finite volume on
-arbitrary polygons, reusing the HLLC flux with a face-normal rotation. This
-milestone is the working seed of that path -- a minimal mesh and a solver that
-takes the flux you already know and points it at any face normal.
+Cell-centered finite volume on arbitrary polygons: the HLLC flux rotated onto
+any face normal. A front-end onto the same physics as the structured lanes,
+not a separate solver. Shipped out of the research plan that surveyed the
+seam (viscous duals included); the plan page folds in here.
 
 ## The grid
 
 `Ugrid` stores cells and faces; each face carries a signed area vector (its
-length times the outward unit normal from the left cell toward the right cell),
-which is the whole metric for the finite-volume flux. A boundary face has no
-right neighbour and its area vector points out of its single cell. A
-`cartesian_quads` constructor builds a quad mesh stored as arbitrary cells, so
-the unstructured solver can be verified against the structured one.
+length times the outward unit normal from the left cell toward the right),
+which is the whole metric for the flux. Boundary faces have no right
+neighbor; their vectors point out of their single cell. `cartesian_quads`
+builds a quad mesh stored as arbitrary cells so the solver verifies against
+the structured one.
 
 ## The step
 
-`advance_ugrid` is a cell-centered finite-volume step. For every face it
-rotates the two adjacent primitive states onto the face normal, applies the
-existing HLLC flux in that rotated frame, and rotates the result back to global
-components; the face flux then conservatively moves mass, momentum, and energy
-from the left cell to the right. The time step is sized by a per-cell
-length scale -- the inscribed width `area / (half perimeter)` -- because that is
-what keeps an anisotropic cell (a tall thin quad) from being over-stepped by the
-square-root-of-area measure the structured grid could afford.
+`advance_ugrid`: per face, rotate both primitive states onto the face normal,
+apply HLLC in that frame, rotate back; the flux conservatively moves mass,
+momentum, energy between the two cells. Time step sizes by the inscribed
+width `area / (half perimeter)` per cell, so anisotropic cells are not
+over-stepped by an area measure (`solver_u.rs`:112-124). Slip-wall groups are
+the exact `[0, p n, 0]` flux; freestream, outflow, transmissive follow the
+structured conventions.
 
-## Verification
+`reconstruction = "muscl"` adds green-gauss gradients per primitive
+(`green_gauss_gradient`, `solver_u.rs`:275) with a two-cell minmod limiter;
+`first_order` keeps piecewise-constant states.
 
-The Sod tube, run on a 100-by-4 quad mesh stored as arbitrary cells, reproduces
-the classic solution: density spans 1.0 past 0.125, stays positive, and the
-star plateau reads 0.418 against the exact 0.426 (first-order reconstruction,
-so a little extra smearing is expected). The unstructured path is a front-end
-onto the same physics, not a separate solver.
+<!-- src: crates/nufor-core/src/solver_u.rs advance_ugrid:78, advance_ugrid_recon:304 -->
 
-A case whose `mesh.path` ends in `.msh` runs on this solver. A uniform initial
-condition fills every cell and matches the inflow boundary, so an external
-flow over an imported body works the same way the structured cases do. Both
-closures run here: `eos = "eqair"` threads the equilibrium-air tables into
-every cell and boundary ghost (a freestream pressure is inverted to its table
-energy once per step), while `eos = "perfect"` stays on the gamma law. The
-species lanes still have no unstructured march and are rejected loudly.
+## Viscous duals (landed)
 
-The reconstruction knob carries over: `reconstruction = "muscl"` builds
-green-gauss gradients per cell and extrapolates face states with a two-cell
-minmod limiter; `first_order` keeps the historical piecewise-constant states.
+`viscous_u` drives Newtonian stress and conduction from green-gauss
+gradients on the dual faces, plugging into the same per-face accumulators as
+the inviscid flux (the pattern the plan ranked first: reuse
+`green_gauss_gradient`, average face gradients, contract with the area
+vector). Explicit diffusion folds its $h^2/\nu$ bound into the existing dt.
 
-The gate for the closure plus reconstruction is a hypersonic ramp channel on
-a 2,880-triangle mesh: Mach 8 air over a 14 degree ramp forms the oblique
-shock, holds it steady across the last quarter of the run, and lands within
-the coarse-mesh band of the theta-beta-M estimate (first order peaks at
-3,530 Pa against roughly 3,900, muscl at 3,638). The limiter is not
-transverse-invariant on triangles, so a small density undershoot rides the
-shock foot (about 13 percent below freestream); the flow stays positive and
-the shock position is unaffected.
+| gate | result | receipt |
+|---|---|---|
+| uniform-field preservation | bit-close hold | `cases/ugrid-viscous/gate.json` |
+| conservative construction | exactly zero residual on uniform field | same |
+| energy sums, decay run | hold to 1.7e-12 | same |
+| monotonic diffusion decay | asserted | same |
+| curved geometry, 2304-triangle quarter annulus | arc-chord tiling 1.8e-4; energy 2.8e-15 over 50 steps, positive | `cases/ugrid-annulus/gate.json` |
 
-The heartbeat's peak-pressure read used to carry an extra density factor, which
-made every `p_max` the console ever showed for the unstructured runs
-meaningless. It now matches the EOS closure exactly. Peak pressures from the
-structured runs' own vtk fields were always computed through the model closure
-and are unaffected.
+Turbulent extension (SA eddy viscosity on the duals via the
+`face_flux_split` pattern) remains the noted later step.
+
+## Results (inviscid)
+
+Sod tube on a 100x4 quad mesh stored as arbitrary cells: density spans 1.0
+past 0.125, positive, star plateau 0.418 vs exact 0.426 (first-order
+reconstruction smearing expected). Cases with `mesh.path` ending `.msh` run
+here; both closures thread through (`eqair` tables invert a freestream
+pressure to table energy once per step; `perfect` stays gamma-law). Species
+lanes are rejected loudly. Closure-plus-reconstruction gate: hypersonic ramp
+channel, 2,880 triangles, Mach 8 over a 14-degree ramp; shock holds steady
+across the last quarter, peaks land in the coarse theta-beta-M band (first
+order 3,530 Pa, muscl 3,638 against roughly 3,900 estimate); limiter
+non-transverse-invariance rides ~13 percent undershoot at the shock foot,
+flow stays positive, shock position unaffected. The console p_max read now
+matches the EOS closure exactly (an extra density factor was removed).
 
 ## See also
 
 - [[numerics/unstructured/unstructured-mesh|Unstructured meshes]]
 - [[numerics/unstructured/boundary-groups|Boundary groups]]
-- [[numerics/2d/sa-research|Spalart-Allmaras]]
+- [[numerics/2d/sa-model|Spalart-Allmaras model]]
 - [[numerics/2d/euler|2D Euler solver]]
