@@ -2,48 +2,39 @@
 title: 3D HLLC solver
 ---
 
-The three-dimensional extension of the verified 2D scheme: the same
-three-wave HLLC flux on all three face families, van Leer MUSCL strips, and
-the two-stage Heun step. Validation runs the Sod tube inside a 3D box: if
-the 3D machinery is right, a 1D problem embedded in it must reproduce the
-classic profile exactly.
+The three-dimensional extension of the verified 2D scheme: three-wave HLLC
+on all three face families, van Leer MUSCL strips, two-stage Heun step.
+Validation embeds the Sod tube in a box uniform in y and z.
 
-## The flux across a family
+## The flux
 
-Across any axis-aligned face the flow rotates into the face frame: one normal
-component plus two passive tangents (`hllc_flux3`, axis 0/1/2 for normal
-x/y/z, hllc3d.rs line 27). The star state builds exactly as in 2D
-([[numerics/2d/euler|2D Euler]]); the extra tangent momentum rides through
-unchanged because pressure does no work along the face. On uniform flow the
-flux reduces to the exact physical flux, which the test asserts directly.
+Across any axis-aligned face the flow rotates into the face frame (one
+normal component, two passive tangents); the star state builds as in 2D
+([[numerics/2d/euler|2D Euler]]), tangent momentum rides through unchanged.
+On uniform flow the flux reduces to the exact physical flux, asserted
+directly.
+
+<!-- src: crates/nufor-core/src/hllc3d.rs hllc_flux3:27 -->
 
 ## The step
 
-`advance3d` walks the domain in three perpendicular sweeps, one per face
-family, reconstructing each primitive strip with the van Leer limiter and
-adding the flux divergence conservatively; `advance3d_rk2` wraps the
-predictor-corrector pair so the spatial order is not masked by first-order
-time integration. The time step sizes from the fastest characteristic over
-the cells exactly as in 2D
-([[numerics/foundations/time-step|CFL control]]).
+`advance3d` walks three perpendicular sweeps, one per face family, limited
+strips, conservative divergence update; `advance3d_rk2` wraps the
+predictor-corrector pair. Step sizing matches 2D
+([[numerics/foundations/time-step|CFL]]).
 
 ## Results
 
-The Sod tube (left rho 1, u 0, p 1; right rho 0.125, u 0, p 0.1; gamma 1.4)
-run in a box uniform in y and z:
+Sod tube (1 / 0.125 density jump, gamma 1.4) in a 3D box:
 
-| feature | exact value | assertion | gate |
+| feature | exact | assert | gate |
 |---|---|---|---|
-| star plateau density (between rarefaction tail and contact) | 0.426 | within 0.05 asserted | `crates/nufor-core/tests/3d_flux.rs` line 104 |
-| far-left / far-right states | 1.0 / 0.125 | held | same file |
-| positivity | rho > 0 everywhere | asserted | same |
-
-So the 3D step is a faithful extension of the verified 1D and 2D paths, not
-a parallel reimplementation to be trusted on faith.
+| star plateau rho | 0.426 | within 0.05 | `tests/3d_flux.rs`:104 |
+| far states | 1.0 / 0.125 | held | same |
+| positivity | rho > 0 | asserted | same |
 
 ## See also
 
 - [[numerics/3d/state-grid|3D foundations]]
-- [[numerics/3d/viscous|3D Navier-Stokes]], the diffusive layer
+- [[numerics/3d/viscous|3D Navier-Stokes]]
 - [[numerics/fluxes/hll-vs-hllc|HLL vs HLLC]]
-- [[operations/memory-budget|Memory budget]]
