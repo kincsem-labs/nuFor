@@ -11,10 +11,9 @@ Above roughly 800 K, air stops behaving like a calorically perfect
 gas: vibrational modes excite, then O2 dissociates (starting near
 2500 K), then N2 (near 4500 K), then ionization. The energy that
 would otherwise raise the temperature is spent breaking molecules
-instead, which changes everything a solver feels: the post-shock
-temperature, the density jump across a strong shock, the speed of
-sound, and the effective gamma (which falls from 1.4 toward 1.1 in
-the dissociated regime).
+instead, changing what a solver feels: post-shock temperature,
+the density jump across a strong shock, sound speed, and effective
+gamma (falling from 1.4 toward 1.1 dissociated).
 
 The `eqair` closure models all of that as thermodynamic equilibrium
 air: a gas whose composition at each (density, internal energy) is
@@ -25,8 +24,8 @@ $$p = p(\rho, e), \qquad a = a(\rho, e)$$
 pressure and speed of sound from the same pair of conserved-variable
 inputs, with no species and no reaction rates.
 
-No species, no reaction rates, no extra transport equations: the
-composition is assumed to relax instantly to equilibrium. That is a
+No extra transport equations: composition relaxes instantly to
+equilibrium. That is a
 good model for the shock layer of a reentering capsule at the
 altitudes where the flow time is slow compared to the chemistry.
 
