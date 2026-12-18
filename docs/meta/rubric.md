@@ -14,7 +14,7 @@ Sources: dealii.org/9.8.0/doxygen/deal.II/Tutorial.html + step_17/step_53; mfem.
 
 - **S1** One feature per page; merge only when two pages document one algorithm's variants.
 - **S2** Method-page anatomy, in order: what this solves (2-3 sentences); display equations; how nuFor discretizes it (code paths); RESULTS table + figure; limitations. Every `docs/numerics/**` page mentioning solve/discret/scheme/model carries a results table or an explicit "not validated yet" line.
-- **S3** Heading depth cap 3: `grep -c '^####' page` == 0.
+- **S3** No level-4 headings: deepest heading is `###`.
 - **S4** Opening paragraph: informative abstract, <=3 sentences, <=60 words, no "this page describes".
 - **S5** Landing pages (`index.md`, `roadmap.md`, folder landings) carry a question -> page routing table.
 - **S6** Folder indexes: <=150 prose words plus the table.
@@ -25,7 +25,7 @@ Sources: dealii.org/9.8.0/doxygen/deal.II/Tutorial.html + step_17/step_53; mfem.
 - **P1** Paragraph <=3 sentences AND <=80 words (target 45). Split on blank lines, strip tables/headings/lists; flag >80.
 - **P2** Max prose run <=150 consecutive words without a structural break (equation, table, figure, fence, list).
 - **P3** Sentence <=30 words typical, <=45 hard; semicolon chains count as one.
-- **P4** Zero em dashes in prose: `grep -c '—' page` == 0 outside quoted literature titles.
+- **P4** Zero em dashes in prose (the character U+2014); colon or comma instead.
 - **P5** Colon chains become periods WITH recapitalization; scan edited prose for `\.\s+[a-z]{3,}` after conversion (exclude list markers, backticks, URLs, citations).
 - **P6** Forbidden: connective filler (worth noting / note that / furthermore / moreover / in addition), hedging stacks (one hedge max, attached to measured facts), restating-the-obvious, signposting ("as shown below", dead "below" promises), marketing register, machine/session references. Grep case-insensitive, review hits individually.
 - **P7** First person allowed where natural; corporate voice banned.

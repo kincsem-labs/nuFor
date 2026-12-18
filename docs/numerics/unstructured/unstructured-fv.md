@@ -55,10 +55,13 @@ Turbulent extension (SA eddy viscosity on the duals via the
 
 Sod tube on a 100x4 quad mesh stored as arbitrary cells: density spans 1.0
 past 0.125, positive, star plateau 0.418 vs exact 0.426 (first-order
-reconstruction smearing expected). Cases with `mesh.path` ending `.msh` run
-here; both closures thread through (`eqair` tables invert a freestream
-pressure to table energy once per step; `perfect` stays gamma-law). Species
-lanes are rejected loudly. Closure-plus-reconstruction gate: hypersonic ramp
+smearing expected).
+
+Cases with `mesh.path` ending `.msh` run here; both closures thread through
+(`eqair` inverts a freestream pressure to table energy once per step;
+`perfect` stays gamma-law). Species lanes are rejected loudly.
+
+Closure-plus-reconstruction gate: hypersonic ramp
 channel, 2,880 triangles, Mach 8 over a 14-degree ramp; shock holds steady
 across the last quarter, peaks land in the coarse theta-beta-M band (first
 order 3,530 Pa, muscl 3,638 against roughly 3,900 estimate); limiter
