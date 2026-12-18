@@ -2,7 +2,7 @@
 title: Engine wall bracket
 ---
 
-An engine burns gas at seven megapascal and drives it through a nozzle. The wall it runs against takes heat, and how much changes the thrust. This page measures the bracket between the wall that draws heat and the wall that does not, on the chamber geometry the throat case uses. Receipts: `cases/engine-wall-bracket/gates.json` plus `studies/*.json`; every number below is read from those artefacts.
+An engine burns gas at seven megapascal and drives it through a nozzle. The wall it runs against takes heat, and how much changes the thrust. This page measures the bracket between the wall that draws heat and the wall that does not, on the chamber geometry the throat case uses. Receipts: `cases/engine-wall-bracket/gates.json` plus `studies/*.json`.
 
 ```mermaid
 flowchart LR
@@ -24,7 +24,7 @@ The axisymmetric combustion lane grew a viscous sibling: an engine contour is a 
 - a film coefficient standing for coolant crossing the boundary layer
 - no composition gradient at the wall
 
-Transport is Wilke's mixture rule, as in the planar and park lanes. The radial flux carries the annular weight $(r_p f_n - r_m f_s)/(r_c \Delta r)$, matching the reactive axisymmetric march. Zero or absent wall temperature means adiabatic.
+Transport is Wilke's mixture rule. The radial flux carries the annular weight $(r_p f_n - r_m f_s)/(r_c \Delta r)$. Zero or absent wall temperature means adiabatic.
 
 ## The five legs
 
@@ -36,11 +36,11 @@ Transport is Wilke's mixture rule, as in the planar and park lanes. The radial f
 | `wall-regenerative` | filmed, H2 coolant behind | loss into a coolant through its own resistance |
 | `wall-conjugate` | same, behind 5 mm steel at 45 W/m·K | the liner's series resistance |
 
-Neither coolant-backed leg prescribes the wall temperature any more; the liner inner surface is solved. The heat path is three resistances in series:
+Neither coolant-backed leg prescribes the wall temperature; the liner inner surface is solved. The heat path is three resistances in series:
 
 $$\frac{1}{h_{gas}} + \frac{\delta}{k_{liner}} + \frac{1}{\dot m c_p}$$
 
-Duty per leg, mechanism split, and the surface temperature the gas met (`gates.json`, `bracket[i]`; every block below is republished from the artefact by `publish_bracket_results.py`, so no measurement here is hand-typed):
+Duty per leg, mechanism split, and the surface temperature the gas met (`gates.json`, `bracket[i]`; blocks republished from the artefact by `publish_bracket_results.py`):
 
 <!-- BEGIN TABLE duties -->
 radiating:       duty 0.5707 MW, conduction 0.1430 MW, radiation 0.5624 MW, film 0.0000 MW
@@ -73,7 +73,7 @@ wall duty: 0.8647 MW leaving the gas into a 400 K wall
 
 <!-- receipt: cases/engine-wall-bracket/gates.json bracket[i] -->
 
-Radiation dominates conduction about fourfold at these temperatures. A coolant-backed wall floats above its coolant because some temperature difference is what drives heat inward at all; pinning it to the stated 400 K would erase the distinction the last two legs exist to measure.
+Radiation dominates conduction about fourfold at these temperatures. A coolant-backed wall floats above its coolant because some temperature difference drives heat inward at all; pinning it to 400 K would erase the distinction the last two legs measure.
 
 The gate contracts (`cases/engine-wall-bracket/gates.py`): adiabatic draws no heat; cooled walls draw heat; the coolant legs' duties differ (the liner's series resistance is real); the conjugate inner surface runs hotter than the bare wall's; each cooled leg's mass flow matches the choked relation on the chamber state that leg actually produced. That last contract replaced the fixed-chamber assumption the audit at `WALL_DIVERGENCE_AUDIT.md` withdrew. At fixed total pressure a cooler chamber passes less mass while the throat static pressure barely moves; the wall removes energy, so $p_0$ falls with $t_0$ and the effects partly cancel. Choking remains the sensitive observable, moving roughly as
 
@@ -85,7 +85,7 @@ The gate checks the wall's measured duty against a bulk-temperature-drop predict
 
 The march does not converge: residual stagnates near 3.29 against a 1e-10 target, and stopped-on-time means no number here inherits a convergence guarantee. The throat's choked mass flow swings about 6 percent trough-to-peak during the run, settling well under one percent across the final fields the judgement uses.
 
-There is a common motion in the chamber, and the first reading of it was wrong. It is not a periodic orbit (the step-250/step-3750 byte-repeat claim was a comparison artifact; the fields differ), and the wall is not driving it: the mode is common to every leg and the wall's departure is measured against the adiabatic reference leg by leg. What is left is a chamber mode. Frequency and phase are properties of the chamber; the amplitude riding on them belongs to each march, so the mode is a warning, not a correction. Subtracting a fitted trajectory would replace a measured series with a modelled one, and the bracket does not do it. The wall's imprint stays under the mode's own amplitude across the whole period plateau, so the central claim survives anywhere in the valley.
+It is not a periodic orbit (the step-250/step-3750 byte-repeat claim was a comparison artifact; the fields differ), and the wall is not driving it: the mode is common to every leg, and the wall's departure is measured against the adiabatic reference leg by leg. Frequency and phase belong to the chamber; the amplitude riding on them belongs to each march, so the mode is a warning, not a correction. Subtracting a fitted trajectory would replace a measured series with a modelled one, and the bracket does not do it. The wall's imprint stays under the mode's own amplitude across the period plateau, so the central claim survives anywhere in the valley.
 
 <!-- BEGIN TABLE mode -->
 the chamber's mode: period 7085 steps, phase coherence 0.9977, explains 7.2 percent of the throat variation, worst cross-leg prediction 0.27
@@ -100,9 +100,9 @@ Receipts: `gates.json` `shared_mode`.
 
 ## What counts as settled
 
-Every leg's absolute level drifts: chamber total pressure rises through the whole march in every leg at once, and judged on its own level every leg fails stationarity, the adiabatic reference included. That is the chamber charging itself (integrated gas mass climbs 1.7-1.9 percent in every leg alike), not the walls. So the bracket settles on what each wall changes: the departure from the adiabatic leg at the same saved field, normalised against its level. Field-to-field the subtraction is exact; all five legs share saved-field numbering.
+Every leg's absolute level drifts: chamber total pressure rises through the whole march in every leg at once, and judged on its own level every leg fails stationarity, the adiabatic reference included. That is the chamber charging itself, not the walls. So the bracket settles on what each wall changes: the departure from the adiabatic leg at the same saved field, normalised against its level. Field-to-field the subtraction is exact; all five legs share saved-field numbering.
 
-Four cooled legs against the reference over three core bulk observables is twelve screens. A naive two-sigma slope test applied twelve times rejects a wholly settled bracket about half the time, so tolerance is Bonferroni-corrected across the family and drawn from a student-t distance carrying the window's degrees of freedom. Slope error bars are widened for serial correlation before comparison. The window is DECLARED (last fourteen of sixty-three saved fields, covering the final 0.386 ms), which removes window-shopping from the family; its length was chosen while examining this campaign, so it is a registered horizon for later runs, not one justified independently of the data it judges. The realised error rate is measured, not inferred (calibration.json; the null removes linear drift but preserves residual structure, so it is a rejection rate for that named null, not a general false-alarm probability). An earlier rotate-each-series construction kept the embedded secular trend and changed the answer by an order of magnitude; both constructions sit behind `--null`. Neither number licenses "five percent chance of false settlement". What is earned: a stated clearing margin, a measured false-certificate rate under a named null, and a measured power curve.
+Four cooled legs against the reference over three core bulk observables is twelve screens. A naive two-sigma slope test applied twelve times rejects a wholly settled bracket about half the time, so tolerance is Bonferroni-corrected across the family, drawn from a student-t distance carrying the window's degrees of freedom, with slope error bars widened for serial correlation. The window is DECLARED (last fourteen of sixty-three saved fields, covering the final 0.386 ms), removing window-shopping from the family; its length was chosen while examining this campaign, so it is a registered horizon for later runs, not justified independently of the data it judges. The realised error rate is measured, not inferred (calibration.json; the null removes linear drift but preserves residual structure, so it is a rejection rate for that named null, not a general false-alarm probability). An earlier rotate-each-series construction kept the embedded secular trend and changed the answer by an order of magnitude; both constructions sit behind `--null`. Neither number licenses "five percent chance of false settlement". What is earned: a stated clearing margin, a measured false-certificate rate under a named null, and a measured power curve.
 
 <!-- BEGIN TABLE screen -->
 screens run: 12, over a window of 14 saved fields (49 to 63)
@@ -117,7 +117,7 @@ windows the search chose: [14]
 smallest drift detected at 0.2 percent, against a target of 0.8
 <!-- END TABLE calibration -->
 
-Bulk contrasts clear tolerance with room to spare. Physically: a cold wall relaxes its own surface on its own thermal timescale, so near-wall gas keeps feeling the grip sharpen while the bulk has taken the mean change; the secondary near-wall screens report separately so that neither hides the bulk result nor vetoes a correct bracket.
+Physically: a cold wall relaxes its own surface on its own thermal timescale, so near-wall gas keeps feeling the grip sharpen while the bulk has taken the mean change; the secondary near-wall screens report separately so neither hides the bulk result nor vetoes a correct bracket.
 
 <!-- BEGIN TABLE settlement -->
 radiating:       near-wall departure -50.678 K against the adiabatic reference
@@ -137,7 +137,7 @@ regenerative:    implied 64.8 K, measured 62.7 K, difference 2.1 K
 conjugate:       implied 49.9 K, measured 52.8 K, difference 2.9 K
 <!-- END TABLE cooling -->
 
-Agreement in sign and size to within the wall-treatment spread is the strongest single evidence that the reported duty describes the wall the solver actually used. Single-field comparisons mislead here: chamber motion swings per-column differences by over a hundred kelvin between phases of otherwise equivalent legs, which is why differencing happens at the same saved field.
+Agreement in sign and size to within the wall-treatment spread is the strongest evidence that the reported duty describes the wall the solver actually used. Single-field comparisons mislead: chamber motion swings per-column differences by over a hundred kelvin between phases of otherwise equivalent legs, which is why differencing happens at the same saved field.
 
 Detection power (`studies/power.json`, `detection_power.py`, 800 paired surrogates per amplitude, drift added to one arm only):
 
@@ -241,7 +241,7 @@ Cooling the chamber lowers the choked mass flow and the four walls separate; eve
 
 ## Defects this bracket found
 
-Three defect families, each caught by a gate contract rather than by inspection; details live in the audits beside the case dir and in git history.
+Three defect families, each caught by a gate contract; details in the audits beside the case dir.
 
 | defect | symptom | fix | proof |
 |---|---|---|---|
@@ -249,7 +249,7 @@ Three defect families, each caught by a gate contract rather than by inspection;
 | coolant-less wall exchanged against 0 K | film law fine, reference wrong | one routine serves solver and report | duty follows the wall the solver used |
 | diagnostic applied raw film coefficient | report described a different wall than the flow | shared wall-state computation | conjugate-vs-regenerative difference required by gate |
 
-Also pinned: radiation-dominates-conduction applies to the radiating leg only; coolant legs rightly carry more than radiation does. The earlier three-leg rule held by accident of geometry and would have rejected the correct answer once a coolant joined the bracket.
+Also pinned: radiation-dominates-conduction applies to the radiating leg only; coolant legs rightly carry more than radiation does. The earlier three-leg rule held by accident of geometry.
 
 Station distribution is set by wetted perimeter, not speed: duty correlates with perimeter at 0.982-0.987 across the twelve stations of every cooled leg (recomputed from `record/*/stations.csv`), while duty per metre spans 0.010-0.041 MW/m within a leg. Ordering is identical at every station, so the ranking belongs to the wall treatment.
 
@@ -261,13 +261,13 @@ Station distribution is set by wetted perimeter, not speed: duty correlates with
 
 ## Energy and sign conventions (audit findings)
 
-Two unit errors lived here for months, invisible because the affected guard never fired. Conserved energy is a density ($\rho e$, J/m³) while closure floors are specific (J/kg); comparing directly made seven positivity guards across four modules inert (density always exceeded the floor by the density itself). Fixed to divide by density before comparing, multiply back after. Same mistake on kinetic energy: momenta are densities, so
+Two unit errors lived here for months, invisible because the affected guard never fired. Conserved energy is a density ($\rho e$, J/m³) while closure floors are specific (J/kg); comparing directly made seven positivity guards across four modules inert. Fixed by dividing by density before comparing. Same mistake on kinetic energy: momenta are densities, so
 
 $$ke = \frac{0.5 (m_x^2 + m_y^2)}{\rho^2}$$
 
 Dividing once yields newtons, not an energy; the helper now lives in one place. Third fault: film mass arrives per unit area per unit time and must be divided by cell volume before joining a density field; adding kilograms straight to a kg/m³ field drove near-wall energy below the closure floor and destabilised every cooled leg.
 
-Sign audit of the transport lanes: two stores computed opposite quantities under one symbol (+k∇T stored with divergence added vs physical -k∇T subtracted; the second became anti-diffusive when paired with subtraction), and the fuel-burning lanes had momentum shear negated, so wall drag added momentum instead of removing it. A sheared profile near a no-slip wall must lose streamwise momentum; the test failed against the old sign. Viscous work needed a discriminating measurement because totals telescope identically either way: shearing lowers kinetic and raises internal energy by the same amount with the total flat. The test asserts the split, not the total.
+Sign audit of the transport lanes: two stores computed opposite quantities under one symbol (+k∇T stored with divergence added vs physical -k∇T subtracted; the second became anti-diffusive when paired with subtraction), and the fuel-burning lanes had momentum shear negated, so wall drag added momentum instead of removing it. A sheared profile near a no-slip wall must lose streamwise momentum; the test failed against the old sign. Totals telescope identically either way, so the test asserts the viscous-work energy split, not the total.
 
 ## Reproducing the bracket
 
@@ -282,4 +282,4 @@ The gate's exit code is the bracket's verdict. Plotting needs the system interpr
 
 Viscosity here is constant. A real liner has a boundary layer growing through contraction and bell, and roughness plus film cooling move effective heat transfer far more than bulk wall temperature does. This bracket bounds the wall temperature's effect on the throat state, the first question, not the last.
 
-The certificate rests on the declared window of the whole march; its decline rate, resolution and detection sit in the calibration and powers blocks above, under a named null. Bulk contrasts clear tolerance widely, so the qualitative result stands, but the departure-table margins are cleaner than the method earns. Closing that gap needs a denser march (field every fifty steps); page numbers still come from the coarser campaign until that lands.
+The certificate rests on the declared window; decline rate, resolution and detection sit in the calibration and powers blocks above. Bulk contrasts clear tolerance widely, so the qualitative result stands, but the departure-table margins are cleaner than the method earns. Closing that gap needs a denser march (field every fifty steps); page numbers still come from the coarser campaign until that lands.
