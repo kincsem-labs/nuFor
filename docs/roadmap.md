@@ -69,7 +69,7 @@ flowchart LR
 | 8b | engine wall conditions | closed | five gated legs; adiabatic leg exchanges zero; film booking exact |
 | 9 | AMR | closed | cell-saving, Sod/mass/end-state gates, hysteresis churn cut, regrid drift small |
 | 10 | unstructured triangles | closed | star plateau near analytic; viscous duals conservative; curved validation |
-| 11 | cut cells | closed | wall-pump ratio fixed to exactly 1.0 at every Mach; M22 capsule stagnation ratio down to ~1.3 from ~2 |
+| 11 | cut cells | closed | wall-pump ratio exactly 1.0 at every Mach; M22 capsule stagnation ratio ~2 -> ~1.3 |
 | 12 | MPI Fortran core | phases 1-3 landed | see phase notes below |
 
 Phase notes for rung 12, as bullets:

@@ -81,7 +81,7 @@ Three families were measured on the Mach-2 sphere (180x90):
 | stabilization | outcome |
 |---|---|
 | improvised variants (stashed numerator, keep-rate scaling, receiver gating) | all failed: handed-off excess is mass-rich and energy-poor, poisons receivers, concentrates through chains |
-| Chern-Colella flux redistribution | diverged by t = 0.7: fluxes already moved the gas, the handoff moves it again |
+| Chern-Colella flux redistribution | diverged by t = 0.7: fluxes moved the gas; handoff moved it again |
 | Berger-Giuliani state redistribution | stable through t = 4.0 (`tests/axi_sphere.rs` runs exactly this horizon) |
 
 Berger-Giuliani wins: a cut cell grows a ring of fluid neighbors until pooled
@@ -181,8 +181,8 @@ capsule case at two resolutions:
 
 | mechanism | measurement |
 |---|---|
-| wall pump: the reflected-ghost pair becomes a mirror-state Riemann problem whose star pressure pushes surface cells toward twice stagnation pressure | 160-cell grid: stagnation Cp 3.91 to 3.99 (physical about 1.7 to 1.9), C_A 1.86 to 1.91 (Newtonian 0.603) |
-| pool straddle: redistribution neighborhoods span 9 to 15 cells while the shock layer is 1 to 2 cells thick | pooled surface reads averaged pre- and post-shock states |
+| wall pump: reflected-ghost pair becomes a mirror-state Riemann problem; star pressure drives surface cells toward 2x stagnation | 160-cell grid: stagnation Cp 3.91-3.99 (physical ~1.7-1.9), C_A 1.86-1.91 (Newtonian 0.603) |
+| pool straddle: redistribution neighborhoods span 9-15 cells; shock layer is 1-2 cells thick | pooled surface reads averaged pre/post-shock states |
 
 At 160 cells the run completes but over-reads the surface; at 640 it destroys
 the field within 700 steps, more than ten thousand negative densities along

@@ -18,7 +18,7 @@ interior state (plus case constants) to the ghost state:
 | Transmissive (default) | copy interior: $(\rho, u, v, p)$ unchanged |
 | SlipWall | mirror the normal component: $u_n \to -u_n$, tangential velocity, $\rho$, $p$ copied |
 | NoSlipWall | mirror both velocity components: $\mathbf{u} \to -\mathbf{u}$, scalars copied; wall-average velocity vanishes |
-| SupersonicInflow | ghost pinned to the fixed freestream $(\rho_\infty, u_\infty, v_\infty, p_\infty)$; a supersonic face cannot send signals upstream |
+| SupersonicInflow | ghost pinned to fixed freestream $(\rho_\infty, u_\infty, v_\infty, p_\infty)$; no upstream signal propagation |
 | SupersonicOutflow | copy interior (standard supersonic exit) |
 | SubsonicOutflow | copy interior but pin ghost pressure to the fixed back value (`[boundaries.outflow_state]`) |
 | ProfileInflow | prescribe $u(y), v(y)$ at each row's true height; $\rho, p$ stay freestream |
@@ -105,7 +105,7 @@ transmissive until its boundary vocabulary grows.
 |---|---|---|
 | closed slip box | every cell held exactly at its initial state, no mass leak | `crates/nufor-core/tests/2d_bc.rs` |
 | slip-wall channel, supersonic | uniform to machine precision, no spurious wall waves | same |
-| Blasius hold on clustered grid | layer held to about 2%, cf matches 0.664/sqrt(Re_x) within a few percent over interior stations | `tests/blasius_hold.rs`, [[numerics/2d/blasius|Blasius page]] |
+| Blasius hold on clustered grid | layer held ~2%; cf matches 0.664/sqrt(Re_x) at interior stations | `tests/blasius_hold.rs`, [[numerics/2d/blasius|Blasius page]] |
 | reservoir feedback | compression meets a denser ghost; smoke-march receipts in the register | [[research/claim-register|register]] |
 
 ## See also

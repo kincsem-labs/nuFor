@@ -49,7 +49,7 @@ summary rather than reporting a peak from garbage cells.
 | A 2D/3D blast | `equations = "euler_2d"` or `"euler_3d"`, add `mesh.ny`/`nz`, `initial_condition.type = "blast"` |
 | A custom mesh | `mesh.source = "file"` + `mesh.path` to a mesh file |
 | A wall-clustered mesh | `mesh.source = "clustered"` + `first_cell`/`growth` (`cluster = "wall"`, `"channel"`, `"midplane"`, or `"top"`) |
-| A boundary-layer inflow | `boundaries.left = "profile_inflow"` + `[boundaries.inflow_profile]` (a built-in Blasius layer or a `y u v` table) |
+| A boundary-layer inflow | `profile_inflow` + `[boundaries.inflow_profile]`: built-in Blasius layer, or `y u v` table |
 | A different end time | `time.final_time` |
 | More resolution | `mesh.nx` (and `ny`/`nz`) |
 

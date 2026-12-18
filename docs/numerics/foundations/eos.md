@@ -54,7 +54,7 @@ gamma inside a face.
 | definition values | exactly representable inputs recover analytic outputs | `crates/nufor-core/tests/eos.rs` |
 | Sod left state | $\rho = 1$, $u = 0$, $p = 1$, $\gamma = 1.4$ round trips | same |
 | closed loop | `prim_to_cons` / `cons_to_prim` recovers $p$ and $a$ | same |
-| rejection matrix | non-positive $\rho$ / $e_{int}$ / $p$, non-finite components, invalid $\gamma$ and $R$, mismatched and empty slices, single-cell calls | same |
+| rejection matrix | non-positive $\rho$/$e_{int}$/$p$, non-finite parts, invalid $\gamma$/$R$, bad slices, single-cell calls | same |
 
 ## References
 
