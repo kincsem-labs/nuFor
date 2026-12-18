@@ -30,6 +30,7 @@ case_gates=(
   "cases/chamber-throat-gri30 committed"
   "cases/spatial-chemistry committed"
   "cases/uplus-validation committed"
+  "cases/uplus-cf-diagnosis committed"
 )
 
 fails=0

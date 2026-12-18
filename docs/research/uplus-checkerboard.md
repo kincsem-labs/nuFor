@@ -113,3 +113,18 @@ Findings (`gates.py` check 4, bands mapped to these numbers):
 2. Upstream, both arms admissible: filtered +40%, unfiltered +28% vs DNS.
 3. Mid-station unfiltered near-match (+7.5%) is coincidence: that profile is inadmissible (U∞ overshoot). Downstream unfiltered error peaks +68% where the mode collapses cf.
 4. Residual = solver lane, not reference choice. Register row settled via its second disjunct; higher-Re march disjunct stays available but unneeded.
+
+## What the absolute-cf gap is made of
+
+Diagnosis case `cases/uplus-cf-diagnosis/` (committed gate, frozen inputs only, zero new marches). Receipts: PROVENANCE.md + 11 tables.
+
+| question | measurement | verdict |
+|---|---|---|
+| extraction route? | cf replica matches receipts to 1.4e-7 rel | exonerated |
+| wall resolution? | first-cell y+ 0.56-0.68, sublayer linear within 0.2% | exonerated |
+| thickness quadrature? | published rule runs -52..-54% low vs analytic integrals | defect found, analysis-side |
+| corrected Re_theta? | 666 / 1134 / 1788 vs published 303 / 516 / 821 | gap widens to +59..+68% |
+| momentum budget? | grad/integral cf 1.00-1.28 on filtered arm | closes internally |
+| layer structure? | matched-y+ u+ 18-33% below ref mean everywhere | structure deficit, not bookkeeping |
+
+What stands after elimination: the filtered layer carries H 1.33-1.44 vs DNS 1.47-1.51, delta* 3-9% thin, while its own von Karman budget closes. Attribution: SA model form at Re_theta ~700-1800; honestly closed, no constant tuned. The quadrature defect sits in the sibling analyze.py; corrected values ride in this case's tables, frozen ones untouched. Caution: fixed-constant log fits are not shape-neutral on these refs (slope ratios 1.03..1.40 x 1/kappa), so log-implied u* splits need the calibration table beside them.
