@@ -2,149 +2,120 @@
 title: Spalart-Allmaras model
 ---
 
-The Spalart-Allmaras model as it is implemented in nuFor: what runs per step,
-how it couples to the mean flow, and the guards that keep an explicit scheme
-stable.
+The Spalart-Allmaras one-equation RANS model as implemented in nuFor: what
+runs per step, how it couples to the mean flow, and the guards that keep an
+explicit scheme stable. Chosen first among RANS models for its single extra
+scalar, wall treatment that rides the existing viscous machinery, and the
+canonical 1994 NASA-Ames reference constants.
 
 ## What advances per step
 
-The state carries one extra scalar per cell, the working variable
-$\tilde\nu$. A `rans_2d_sa` case advances it together with the mean flow in a
-second-order Heun step. The transported equation is the SA transport equation,
+One extra scalar per cell, $\tilde\nu$, transported with the mean flow in
+the second-order Heun step:
 
 $$\frac{D\tilde\nu}{Dt} = c_{b1}\,\tilde S\,\tilde\nu + \frac{1}{\sigma}\nabla\!\cdot\!\left[(\nu + \tilde\nu)\nabla\tilde\nu\right] + \frac{c_{b2}}{\sigma}\left|\nabla\tilde\nu\right|^2 - c_{w1} f_w \left(\frac{\tilde\nu}{d}\right)^{2}$$
 
-production, diffusion, cross-diffusion, destruction, and the eddy viscosity
-closes on the mean flow as
+Eddy viscosity closes on the mean flow:
 
 $$\mu_t = \rho\,\tilde\nu\, f_{v1}(\chi), \qquad \chi = \frac{\tilde\nu}{\nu}$$
 
-1. the inviscid Euler update runs with the usual HLLC flux and MUSCL slopes,
-2. the viscous fluxes are added with the molecular viscosity plus the eddy
-   viscosity above, with the turbulent Prandtl number carrying the eddy part
-   of the heat flux,
-3. `nu_tilde` itself is transported: upwind advection on the mean-flow face
-   velocities, central diffusion with the $(\nu + \tilde\nu)/\sigma$
-   diffusivity plus the $c_{b2}/\sigma\,|\nabla\tilde\nu|^2$ cross term,
-   and the production/destruction source evaluated from the velocity
-   gradients the viscous pass already has.
+<!-- src: crates/nufor-core/src/sa.rs closures/constants:11-108; transport turb2d.rs advance_turb:162 -->
 
-Stage two re-evaluates all of it at the stage-one state and the Heun average
-closes the step, so the coupling is consistent to the same order as the
-laminar stepper.
+Per step: (1) inviscid Euler update (HLLC, MUSCL); (2) viscous fluxes with
+molecular plus eddy viscosity, turbulent Prandtl carrying the eddy heat
+flux; (3) `nu_tilde` transported: upwind advection on mean-flow face
+velocities, central diffusion at $(\nu + \tilde\nu)/\sigma$ plus the
+$c_{b2}/\sigma\,|\nabla\tilde\nu|^2$ cross term, source from the velocity
+gradients the viscous pass already has. Stage two re-evaluates everything at
+the stage-one state; the Heun average closes the step at the laminar
+stepper's order.
 
 ## Closures
 
-The closures follow the 1994 baseline without the trip terms, with the
-standard guards the reference implementations use:
+1994 baseline without trip terms:
 
-$$f_{v1} = \frac{\chi^3}{\chi^3 + c_{v1}^3}, \qquad f_{v2} = 1 - \frac{\chi}{1 + \chi f_{v1}}, \qquad \tilde S = s + \frac{f_{v2}\,\tilde\nu}{\kappa^2 d^2}$$
+$$f_{v1} = \frac{\chi^3}{\chi^3 + c_{v1}^3}, \quad f_{v2} = 1 - \frac{\chi}{1 + \chi f_{v1}}, \quad \tilde S = \max\!\left(s + \frac{f_{v2}\,\tilde\nu}{\kappa^2 d^2},\; c_s\,s\right)$$
 
-with $\tilde S$ floored at $c_s\,s$ so the freestream region where
-$f_{v2} < 0$ cannot drive it negative, and
+$$g = r + c_{w2}(r^6 - r), \quad f_w = g\left(\frac{1 + c_{w3}^6}{g^6 + c_{w3}^6}\right)^{1/6}, \quad r = \min\!\left(\frac{\tilde\nu}{\tilde S\,\kappa^2 d^2},\; 10\right)$$
 
-$$g = r + c_{w2}(r^6 - r), \quad f_w = g\left(\frac{1 + c_{w3}^6}{g^6 + c_{w3}^6}\right)^{1/6}, \quad r = \frac{\tilde\nu}{\tilde S\,\kappa^2 d^2}$$
+Constants (`sa.rs`: C_B1..C_S): c_b1 0.1355, c_b2 0.622, sigma 2/3, kappa
+0.41, c_w1 the composite c_b1/kappa^2 + (1+c_b2)/sigma, c_w2 0.3, c_w3 2,
+c_v1 7.1, cs 0.3. 2D vorticity `s` = |dv/dx - du/dy|. The $c_s s$ floor keeps
+$\tilde S$ positive where $f_{v2} < 0$ (freestream); the r clip prevents
+division blowups near walls.
 
-with $r$ clipped at 10. Production is $c_{b1}\tilde S\tilde\nu$ and
-destruction $c_{w1} f_w \tilde\nu^2/d^2$.
+## Walls and distance
 
-Constants: `c_b1 = 0.1355`, `c_b2 = 0.622`, `sigma = 2/3`, `kappa = 0.41`,
-`c_w1 = c_b1/kappa^2 + (1 + c_b2)/sigma`, `c_w2 = 0.3`, `c_w3 = 2`,
-`c_v1 = 7.1`, `cs = 0.3`. The vorticity `s` in 2D is `|dv/dx - du/dy|`, the
-planar magnitude of `sqrt(2 omega_ij omega_ij)`.
-
-## Boundaries and walls
-
-A solid side of the domain is a no-slip wall for the mean flow and zeroes
-`nu_tilde` in the ghost layer, which is the SA wall condition. Open sides
-copy the interior. The wall distance `d` is the perpendicular distance to the
-nearest solid plane of the structured grid; cells far from any wall get the
-domain size, where destruction vanishes as `1/d^2`.
+Solid sides: no-slip mean flow, `nu_tilde` zeroed in the ghost layer (the SA
+wall condition); open sides copy interior. Wall distance `d` = perpendicular
+distance to the nearest solid grid plane (`wall_dist.rs`); far cells get the
+domain size, where destruction vanishes as $1/d^2$.
 
 ## Stability under explicit stepping
 
-The transported equation is stiff in two places, both handled:
+- source bounded by construction: production linear in `nu_tilde`,
+  destruction quadratic, so `nu_tilde = 0` is an exact fixed point;
+- the step carries the SA diffusion bound
+  $\Delta t < 0.25\, \Delta x^2 / ((\nu + \tilde\nu)/\sigma)$
+  (`advance2d_sa_lts`, viscous2d.rs:1287), and `nu_tilde` clips
+  non-negative after every step.
 
-- the source is bounded by construction: production is linear in `nu_tilde`
-  and destruction quadratic, so `nu_tilde = 0` is an exact fixed point and
-  the update never invents turbulence from nothing,
-- the time step carries the SA diffusion bound
-  `dt < 0.25 dx^2 / ((nu + nu_tilde)/sigma)`, the same shape as the viscous
-  bound, and `nu_tilde` is clipped non-negative after every step.
-
-The freestream has a small slow decay (at `chi = 3`, `fv2 < 0` floors
-`stilde` and destruction slightly wins); this is the model's known
-freestream behavior, not an instability.
+Freestream shows the model's known slow decay (at $\chi = 3$, $f_{v2} < 0$
+floors and destruction slightly wins); behavior, not instability.
 
 ## The production-shear sampler (`sa_production_filter`)
 
-The collocated centered pair admits one discrete artifact worth knowing
-about: on the turbulent plate, the inner-scaled velocity column carries an
-odd-even oscillation riding on the log layer, self-excited from round-off
-and saturating near 21 to 24 percent of the column mean while skin friction
-stays settled. [[research/uplus-checkerboard|the research note]]
-works the mechanism out; the short version is that the production term,
-sampled from centered differences of the alternating u itself, regenerates
-the mode in phase.
+The collocated centered pair admits one discrete artifact: an odd-even
+oscillation riding the log layer on the turbulent plate, self-excited from
+round-off and saturating near a quarter of the column mean while skin
+friction stays settled ([[research/uplus-checkerboard|research note]]). The
+production term, sampled from centered differences of the alternating u
+itself, regenerates the mode in phase. `[physics.turbulence]
+sa_production_filter`:
 
-`[physics.turbulence] sa_production_filter` selects how the production
-shear samples the velocity, behind a flag so existing cases are untouched:
-
-- `"off"` (default): bare centered velocity. This reproduces every march
-  to date bit for bit, which a pre/post-fix checkpoint comparison confirms.
-- `"even_odd"`: one binomial wall-normal filter step on the velocity
-  samples before the vorticity stencil,
+- `"off"` (default): bare centered velocity; reproduces every march to date
+  bit for bit.
+- `"even_odd"`: one binomial wall-normal filter step on the velocity samples
+  before the vorticity stencil,
 
 $$u_j \leftarrow u_j + \tfrac14\left(u_{j-1} - 2u_j + u_{j+1}\right)$$
 
-  whose fourier transfer $\cos^2(\theta/2)$ vanishes exactly at the
-  nyquist (alternating) wavenumber and equals one at zero wavenumber.
-  Constants and straight ramps survive exactly, so the resolved mean shear
-  passes through undamped while the parity component feeding the source is
-  annihilated. Edge rows pass through unchanged; no ghost convention is
-  involved. The operator never amplifies: its transfer function is bounded
-  by one everywhere.
+whose fourier transfer $\cos^2(\theta/2)$ vanishes exactly at the nyquist
+(alternating) wavenumber and equals one at zero wavenumber: constants and
+straight ramps survive, resolved mean shear passes undamped, the parity
+component feeding the source is annihilated. Edge rows pass through unchanged;
+the operator never amplifies.
 
-The filtered lane is serial-rust only: under mpirun the rans march runs in
-the fortran core, whose transport slab does the production sampling itself,
-so a non-default value there exits with a loud refusal instead of marching
-unfiltered numerics under the requested flag.
+<!-- src: crates/nufor-core/src/turb2d.rs even_odd_smooth:92-110, sampling branch:262-268 -->
+
+Serial-rust lane only: under mpirun the SA march runs in the Fortran core,
+which samples production itself; a non-default value exits with a loud
+refusal instead of marching unfiltered numerics under the flag.
 
 ## Verification
 
-- every closure is unit-tested against hand-checked anchors: `fv1(c_v1) =
-  0.5`, `g(0) = 0`, `fw(0) = 0`, `fw(1) = 1` exactly (the log-layer
-  equilibrium of the published damping function), and the composite
-  `c_w1` constant against its definition
-- `nu_tilde = 0` reproduces the laminar viscous stepper exactly, so existing
-  laminar cases are provably untouched
-- a uniform freestream is a fixed point up to the known slow decay
-- a Gaussian peak decays at the analytic heat-kernel rate
-- a no-slip channel runs hundreds of coupled steps with the state physical
-  and `nu_tilde` bounded
-- the no-slip wall treatment carries the one-sided quadratic-consistent wall
-  shear, exact for the linear sublayer and the laminar parabola: the
-  Poiseuille hold balances to machine precision on the discrete stencil
-- a flat-plate run develops a positive skin-friction distribution along the
-  wall, reported per station by `nufor run` (cf rows after the summary)
+- closures unit-tested against hand-checked anchors: `fv1(c_v1) = 0.5`,
+  `g(0) = 0`, `fw(0) = 0`, `fw(1) = 1` exactly, composite `c_w1` against its
+  definition (`tests/sa.rs`).
+- `nu_tilde = 0` reproduces the laminar viscous stepper exactly: existing
+  laminar cases provably untouched.
+- uniform freestream is a fixed point up to the known slow decay; a Gaussian
+  peak decays at the analytic heat-kernel rate.
+- no-slip channel runs hundreds of coupled steps, state physical,
+  `nu_tilde` bounded; the one-sided quadratic-consistent wall shear is exact
+  for the linear sublayer and the laminar parabola (Poiseuille hold balances
+  to machine precision on the discrete stencil).
+- a clean low-Re laminar channel is not turned turbulent: the
+  numerically-over-active guard the research note demanded.
 
-The turbulent flat-plate validation is done, and it sharpened the model
-along the way: the `fw` damping function carried a stray `+1` in its
-denominator that a constant-by-constant audit against the published model
-caught, the Blasius inflow now refuses to anchor at the leading edge
-where the similarity solution is singular, and the shipped plate case
-moves its virtual leading edge upstream accordingly. The turbulent layer
-is sustained at Reynolds numbers where the flat-plate correlations apply:
-`nu_tilde` grows to hundreds of `nu`, and the discrete Cf sits 12 to 19
-percent above the power law over the interior stations, which is the same
-sign and scale as the spread between the CFL3D SA reference and the
-correlations themselves. See [[numerics/2d/turbulent-plate|the turbulent
-plate page]] for the full judgment, including what remains open (grid
-convergence, the inner-scaling log-law profile, Reynolds numbers past
-about 5e5).
+Validation verdict, including what remains open:
+[[numerics/2d/turbulent-plate|the turbulent plate page]]. Two defects the
+validation caught along the way: a stray `+1` in the `fw` denominator (found
+by constant-by-constant audit against the published model) and a Blasius
+inflow that refused to anchor at the singular leading edge.
 
 ## See also
 
-- [[numerics/2d/sa-research|The SA research note]]
 - [[numerics/2d/viscous|Viscous terms]]
+- [[numerics/2d/turbulent-plate|Turbulent flat plate]]
 - [[formats/case-toml|The case file]]
