@@ -77,9 +77,12 @@ Source: MFEM annotated examples interleave prose with code/eq at ~3-sentence
 cadence; OpenFOAM anti-pattern shows uninterrupted narration losing readers.
 Check: sliding counter over prose-only stream.
 
-**P3. Sentence: <=30 words typical, <=45 hard.** Measured worst today: 442-word
-"sentences" in index.md (semicolon chains), 277 in mpi.md. Check: max sentence
-word count after splitting on `[.!?] `.
+**P3. Sentence: <=30 words typical, <=45 hard.** Measured worst today (after
+stripping frontmatter/fences/tables): 247-word run-on in engine-wall-bracket.md
+(artifact-table narration), 168 in mpi.md, 152 in roadmap.md ("Where we are"
+laundry list). Semicolon-chain stacks count as one sentence for this check.
+Check: max sentence word count per paragraph-joined prose, fences and tables
+excluded.
 
 **P4. Zero em dashes in prose.** House rule (humanizer pass) already binding;
 baseline 25 em dashes across 5 pages (uplus-checkerboard 12,
