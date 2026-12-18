@@ -93,28 +93,10 @@ Receipt paths for every rung number live in [[research/claim-register|the claim 
 
 Worked when they block a milestone, not on a schedule:
 
-- **Near-wall u+ odd-even checkerboard.** Identified artifact, gated fix now
-  landed. Mechanism: a self-sustaining parity-selective discrete mode of the
-  collocated centered scheme in the log layer, resonantly forced by its own
-  production sampling; reconstruction, limiters, diffusion stability, and wall
-  treatment excluded by measurement. Diagnosis, repro, and before/after table:
-  [[research/uplus-checkerboard|the research note]]. The commissioned bar is
-  met: the opt-in even-odd production-shear filter
-  (`[physics.turbulence] sa_production_filter = "even_odd"`, default off,
-  bit-exact against every prior march when off) suppresses the saturated band
-  roughly tenfold on the canonical plate scenario. Serial-rust lane only; mpi
-  refused loudly on non-default. The experimental cross-check
-  ([[research/uplus-checkerboard|note]], frozen receipts under
-  `cases/uplus-validation/`) shows the unfiltered downstream profile physically
-  inadmissible at t = 6 while the filtered arm holds admissible columns at all
-  three stations; absolute cf level stays open pending a higher-Re march or a
-  low-Re turbulent reference set. Filter mechanics themselves:
-  [[numerics/2d/sa-model|the SA model page]].
+- **Near-wall u+ odd-even checkerboard.** Closed. Identified artifact with a gated fix landed: opt-in even-odd production-shear filter (`sa_production_filter = "even_odd"`, default off, bit-exact when off) suppresses the saturated band ~tenfold; serial-rust lane only. Diagnosis, ablations, before/after table, and experimental cross-check: [[research/uplus-checkerboard|the research note]] (frozen receipts under `cases/uplus-validation/`). Absolute cf level stays open pending a higher-Re march or low-Re turbulent reference set. Filter mechanics: [[numerics/2d/sa-model|SA model page]].
 - **Engine cycle and turbomachinery.** Absent from the engine lane by choice.
 
-Closed since last revision: feed-system tanks (`physics.tank_feed`, gated
-against an independent replay of the discharge law). Near-wall attribution
-withdrawals and corrections are logged in the claim register.
+Closed since last revision: feed-system tanks (`physics.tank_feed`, gated against an independent replay of the discharge law). Near-wall attribution withdrawals/corrections: claim register.
 
 ## Case workflow
 
@@ -126,33 +108,11 @@ withdrawals and corrections are logged in the claim register.
 
 ## Aeroshell work
 
-Four-station sweep at alpha 22.5, validated on the station grids; figures and
-full tables on [[research/results|the station sweep page]], per-station values
-in [[research/claim-register|the register]]. Defensible posture: Newtonian
-numbers stay the design basis; the CFD sweep is the confirmatory run with a
-limitations paragraph. Wall heat flux is citable output since the Fay-Riddell
-gate; quasi-steady band mean sits between the planar closed form's value and
-the swept envelope (both registered).
+Four-station sweep at alpha 22.5, validated on the station grids; figures/tables on [[research/results|results]], per-station values in [[research/claim-register|register]]. Posture: Newtonian numbers stay the design basis, the CFD sweep is confirmatory with a limitations paragraph. Wall heat flux citable since the Fay-Riddell gate; quasi-steady band mean sits between the planar closed-form value and the swept envelope (both registered).
 
 ## Rocket engine CFD
 
-Cold flow came first (CDV nozzle, above). Behind it sits the axisymmetric
-combustion lane: nine-species H2/O2 closure over CEA anchors, injector,
-burned-gas chamber, converging section, throat, bell. The settled contracts
-are gated in the case directory and their current values live in
-[[research/claim-register|the claim register]]; this page carries none of them.
-
-The marched throat misses CEA by a few percent, and the cause was wall
-representation, not grid fineness: the staircase quantises the throat radius
-to whole radial rows, while a cut-cell march reading the signed-distance
-contour holds the area tightly at every level (staircase-vs-cut contrast and
-residual error decomposition on [[numerics/2d/chamber-throat|the chamber page]]).
-Thrust posts from the settled profile.
-
-Gates run in CI: a rust audit recomputes the frozen isentrope from the crate's
-thermochemistry and checks the committed record; the case gate holds the
-contracts above and checks the page publishes them. Closure gates (flame
-temperature, adiabatic round trip, chamber sound speed) run there too.
+Cold flow first (CDV nozzle, above); behind it the axisymmetric combustion lane: nine-species H2/O2 closure over CEA anchors, injector, chamber, converging section, throat, bell. Settled contracts gated in the case directory, values in [[research/claim-register|register]]; this page carries none. The marched throat misses CEA by a few percent because of wall representation, not grid fineness: staircase quantises throat radius to whole radial rows, while a cut-cell march reading the signed-distance contour holds area tightly at every level (contrast + residual decomposition on [[numerics/2d/chamber-throat|chamber page]]). Thrust posts from the settled profile. CI gates: rust audit recomputes the frozen isentrope and checks the committed record; case gate holds contracts and checks the page publishes them; closure gates (flame temperature, adiabatic round trip, chamber sound speed) run there too.
 
 ## See also
 
