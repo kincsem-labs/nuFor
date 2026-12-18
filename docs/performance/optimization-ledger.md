@@ -2,8 +2,7 @@
 title: Optimization ledger
 ---
 
-A running record of solver performance work. Each entry records the change, how
-it was measured, the numbers before/after, and a verdict. The goal is one honest,
+A running record of solver performance work. The goal is one honest,
 reproducible measurement per change rather than ad-hoc hand-waving.
 
 ## Entry 1 - baseline
@@ -36,8 +35,7 @@ reported per cell-step so meshes are comparable.
 meshes (the drop from ~22 M cell-steps/s at 1000 cells to ~11–12 M at 4k–10k is
 the working set leaving cache) and call-overhead-bound at the smallest (200
 cells pays the per-step FFI/residual/log cost). Peak is around 1000–2000 cells.
-No action yet; the entry exists so future work (OpenMP, memory layout, floating
-point) is measured against this, not from scratch.
+No action yet.
 
 ## Entry 2 - 2D SoA layout + shared-memory threading
 
@@ -47,7 +45,7 @@ point) is measured against this, not from scratch.
 (each of rho / mx / my / e is its own contiguous f64 vector, so a step streams
 four linear arrays rather than an array of structs), and it is threaded with
 scoped Rust threads over the independent x-face rows, y-face columns, and cell
-updates. This entry records the scaling of that serial-but-now-threadable step.
+updates.
 
 **platform** Intel Core i7-7700T @ 2.90 GHz (4 cores / 8 hyper-threads),
 release build.
@@ -102,9 +100,8 @@ for the kernel gains to surface.
 **verdict** PASS with a stronger caveat than entry 2. The threading is
 sound (bit-identical everywhere) and the transport kernel nearly halves,
 but this is a memory-bound kernel family on a power-limited 4-core desktop:
-expect ~1.4x on fine grids, ~1.0x on medium ones, and nothing at all while
-the machine carries background load. Worth setting `threads = 4` only for
-long marches on the fine grids.
+expect ~1.4x on fine grids, ~1.0x on medium ones, and nothing under
+background load. Set `threads = 4` only for long fine-grid marches.
 
 ## Template
 
