@@ -45,19 +45,52 @@ checks, in order:
       (measured +11.4 / +13.4 / +22.1 percent), a tight cluster; the
       unfiltered arm straddles the same line from 0.89 to 1.37 times it.
       the gate asserts both measured bands. what it does NOT assert:
-      that either arm is "right". no staged reference is a fully
-      turbulent ZPG plate inside the sim envelope (Re_theta 303 to 821):
-      T3A overlaps numerically but its shape factors (H >= 1.9) and
-      Blasius-tracking friction mark it transitional, and the Princeton
-      Smith survey starts at Re_theta 4601. clustering near a
-      correlation is not validation; the docs carry that caveat and this
-      gate refuses to over-claim past it.
+      that either arm is "right" against correlations: T3A overlaps
+      numerically but its shape factors (H >= 1.9) mark it
+      transitional, and the Princeton Smith survey starts at
+      Re_theta 4601, above the sim envelope. the in-band DNS
+      comparison lives in check 4 below, not in this band claim.
 
    d. the arm-split envelope. filtered-vs-unfiltered cf differences stay
       inside [-12, +28] percent (measured +9.9 / +27.0 / -11.0 percent),
       matching the "up to ~20 percent late-march split" the research note
       reports, with the negative branch landing exactly on the station
       whose unfiltered profile is invalid.
+
+4. the in-band DNS comparison (added when the low-Re fully-turbulent
+   references got staged: JAXA ZPG-TBL Re_theta 300-1000, KTH Li et al.
+   2009 Re_theta 670/800). matching key: the filtered arm's re_theta at
+   each station (302.7 / 515.8 / 820.9, all inside the staged JAXA
+   span), JAXA interpolated linearly in re_theta. asserted bounds, each
+   mapped to its measured values:
+
+   a. sign finding. BOTH arms sit above BOTH references at ALL THREE
+      stations (every one of the six error columns strictly positive).
+      the filtered arm's cf-over-JAXA error spans +36.5 .. +49.5
+      percent (per station +40.4 / +36.5 / +49.5); asserted band
+      [35, 51]. the unfiltered arm spans +7.5 .. +68.0 percent
+      (+27.8 / +7.5 / +68.0); asserted band [7, 69].
+
+   b. reference self-consistency, which is what licenses calling the
+      JAXA curve a reference at all. source-provided JAXA C_f vs the
+      Schlatter fit at its own re_theta measures -2.8 / -1.0 / -2.6 /
+      -2.9 percent; asserted band [-3.5, +0.5]. KTH c_f vs the JAXA
+      interpolation at the same re_theta measures -0.3 / +0.8 percent;
+      asserted band [-1.5, +1.5]. two independent DNS groups agreeing
+      within ~1 percent of each other.
+
+   c. structural facts. every matched re_theta falls inside the staged
+      JAXA span (no extrapolation, cf_jaxa never blank); the downstream
+      station keeps a negative re_theta_off (inadmissible-profile
+      marker, mirrors check 3a); the mid station is where the
+      unfiltered error is minimal (its closeness to DNS is coincidence,
+      not validation - that profile overshoots U_inf and is gated out
+      by check 3a).
+
+   what this gate does NOT assert: that the sim reproduces the DNS
+   absolute level. it does not, by tens of percent, and the filter fix
+   moved cf AWAY from the DNS at the one admissible unfiltered station.
+   that residual belongs to the solver/model lane; the docs carry it.
 
 usage:
     python3 gates.py            # run the checks
@@ -219,6 +252,68 @@ def check_findings():
         ok("arm split stays inside the measured [-12, +28]% envelope")
 
 
+def check_inband():
+    """check 4: the in-band DNS comparison (docstring item 4 maps every
+    asserted bound to its measured value)."""
+    ib = read_rows("inband_comparison.csv")
+    summ = read_rows("inband_summary.csv")
+    if len(ib) != 3 or len(summ) != 6:
+        fail(f"inband tables wrong size: {len(ib)} stations, {len(summ)} refs")
+        return
+
+    # 4a. sign finding + bands: both arms above both references everywhere.
+    before = len(FAILS)
+    for r in ib:
+        eo = float(r["rel_err_off_jaxa_pct"])
+        en = float(r["rel_err_on_jaxa_pct"])
+        es_o = float(r["rel_err_off_schl_pct"])
+        es_n = float(r["rel_err_on_schl_pct"])
+        if not (eo > 0 and en > 0 and es_o > 0 and es_n > 0):
+            fail(f"x={r['x']}: an error column went non-positive; the sign finding broke")
+        if not (35.0 <= en <= 51.0):
+            fail(f"x={r['x']}: filtered cf-over-JAXA {en:+.1f}% outside band [35, 51]")
+        if not (7.0 <= eo <= 69.0):
+            fail(f"x={r['x']}: unfiltered cf-over-JAXA {eo:+.1f}% outside band [7, 69]")
+    if len(FAILS) == before:
+        ok("both arms sit above both in-band refs at all 3 stations (on +36..+49%, off +7..+68%)")
+
+    # 4b. reference self-consistency.
+    before = len(FAILS)
+    jaxa_rows = [r for r in summ if r["ref_file"].startswith("ref_jaxa")]
+    kth_rows = [r for r in summ if r["ref_file"].startswith("ref_kth")]
+    if len(jaxa_rows) != 4 or len(kth_rows) != 2:
+        fail(f"summary carries {len(jaxa_rows)} JAXA + {len(kth_rows)} KTH rows, expected 4+2")
+    else:
+        for r in jaxa_rows:
+            e = float(r["rel_err_vs_schl_pct"])
+            if not (-3.5 <= e <= 0.5):
+                fail(f"{r['ref_file']}: C_f vs Schlatter {e:+.1f}% outside [-3.5, +0.5]")
+        for r in kth_rows:
+            e = float(r["rel_err_vs_jaxa_interp_pct"])
+            if not (-1.5 <= e <= 1.5):
+                fail(f"{r['ref_file']}: c_f vs JAXA interp {e:+.1f}% outside [-1.5, +1.5]")
+    if len(FAILS) == before:
+        ok("refs self-consistent: JAXA within 3% of Schlatter fit, KTH within 1% of JAXA")
+
+    # 4c. structural facts: matched key always interpolable (never blank),
+    # downstream keeps the inadmissible-profile marker, mid station carries
+    # the minimal unfiltered error.
+    if any(not r["cf_jaxa"] for r in ib):
+        fail("a matched re_theta fell outside the staged JAXA span (blank cf_jaxa)")
+    by_x = {r["x"]: r for r in ib}
+    down = by_x[_xstr(1.08375)]
+    if float(down["re_theta_off"]) >= 0.0:
+        fail("downstream re_theta_off no longer negative; the freeze drifted")
+    eo_min = min(ib, key=lambda r: float(r["rel_err_off_jaxa_pct"]))
+    if eo_min["x"] != _xstr(0.59625):
+        fail(f"minimal unfiltered-DNS error moved off the mid station: x={eo_min['x']}")
+    env_off = {(r["arm"], r["x"]): r for r in read_rows("coverage_envelope.csv")}
+    if env_off[("off", _xstr(0.59625))]["profile_valid"] != "0":
+        fail("mid-station unfiltered profile became admissible; docstring caveat stale")
+    if not any("JAXA span" in f or "re_theta_off" in f or "minimal" in f or "admissible" in f for f in FAILS):
+        ok("structural: every match interpolated in-span; markers frozen as documented")
+
+
 def _xstr(x):
     # match analyze.py's fmt() output used as table keys
     return f"{float(x):.9e}"
@@ -230,6 +325,7 @@ def main():
     check_manifest()
     check_reproduction(analyze_mod)
     check_findings()
+    check_inband()
     if verbose:
         for name in ("coverage_envelope.csv", "comparison_t6.csv", "settle_summary.csv"):
             print(f"-- tables/{name}")
