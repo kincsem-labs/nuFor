@@ -35,7 +35,7 @@ Separate kernels forced by closure: eqair reconstructs e→p(fitted T); PG recon
 
 ## Defect ledger
 
-All rows = parity bugs caught by gates (not physics choices). Narratives in git history; fixes in cited files. Current values in parity matrix below.
+All rows = parity bugs caught by gates (not physics choices). Narratives in git history; fixes in cited files.
 
 | defect | symptom | fix | proof |
 |---|---|---|---|
@@ -59,6 +59,10 @@ All rows = parity bugs caught by gates (not physics choices). Narratives in git 
 | 2T reservoir y-momentum judged relative on a near-empty plane | metric measured emptiness, not agreement | absolute bound on my, relative elsewhere | my_abs_diff in gates.json |
 
 ## The parity matrix
+
+![parity grid](../../img/mpi-parity-grid.png)
+
+<!-- receipt: cases/mpi-parity/gates.json -->
 
 Artefact `cases/mpi-parity/gates.json`: 245 checks, np=1..5, all pass. Re-judge:
 
