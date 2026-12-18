@@ -183,6 +183,11 @@ Wall-time note for the record: the debug-build engine march is dominated by the
 flux closures (~37 s serial / ~68 s np=2 over 12 steps on this box); speedup
 characteristics are a release-build question, out of this rung's scope.
 
+(Update: the release build is measured below under "Perf follow-up". The answer
+is net-negative at every rank count, and the attribution differs from the debug
+guess there: the chemistry substep, not the flux closures, carries most of the
+per-step cost.)
+
 ### Still uncovered (unchanged from above)
 
 The curvilinear axi runner keeps its non-root guard posture; Park5/park2t/SA
