@@ -2,26 +2,11 @@
 title: Immersed bodies and axisymmetric runs
 ---
 
-Two case.toml additions extend the format beyond empty boxes and shock
-tubes: an optional `[body]` section that puts an analytic solid in the
-domain, and the `euler_axi` equation set for axisymmetric runs. This
-page documents both. The base format lives in
-[[formats/case-toml|the base case format]]; everything there still applies.
+Two case.toml additions extend the format beyond empty boxes: an optional `[body]` section putting an analytic solid in the domain, and the `euler_axi` equation set for axisymmetric runs. Base format: [[formats/case-toml|case.toml]] — everything there still applies.
 
 ## The body section
 
-`[body]` is optional. A case without it is an empty domain. With it,
-the runner masks solid cells each step: any cell center inside the
-body carries the freestream state, and the flow solves around it. The
-body is a body of revolution in axisymmetric runs and a 2D solid in
-planar runs.
-
-The solid cells hold the freestream rather than a quiescent reference.
-A quiescent fill puts a cold dense slug next to the wall, and the
-MUSCL stencil at the first fluid row reads it, so the boundary layer
-starts from a pressure and density step that the freestream never had.
-The wall fluxes own the braking instead: the no-slip wall removes the
-normal momentum and the shear removes the tangential velocity.
+`[body]` is optional; without it the domain is empty. With it, the runner masks solid cells each step: any cell center inside the body carries the freestream state, and the flow solves around it. Body of revolution in axisymmetric runs, 2D solid in planar runs. Solid cells hold the FREESTREAM, not a quiescent reference: a quiescent fill puts a cold dense slug next to the wall, the MUSCL stencil at the first fluid row reads it, and the boundary layer starts from a pressure/density step the freestream never had. Wall fluxes own the braking instead: no-slip removes normal momentum, shear removes tangential velocity.
 
 The section is tagged by `type`:
 
@@ -32,11 +17,7 @@ type = "sphere_cone"
 
 ### sphere_cone
 
-A spherical nose cap of radius `rn` tangent to a conical flank of
-half-angle `delta_deg`, flaring out to base radius `rb`. This is the
-classic capsule forebody shape. The sphere center sits at axial
-station `xc`, so the nose tip lands at `xc - rn`; the tangent point
-and base plane follow from the geometry.
+Spherical nose cap of radius `rn` tangent to a conical flank of half-angle `delta_deg`, flaring to base radius `rb` — the classic capsule forebody. Sphere center at axial station `xc`, so the nose tip lands at `xc - rn`; tangent point and base plane follow from geometry.
 
 | Key | Type | Constraint | Meaning |
 |-----|------|------------|---------|
@@ -47,8 +28,7 @@ and base plane follow from the geometry.
 
 ### sphere
 
-A circle: a cylinder in a planar 2D run, a sphere in an axisymmetric
-run.
+A circle: cylinder in planar 2D runs, sphere in axisymmetric runs.
 
 | Key | Type | Constraint | Meaning |
 |-----|------|------------|---------|
@@ -58,7 +38,7 @@ run.
 
 ### polygon
 
-A closed polygon from its vertices, ordered around the boundary.
+Closed polygon from vertices ordered around the boundary.
 
 | Key | Type | Constraint | Meaning |
 |-----|------|------------|---------|
@@ -76,47 +56,27 @@ aero coefficients (pressure only):
   (surface samples 654, q_inf 4433.0 Pa, A_ref 0.09999922138196878, L_ref 0.09999922138196878)
 ```
 
-The drag and lift come from an edge integral of the surface pressure
-around the body outline, and the reference dimensions come from the
-geometry itself:
+Drag and lift come from an edge integral of surface pressure around the body outline; reference dimensions come from the geometry:
 
 | Lane | `A_ref` | `L_ref` |
 |------|---------|---------|
 | planar (`euler_2d`, `rans_2d_sa`) | chord times unit depth | chord |
 | axisymmetric (`euler_axi`) | pi times the radius squared | the diameter |
 
-A case can override the reference length with `physics.reference.l`,
-which sets `L_ref` and, in the axisymmetric lane, the radius the
-frontal area is built from. Without it, the chord of a polygon or the
-diameter of a circle sets the length.
-
-The pressure is sampled from the first fluid cell off the wall, so the
-integral sees the resolved pressure rather than a value stored in the
-solid cells. The band of cells touching the wall does not appear in
-the reference area: it is a sampling stencil, not a wing.
+`physics.reference.l` overrides `L_ref` (and, axisymmetric, the frontal-area radius); otherwise polygon chord or circle diameter sets the length. Pressure samples from the first fluid cell off the wall — the integral sees resolved pressure, not values stored in solid cells. The wall-touching band is a sampling stencil, not part of the reference area.
 
 ## Axisymmetric runs
 
-Set `physics.equations = "euler_axi"` for the axisymmetric Euler
-equations: the planar fluxes with the annular update, meaning radial
-faces weigh by their radii and the update carries the p/r geometric
-source term.
+`physics.equations = "euler_axi"` gives the axisymmetric Euler equations: planar fluxes with the annular update — radial faces weigh by their radii, update carries the p/r geometric source. Two conventions:
 
-Two conventions matter when writing such a case:
+1. Mesh y axis is the radius; `y0 = 0.0` puts the axis at the south edge (usual setup).
+2. Bottom boundary is the symmetry axis, so it must be `slip_wall`: the mirror ghost makes the axis flux mass-free.
 
-1. The mesh's y axis is the radius. `y0 = 0.0` puts the axis at the
-   domain's south edge, which is the usual setup.
-2. The bottom boundary is the symmetry axis, so it must be
-   `slip_wall`: the mirror ghost makes the axis flux mass-free, which
-   is the axis condition.
-
-The wall mask from `[body]` composes with this: the capsule case
-below runs the full immersed body at hypersonic freestream.
+The `[body]` wall mask composes with this: the capsule case below runs the full immersed body at hypersonic freestream.
 
 ## Boundary kinds
 
-The kinds join the existing set (`wall`, `inflow`, `outflow`,
-`periodic`, `profile_inflow`):
+Kinds join the existing set (`wall`, `inflow`, `outflow`, `periodic`, `profile_inflow`):
 
 | Kind | Meaning |
 |------|---------|
@@ -128,13 +88,7 @@ The kinds join the existing set (`wall`, `inflow`, `outflow`,
 | `characteristic_inflow` | Linearized-Euler characteristic decomposition: incoming acoustic waves are imposed, not reflected. Reservoir state from `[boundaries.inflow_state]`. |
 | `characteristic_outflow` | Characteristic decomposition: outgoing acoustic waves leave instead of reflecting. Back pressure from `[boundaries.outflow_state]`. |
 
-The characteristic boundaries use the outward-normal convention: the
-incoming acoustic family is `C_minus = p - rho * c * u_n` at every face,
-where `u_n` is the velocity along the outward normal. A face whose local
-normal Mach number reaches one, whose flow reverses, or whose ghost would
-carry a negative density or pressure falls back to a plain extrapolation.
-The relaxation factor is `boundaries.outflow_state.relaxation`, and
-`boundaries.outflow_state.p` is the pressure the outflow face holds.
+Characteristic boundaries use the outward-normal convention: incoming family `C_minus = p - rho * c * u_n` (`u_n` along outward normal). A face reaching normal Mach 1, reversing flow, or carrying a negative-ghost density/pressure falls back to plain extrapolation. Relaxation factor: `boundaries.outflow_state.relaxation`; held pressure: `boundaries.outflow_state.p`.
 
 ```toml
 [boundaries]
@@ -146,12 +100,7 @@ p = 101325.0
 relaxation = 0.25
 ```
 
-The characteristic boundaries are the 2D Euler and viscous lanes. The
-axisymmetric SA lane treats them as transmissive.
-
-A `supersonic_inflow` side reads its state from an adjacent
-`[boundaries.inflow_state]` table rather than an inline value, so the
-boundary list stays plain strings:
+Characteristic boundaries serve the 2D Euler and viscous lanes; the axisymmetric SA lane treats them as transmissive. A `supersonic_inflow` side reads its state from an adjacent `[boundaries.inflow_state]` table (boundary list stays plain strings):
 
 ```toml
 [boundaries]
@@ -163,14 +112,7 @@ u = 26.038
 p = 1.0
 ```
 
-`v` is optional and defaults to 0. Without an explicit
-`inflow_state`, the inflow falls back to the uniform freestream from
-the initial condition. `t` is optional too, and it is the inlet
-temperature in kelvin. A reacting lane reads it, because the
-temperature decides whether the chain reaction runs at all.
-
-A `subsonic_outflow` side reads its back pressure from an adjacent
-`[boundaries.outflow_state]` table:
+`v` optional (default 0); without an explicit `inflow_state` the inflow falls back to the IC's uniform freestream; `t` optional (inlet temperature, kelvin) — reacting lanes read it, since temperature decides whether the chain reaction runs. A `subsonic_outflow` side reads back pressure from `[boundaries.outflow_state]`:
 
 ```toml
 [boundaries]
@@ -180,19 +122,11 @@ right = "subsonic_outflow"
 p = 7.0e6
 ```
 
-Only the pressure field is read, so the table needs nothing but `p`. A
-density or a velocity in the table is ignored. A constant-area combustor
-duct needs one: with a fixed-mass inflow and a free exit, the heat
-release has nowhere to go and the pressure climbs until the case stops
-meaning anything.
+Only `p` is read; density/velocity entries ignored. A constant-area combustor duct needs one: fixed-mass inflow + free exit means heat release has nowhere to go and pressure climbs until the case stops meaning anything.
 
 ## The capsule case
 
-`cases/capsule-peak-q/case.toml` ships as the worked example: a
-sphere-cone capsule at a Mach 22 freestream, the peak-dynamic-pressure
-trajectory point, run axisymmetric. The body's `xc = 3.9` places the
-nose at x = 2.0 with the base plane near x = 7.1, inside the 9.5 m
-domain.
+Worked example: `cases/capsule-peak-q/case.toml` — sphere-cone capsule at Mach 22, peak-dynamic-pressure trajectory point, axisymmetric. Body `xc = 3.9` places nose at x = 2.0, base plane near x = 7.1, inside the 9.5 m domain.
 
 ```toml
 schema_version = 1
@@ -255,14 +189,8 @@ rb = 2.365
 xc = 3.9
 ```
 
-Run it with `nufor run cases/capsule-peak-q/case.toml`. The march
-writes a VTK snapshot next to the case file: the bow shock forms
-ahead of the cap with the post-shock layer hugging the surface, and
-the wake trails the base.
+Run with `nufor run cases/capsule-peak-q/case.toml`; the march writes a VTK snapshot beside the case file: bow shock ahead of the cap, post-shock layer hugging the surface, wake trailing the base.
 
 ## The browser workflow, upcoming
 
-The case routes that make these files loadable, editable, and
-runnable from the web UI (list, load, save, delete, run with streamed
-frames) are the current work item. When they land, this page gains
-the browser walk-through. The CLI path above works today.
+Web-UI case routes (list/load/save/delete/run with streamed frames) are the current work item; when they land this page gains the browser walk-through. The CLI path above works today.
