@@ -2,11 +2,7 @@
 title: "AMR three-level march: design, gates, and the regridding hook"
 ---
 
-Status: prototype. The structure (`amr2d.rs`: `RefineBlock`, `normalize`,
-`cell_gradient_magnitude`, `refine_blocks`) and a compilable proof
-(`examples/amr_twolevel_gate.rs`, JSON verdict `"ok":true`) land in this
-rung. This doc sketches how `solver2d.rs` turns that structure into a
-real two-level time march.
+Status: prototype. Structure (`amr2d.rs`: `RefineBlock`, `normalize`, `cell_gradient_magnitude`, `refine_blocks`) + compilable proof (`examples/amr_twolevel_gate.rs`, verdict `"ok":true`). Sketch: how `solver2d.rs` makes it a real two-level march.
 
 ## Where the seam sits today
 
