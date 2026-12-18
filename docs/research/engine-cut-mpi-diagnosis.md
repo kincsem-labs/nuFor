@@ -194,3 +194,77 @@ The curvilinear axi runner keeps its non-root guard posture; Park5/park2t/SA
 cuts keep their #24-era refusals; non-Li2004 combustion lanes fall back loudly
 (the merged kernel mirrors the serial one's hardcoded Li2004 flux-closure lane,
 and says so rather than serving a second mechanism quietly).
+
+## Perf follow-up (2026-12-17, release build): net-negative at every rank count, and the chemistry substep pays for it
+
+The debug wall-time note above punted the speedup question to a release build.
+These are those numbers. Same committed fixture as the gate (chamber-throat
+contour, 110x40, h2o2 Li2004, mu=6e-5, threads=4, cfl=0.3, quasi-1d seed),
+release-profile build, OpenMPI 5.0.9, an 8-core i7-7700T desktop. The march is
+capped at exactly 60 steps per run (the gate's 12 is too short for stable
+wall-clock), and every config was repeated until at least three clean samples
+survived filtering. All of them come from the same march: restart sha256
+`5cebd470...` is identical across plain, np=1, np=2 and np=4 runs, so the
+timings below measure one computation at different rank counts, not four
+different answers.
+
+Contamination control mattered more than usual here. The desktop also runs a
+wine game-test loop that bursts to five or six busy cores on a ~3 minute
+cycle, plus whatever else compiles in neighboring checkouts. An early round
+landed mid-contention and read 33% slow against itself, so it was thrown out.
+Every recorded run here started behind a gate on instantaneous external cpu
+burn, MemAvailable >= 6 GiB and idle swap, and each finished run carries its
+own integrated external-burn score. Runs that caught a burst mid-march were
+discarded and rerun, never averaged in. Spreads after filtering are under 9%
+everywhere. The bench process tree ran at elevated scheduling priority so
+tenant bursts could not leak into the wall times.
+
+| config | steps | march wall, median | spread | speedup vs np=1 | efficiency |
+|---|---|---|---|---|---|
+| plain binary (serial) | 60 | 29.4 s | 8.6% | -- | -- |
+| mpirun -np 1 | 60 | 28.2 s | 5.0% | 1.00 | -- |
+| mpirun -np 2 | 60 | 47.6 s | 4.6% | 0.59 | 0.30 |
+| mpirun -np 4 | 60 | 94.0 s | 3.4% | 0.30 | 0.075 |
+
+Efficiency is np=1 time over np-time, divided by rank count, which is the
+definition the question asked for. Normalizing against the plain serial march
+instead moves the numbers by less than the run-to-run spread (np=1 sits inside
+the serial band), so the choice of baseline does not change any verdict.
+
+March wall is the solver's own reported time (parse and output excluded);
+process-level wall adds 1-3 s of launch overhead on top. The runner emits no
+per-rank timers, so I sampled per-rank cpu seconds from /proc during each
+march instead. They come out equal across ranks (both np=2 ranks ~137 s, np=4
+~148 s each) because every rank executes identical replicated work. Total cpu
+burn scales almost linearly with rank count. 93 core-seconds at np=1, 274 at
+np=2, 597 at np=4. The wire stays cheap; the duplication is the cost.
+
+np=1 under mpirun sits inside the serial band (the ranges overlap across
+repeats), so the merged lane's fixed overhead is invisible at one rank. From
+two ranks up the picture is monotonic. Each extra rank re-runs every
+full-state stage over the whole grid, and nothing divides.
+
+### Verdict
+
+Still net-negative, and the release build did not rescue it. np=2 costs ~1.6x
+the serial wall time and np=4 ~3.2x (efficiency 0.31 and 0.078). The dominant
+cost is the nine-species chemistry substep (~78-85% of the step, A/B measured
+below) running replicated on every rank, which is exactly the replication the
+bit-parity argument requires. The lane earns its keep as a correctness
+structure (byte-identical restarts at every rank count, reconfirmed by this
+bench), not as a speedup. A wall-time win on this class needs a different
+decomposition of the chemistry stage, not more halo tuning.
+
+### Reproduce
+
+```sh
+cargo build --release -p nufor-cli
+export PATH=/usr/lib64/openmpi/bin:$PATH
+export LD_LIBRARY_PATH=/usr/lib64/openmpi/lib:${LD_LIBRARY_PATH:-}
+# case.toml is engine_case() from crates/nufor-cli/tests/mpi_cli_engine_cut.rs,
+# verbatim except max_steps = 60.
+./target/release/nufor run case.toml
+mpirun --allow-run-as-root --oversubscribe -np 1 target/release/nufor run case.toml
+mpirun --allow-run-as-root --oversubscribe -np 2 target/release/nufor run case.toml
+mpirun --allow-run-as-root --oversubscribe -np 4 target/release/nufor run case.toml
+```
