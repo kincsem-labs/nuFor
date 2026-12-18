@@ -2,11 +2,12 @@
 """derive every published number of the u+ cross-check from the frozen receipts.
 
 reads data/*.csv (frozen sim-side receipts distilled from the archived
-march dumps plus the staged ERCOFTAC T3A summary table), applies the
-analytic friction-line formulas with their coefficients cited inline, and
-writes the derived tables to tables/ (or --outdir). pure stdlib, offline,
-deterministic: the same inputs always produce byte-identical outputs
-(fixed float formatting, fixed row order).
+march dumps plus the staged ERCOFTAC T3A summary table) and the staged
+low-Re DNS references data/ref_jaxa_zpgtbl*.dat + data/ref_kth_li_*.txt,
+applies the analytic friction-line formulas with their coefficients cited
+inline, and writes the derived tables to tables/ (or --outdir). pure
+stdlib, offline, deterministic: the same inputs always produce
+byte-identical outputs (fixed float formatting, fixed row order).
 
 the sim-side quantities mirror the conventions of the probe that produced
 the receipts (crates/nufor-core/examples/sa_uplus_probe.rs):
@@ -34,6 +35,7 @@ import argparse
 import csv
 import math
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -110,6 +112,81 @@ LOG_WINDOW = (30.0, 300.0)
 UMAX_VALID = 1.02
 
 STATIONS = (0.23625, 0.59625, 1.08375)  # banked station x positions, ascending
+
+# analytic cross-check line: cf = 0.024 * re_theta^(-1/4). source: Schlatter
+# et al., "Turbulent boundary layers up to Re_theta=2500 studied through
+# simulation and experiment", Phys. Fluids 21, 051702 (2009), which reports
+# this correlation (credited there to Kays & Crawford 1993) fitting its DNS
+# through Re_theta 2500. the sim band (Re_theta 303-821) sits INSIDE that fit
+# range, unlike the re_x lines above. cited, not staged as data.
+SCHL_C, SCHL_P = 0.024, -0.25
+
+
+def cf_schlatter_fit(re_theta):
+    return SCHL_C * re_theta**SCHL_P
+
+
+# ------------------------------------------------- staged low-Re DNS refs
+def parse_jaxa(path):
+    """parse one JAXA ZPG database stats file -> (re_theta, cf_source).
+
+    layout (verified on all four staged files 2026-12-18): %-comment header
+    carrying 'Re_\\theta = <int>' and source-provided 'C_f = <float>', then a
+    mean-statistics block whose columns are named by its '%  yplus ...' line
+    (300/600/900: yplus umean+ uu+ ww+ k+; 1000: yplus umean+ k+ uu+ ww+),
+    then a narrower fluctuation-correlation block (yplus vv+ uv+ [tau+]).
+    only the header values are consumed here; the profile blocks exist so
+    the file is auditable against its own citation. cf comes from the source,
+    never re-derived: PROVENANCE.md records both honest routes and their
+    agreement (<3%).
+    """
+    with open(path) as f:
+        lines = f.read().splitlines()
+    head = "\n".join(lines[:14])
+    m_cf = _JAXA_CF.search(head)
+    m_re = _JAXA_RE.search(head)
+    if not m_cf or not m_re:
+        raise ValueError(f"{path}: no C_f / Re_theta header")
+    return float(m_re.group(1)), float(m_cf.group(1))
+
+
+_JAXA_CF = re.compile(r"C_f\s*=\s*([-+0-9.eE]+)")
+_JAXA_RE = re.compile(r"Re_\\theta\s*=\s*(\d+)")
+
+
+def parse_kth_mean(path):
+    """parse one KTH Li et al. 2009 mean-statistics file -> (re_theta, cf).
+
+    layout: two-line citation, then an 'Integral quantities:' block with
+    'Re_{\\theta} =' and 'c_f =' keys, then a fixed-width profile table
+    (header row names the columns). same prefer-source rule as JAXA; the
+    edge-asymptote cross-check there agrees to <0.01% (PROVENANCE.md).
+    """
+    with open(path) as f:
+        txt = f.read()
+    m_re = _KTH_RE.search(txt)
+    m_cf = _KTH_CF.search(txt)
+    if not m_re or not m_cf:
+        raise ValueError(f"{path}: no Re_theta / c_f integral block")
+    return float(m_re.group(1)), float(m_cf.group(1))
+
+
+_KTH_RE = re.compile(r"Re_\{\\theta\}\s*=\s*([\d.]+)")
+_KTH_CF = re.compile(r"c_f\s*=\s*([\d.Ee+-]+)")
+
+
+def jaxa_cf_interp(refs, re_theta):
+    """JAXA cf at re_theta by LINEAR interpolation in re_theta across the
+    four staged files (cf falls monotonically over 300..1000 here, so linear
+    is the documented method); None when outside the staged range - no
+    extrapolation against a frozen reference."""
+    pts = sorted((r[0], r[1]) for r in refs)
+    if re_theta < pts[0][0] or re_theta > pts[-1][0]:
+        return None
+    for (r0, c0), (r1, c1) in zip(pts, pts[1:]):
+        if r0 <= re_theta <= r1:
+            return c0 + (re_theta - r0) / (r1 - r0) * (c1 - c0)
+    return None  # unreachable given the bounds check above
 
 
 # ---------------------------------------------------------------- helpers
@@ -316,12 +393,91 @@ def derive():
                 }
             )
 
+    # ---- in-band comparison against the staged low-Re DNS references ----
+    # matching key: the FILTERED arm's re_theta at each station. it is the
+    # only arm whose banked profiles pass admissibility at all three
+    # stations (the unfiltered arm's own re_theta is meaningless downstream,
+    # theta < 0), and both arms' cf are reported against the reference at
+    # that key so one row per station stays comparable. the off arm's own
+    # re_theta rides along as re_theta_off for transparency.
+    jaxa_files = (
+        "ref_jaxa_zpgtbl300.dat",
+        "ref_jaxa_zpgtbl600.dat",
+        "ref_jaxa_zpgtbl900.dat",
+        "ref_jaxa_zpgtbl1000.dat",
+    )
+    jaxa_refs = [parse_jaxa(os.path.join(DATA, fn)) for fn in jaxa_files]
+    kth_files = ("ref_kth_li_re670_mean.txt", "ref_kth_li_re800_mean.txt")
+    kth_refs = [(fn,) + parse_kth_mean(os.path.join(DATA, fn)) for fn in kth_files]
+
+    reth_on = {r["x"]: float(r["re_theta"]) for r in env_rows if r["arm"] == "on"}
+    reth_off = {r["x"]: float(r["re_theta"]) for r in env_rows if r["arm"] == "off"}
+    cmp_by_x = {r["x"]: r for r in cmp_rows}
+
+    inband_rows = []
+    for x in STATIONS:
+        xs = fmt(x)
+        rt = reth_on[xs]
+        cf_jaxa = jaxa_cf_interp(jaxa_refs, rt)
+        cf_s = cf_schlatter_fit(rt)
+        cf_off = float(cmp_by_x[xs]["cf_off"])
+        cf_on = float(cmp_by_x[xs]["cf_on"])
+        inband_rows.append(
+            {
+                "x": xs,
+                "re_theta": fmt(rt),
+                "re_theta_off": fmt(reth_off[xs]),
+                "cf_off": fmt(cf_off),
+                "cf_on": fmt(cf_on),
+                "cf_jaxa": fmt(cf_jaxa),
+                "rel_err_off_jaxa_pct": fmt((cf_off - cf_jaxa) / cf_jaxa * 100.0),
+                "rel_err_on_jaxa_pct": fmt((cf_on - cf_jaxa) / cf_jaxa * 100.0),
+                "cf_schlatter": fmt(cf_s),
+                "rel_err_off_schl_pct": fmt((cf_off - cf_s) / cf_s * 100.0),
+                "rel_err_on_schl_pct": fmt((cf_on - cf_s) / cf_s * 100.0),
+            }
+        )
+
+    # summary: every staged reference file against the Schlatter line at its
+    # own re_theta, and (KTH only) against the JAXA interpolation at that
+    # re_theta - the two independent low-Re datasets checking each other.
+    summary_rows = []
+    for (rn, cf), fn in zip(jaxa_refs, jaxa_files):
+        cs = cf_schlatter_fit(rn)
+        summary_rows.append(
+            {
+                "ref_file": fn,
+                "re_theta": fmt(rn),
+                "cf_source": fmt(cf),
+                "cf_schlatter": fmt(cs),
+                "rel_err_vs_schl_pct": fmt((cf - cs) / cs * 100.0),
+                "cf_jaxa_interp": "",
+                "rel_err_vs_jaxa_interp_pct": "",
+            }
+        )
+    for fn, rn, cf in kth_refs:
+        cs = cf_schlatter_fit(rn)
+        cj = jaxa_cf_interp(jaxa_refs, rn)
+        summary_rows.append(
+            {
+                "ref_file": fn,
+                "re_theta": fmt(rn),
+                "cf_source": fmt(cf),
+                "cf_schlatter": fmt(cs),
+                "rel_err_vs_schl_pct": fmt((cf - cs) / cs * 100.0),
+                "cf_jaxa_interp": fmt(cj),
+                "rel_err_vs_jaxa_interp_pct": fmt((cf - cj) / cj * 100.0),
+            }
+        )
+
     return {
         "coverage_envelope": ("coverage_envelope.csv", env_rows),
         "comparison_t6": ("comparison_t6.csv", cmp_rows),
         "settle_summary": ("settle_summary.csv", settle_rows),
         "t3a_overlap": ("t3a_overlap.csv", t3a_rows),
         "loglaw_diagnostics": ("loglaw_diagnostics.csv", ll_rows),
+        "inband_comparison": ("inband_comparison.csv", inband_rows),
+        "inband_summary": ("inband_summary.csv", summary_rows),
     }
 
 
@@ -331,6 +487,8 @@ TABLE_ORDER = (
     "settle_summary",
     "t3a_overlap",
     "loglaw_diagnostics",
+    "inband_comparison",
+    "inband_summary",
 )
 
 
@@ -360,6 +518,8 @@ def report(tables):
     dump("settle_summary", "late-march settle behavior (series window t>=3.0)")
     dump("t3a_overlap", "staged T3A stations vs the sim re_theta band")
     dump("loglaw_diagnostics", "inner-layer log-law fit (diagnostic, not gated)")
+    dump("inband_comparison", "sim cf vs staged low-Re DNS at matched re_theta")
+    dump("inband_summary", "staged reference files vs Schlatter line and each other")
 
     on_env = [r for r in tables["coverage_envelope"][1] if r["arm"] == "on"]
     lo = min(float(r["re_theta"]) for r in on_env)

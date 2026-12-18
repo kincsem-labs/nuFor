@@ -82,7 +82,7 @@ Rung-12 phase notes (parity pinning, restart planes, launcher probe, combustion 
 
 Worked when they block a milestone, not on a schedule:
 
-- **Near-wall u+ odd-even checkerboard.** Closed. Identified artifact with a gated fix landed: opt-in even-odd production-shear filter (`sa_production_filter = "even_odd"`, default off, bit-exact when off) suppresses the saturated band ~tenfold; serial-rust lane only. Diagnosis, ablations, before/after table, and experimental cross-check: [[research/uplus-checkerboard|the research note]] (frozen receipts under `cases/uplus-validation/`). Absolute cf level stays open pending a higher-Re march or low-Re turbulent reference set. Filter mechanics: [[numerics/2d/sa-model|SA model page]].
+- **Near-wall u+ odd-even checkerboard.** Closed. Identified artifact with a gated fix landed: opt-in even-odd production-shear filter (`sa_production_filter = "even_odd"`, default off, bit-exact when off) suppresses the saturated band ~tenfold; serial-rust lane only. Diagnosis, ablations, before/after table, and experimental cross-check: [[research/uplus-checkerboard|the research note]] (frozen receipts under `cases/uplus-validation/`). Absolute cf level now measured against staged in-band DNS refs (JAXA, KTH Li et al.): both arms sit above them by tens of percent at matched Re_theta; residual attributed to the solver lane, not a missing reference. Filter mechanics: [[numerics/2d/sa-model|SA model page]].
 - **Engine cycle and turbomachinery.** Absent from the engine lane by choice.
 
 Closed since last revision: feed-system tanks (`physics.tank_feed`, gated against an independent replay of the discharge law). Near-wall attribution withdrawals/corrections: claim register.

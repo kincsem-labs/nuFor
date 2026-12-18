@@ -77,7 +77,7 @@ Filtered: mode peaks ~5%, never saturates; x=1.08 (<55% unfiltered) stays <5%. W
 
 Q: is filtered cf closer to real measurement? Analysis-only vs staged refs; all from frozen t=6 dumps (`cases/uplus-validation/`, md5, `analyze.py`, `gates.py`).
 
-Coverage: both arms VLE x=−0.2 → Re_x 1.82e5/3.32e5/5.35e5. Filtered: Re_θ 303-821, H 1.33-1.42. Staged: T3A (Re_θ 219-1192, transitional, H≥2.5 in-band = numerical overlap only); Smith&Smits (fully turb ZPG, starts 5.6× above ceiling); ITTC-57 etc (~2 decades below range). Yardsticks = analytic lines + internal consistency.
+Coverage: both arms VLE x=−0.2 → Re_x 1.82e5/3.32e5/5.35e5. Filtered: Re_θ 303-821, H 1.33-1.42. Staged: T3A (Re_θ 219-1192, transitional, H≥2.5 in-band = numerical overlap only); Smith&Smits (fully turb ZPG, starts 5.6× above ceiling); ITTC-57 etc (~2 dec below range). Yardsticks = analytic lines + internal consistency; in-band DNS refs added below.
 
 At t = 6.0, cf from the solver's own wall-derivative route (`tables/comparison_t6.csv`):
 
@@ -96,4 +96,20 @@ Verdict on cf split: filtering moves cf away from artifact scatter, not toward p
 2. Filtered clusters vs ITTC-57, unfiltered straddles it; both lines ~2 dec extrapolated → clustering = consistency, not accuracy.
 3. Split: +9.9/+27.0/−11.0% (sign = mode collapse vs overshoot).
 
-Absolute level NOT experimentally closed: both arms 11-22% above extrapolated line; no ref in Re_θ 303-821. Closing = new march (lower-μ/longer plate → Smith band ~5k-13k) or staged low-Re ref. Register carries bounded result; open row = higher-Re march.
+Absolute level now has an in-band yardstick: staged low-Re DNS refs close the register row's second disjunct.
+
+## In-band DNS references
+
+Staged verbatim 2026-12-18; md5 + citations in `cases/uplus-validation/PROVENANCE.md`. Refs: JAXA ZPG-TBL DNS (H. Abe; Re_θ 300/600/900/1000, source-provided Cf), KTH Li et al. 2009 (Re_θ 670/800). Fully turbulent ZPG inside the envelope; the datasets agree ±0.9% with each other, −1..−3% vs the Schlatter fit cf = 0.024·Re_θ^(−1/4) (Phys. Fluids 21, 051702, 2009, fits through Re_θ 2500). Matched on filtered-arm Re_θ; JAXA linear in Re_θ (`tables/inband_comparison.csv`):
+
+| x | Re_θ | cf off | cf on | JAXA | off err | on err | Schlatter | off err | on err |
+|---|---|---|---|---|---|---|---|---|---|
+| 0.236 | 303 | 7.15e-3 | 7.86e-3 | 5.60e-3 | +27.8% | +40.4% | 5.75e-3 | +24.3% | +36.6% |
+| 0.596 | 516 | 5.40e-3 | 6.86e-3 | 5.03e-3 | +7.5% | +36.5% | 5.04e-3 | +7.3% | +36.3% |
+| 1.084 | 821 | 7.40e-3 | 6.59e-3 | 4.41e-3 | +68.0% | +49.5% | 4.48e-3 | +65.1% | +46.9% |
+
+Findings (`gates.py` check 4, bands mapped to these numbers):
+1. Both arms above both refs at all three stations → filtering did not move cf toward DNS.
+2. Upstream, both arms admissible: filtered +40%, unfiltered +28% vs DNS.
+3. Mid-station unfiltered near-match (+7.5%) is coincidence: that profile is inadmissible (U∞ overshoot). Downstream unfiltered error peaks +68% where the mode collapses cf.
+4. Residual = solver lane, not reference choice. Register row settled via its second disjunct; higher-Re march disjunct stays available but unneeded.
