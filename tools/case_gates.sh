@@ -29,6 +29,7 @@ case_gates=(
   "cases/tank-feed committed"
   "cases/chamber-throat-gri30 committed"
   "cases/spatial-chemistry committed"
+  "cases/uplus-validation committed"
 )
 
 fails=0
