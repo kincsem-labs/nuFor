@@ -2,7 +2,7 @@
 title: Getting started
 ---
 
-This walks you from a clean checkout to a solved case in a few minutes.
+Clean checkout → solved case, minutes.
 
 ## Prerequisites
 
@@ -18,31 +18,20 @@ cd nuFor
 cargo test --workspace
 ```
 
-`cargo test` drives CMake to build the Fortran kernels, links them, and runs
-the verification suite. A clean run means all the shock tubes, wedge, channel
-flow, and regression cases pass on your machine.
+`cargo test` builds Fortran kernels via CMake, links, runs verification suite. Clean run = all shock tubes/wedge/channel/regression pass.
 
 ## Run a case
 
-Every run is defined by a single `case.toml`. Generate one, edit it, and run it:
+One `case.toml` per run:
 
 ```bash
 cargo run --release --bin nufor -- init case.toml     # write a template
 cargo run --release --bin nufor -- run  case.toml     # solve it
 ```
 
-The template defaults to a 1D Sod shock tube. Change `physics.equations` to
-`euler_2d` or `euler_3d`, set the mesh dimensions, and the same `run` command
-solves the higher-dimensional blast case. Results (CSV, VTK, and a PNG for 2D)
-are written next to the case file.
+Template = 1D Sod. Set `equations` to `euler_2d`/`euler_3d` + mesh dims → same `run` solves higher-D. Output: CSV, VTK, PNG (2D) beside case file.
 
-Every case run also writes two small logs next to the `case.toml`:
-`run-log.txt` is a human-readable summary (grid, timestep count, wall clock,
-freestream state, peak pressure and temperature), and `run-log.csv` appends
-the same numbers as one row per run so a report or spreadsheet can diff
-runs head-to-head. When a march goes non-finite, the run reports the
-divergence on stderr instead of panicking, and the run log skips the peak
-summary rather than reporting a peak from garbage cells.
+Each run also writes `run-log.txt` (human summary: grid, steps, wall clock, freestream, peak p/T) + `run-log.csv` (one row/run for diffing). Non-finite march → divergence on stderr (no panic); log skips peak rather than reporting garbage-cell values.
 
 | What you want | Key fields to change |
 |---|---|
@@ -53,56 +42,38 @@ summary rather than reporting a peak from garbage cells.
 | A different end time | `time.final_time` |
 | More resolution | `mesh.nx` (and `ny`/`nz`) |
 
-The full schema is documented in [[formats/case-toml|the case format reference]].
+Full schema: [[formats/case-toml]].
 
-Equilibrium-air 2D Euler cases and perfect-gas 2D cases can also run
-multi-rank. Build once, then launch the same binary under `mpirun` (OpenMPI
-required):
+2D cases (eqair or perfect-gas) run multi-rank under `mpirun` (OpenMPI):
 
 ```bash
 mpirun -np 4 nufor run case.toml
 ```
 
-np=1 takes the same code path, so results are identical either way; the
-measured scaling and the parity gates are on [[numerics/parallel/mpi|the MPI page]].
+np=1 same code path → identical results. Scaling + parity: [[numerics/parallel/mpi]].
 
 ## Watch it run
 
-The console boots with every run. Launch a case and the viewer link prints
-before the first step:
+Console boots every run; viewer link prints before step 1:
 
 ```bash
 nufor run case.toml
 # viewer: http://127.0.0.1:8062/  (live case console)
 ```
 
-Open the link and the case console fills in live: the run readout (step,
-time, dt, residual), the force coefficients as they converge, and, once
-the march finishes, the field figures (density, mach, pressure,
-temperature, schlieren) and the mesh. To open the console on an
-already-finished case without rerunning:
+Link opens live console: readout (step/time/dt/residual), force coefficients converging, post-march field figures (rho/M/p/T/schlieren) + mesh. Finished-case console w/o rerun:
 
 ```bash
 nufor watch case.toml 8061
 ```
 
-The layout and the data API behind it are on [[numerics/tools/web-ui|the
-case console page]]. When the run finishes, a standalone HTML report lands
-next to the case, one file with everything inlined that opens in any
-browser with no server.
+Layout/API: [[numerics/tools/web-ui]]. Post-run: standalone HTML report (everything inlined, no server) beside case.
 
-The console reads the case's files while the march is still writing
-them, so it can catch a half-written field. A bad read is refused and
-the run carries on, because a viewer glitch must never take a march
-down with it.
+Console may read half-written fields during march: bad read refused, run continues (viewer glitch ≠ march failure).
 
 ## Bring your own mesh
 
-For 2D/3D, set `mesh.source = "file"` with `mesh.path` pointing at a
-**structured** mesh file - an ascii VTK `RECTILINEAR_GRID`/`STRUCTURED_POINTS`
-block, or a plain `coordinates` file (one face coordinate per line, a `#` or
-blank line between the x/y[/z] groups). The spacing may be non-uniform (the
-grid is "stretched"), which the viewport's mesh overlay draws faithfully:
+2D/3D structured mesh: `mesh.source = "file"` + `mesh.path` → ascii VTK `RECTILINEAR_GRID`/`STRUCTURED_POINTS` or plain `coordinates` file (face coord/line; `#`/blank between groups). Non-uniform spacing OK ("stretched"); mesh overlay renders faithfully:
 
 ```
 [mesh]
@@ -110,27 +81,12 @@ source = "file"
 path = "grid.vtk"     # or "coords.txt"
 ```
 
-The solver runs on this grid; the console's mesh tab renders imported
-faces with the non-uniform spacing visible, over the field.
+Solver runs on grid; mesh tab renders non-uniform faces over field.
 
-A clustered mesh can also be declared inline instead of imported: set
-`mesh.source = "clustered"` with `first_cell` (the height of the first cell
-at the refined side) and `growth` (the geometric ratio of each next cell),
-optionally `cluster = "wall"`, `"channel"`, `"midplane"`, or `"top"` for
-which side is refined. Midplane places the smallest cells on either side of
-the center face and uses `growth` as the maximum permitted ratio. The
-flat-plate case under `cases/` uses this for its
-boundary-layer grid.
+Inline clustered: `source = "clustered"` + `first_cell` + `growth`; optional `cluster = "wall"|"channel"|"midplane"|"top"`. Midplane: smallest cells at center face, `growth` = max ratio. Flat-plate case uses this for BL grid.
 
-Gmsh `.msh` (v2.2 ascii, triangles/quads) is also supported for 2D: the mesh
-is parsed, built into a cell-centered unstructured grid, and solved with the
-face-based `advance_ugrid` solver. `source = "file"` + `path = "mesh.msh"`
-routes the case to that path automatically.
+Gmsh `.msh` v2.2 ascii (tri/quad) → cell-centered unstructured grid, `advance_ugrid`. Auto-routes from `source = "file"` + `path = "mesh.msh"`.
 
 ## Next
 
-Read the [[architecture|architecture]] notes to understand the layers, then
-follow the [[numerics/1d/euler|1D]] → [[numerics/2d/euler|2D]] →
-[[numerics/3d/solver|3D]] solver pages in order. The
-[[formats/case-toml|case format reference]] is the authoritative spec for the
-case file.
+Layers: [[architecture]]; solvers 1D→2D→3D: [[numerics/1d/euler]], [[numerics/2d/euler]], [[numerics/3d/solver]]; spec: [[formats/case-toml]].
