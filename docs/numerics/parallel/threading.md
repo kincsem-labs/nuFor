@@ -2,44 +2,22 @@
 title: Shared-memory threading
 ---
 
-A 2D finite-volume step is embarrassingly parallel: each row's vertical-face
-flux and each column's horizontal-face flux depend only on that strip's own
-cells and the boundary condition, so all of them can be computed concurrently.
-Rust has no OpenMP pragmas, but `std::thread::scope` supplies the same
-shared-memory parallelism with data-race safety enforced at compile time.
-
-Every planar lane the solver ships is sharded this way, and every one of them
-reproduces the serial answer bit for bit at any thread count. The thread count
-changes the schedule, not the arithmetic.
+2D FV step = embarrassingly parallel (row/column strips depend only on own cells + BC). `std::thread::scope` gives shared-memory parallelism w/ compile-time race safety. Every shipped planar lane sharded this way; all reproduce serial bit-for-bit at any thread count — schedule changes, arithmetic doesn't.
 
 ## The lanes that shard
 
-The four production planar marches take `numerics.threads` and shard it:
+Four production planar marches (`numerics.threads`):
 
-- **Euler.** The model-aware flux builder computes the x-face rows and the
-  y-face columns in separate thread groups, then the per-cell divergence update
-  is applied in cell order.
-- **Viscous.** The x-face and y-face viscous fluxes are computed in thread
-  groups over disjoint face sets. The y-face loop was the last serial holdout;
-  it now shards over contiguous column blocks, which keeps each worker's slice
-  of the column-major flux arrays contiguous. The viscosity and heat conduction
-  terms are then applied to the cells in canonical order.
-- **SA.** The transport equation's per-cell right-hand side is a single
-  closure evaluated over disjoint cell slabs. The `nu_tilde` update and the
-  positivity clamp are applied afterward in cell order.
-- **Body-masked.** The wall-flux enforcement pass shards over the flux rows for
-  the x pass and over the flux columns for the y pass. Each worker owns a
-  disjoint set of faces, and the mirror solve reads only the step-entry state.
+- **Euler**: x-face rows + y-face cols in separate thread groups → per-cell divergence in cell order.
+- **Viscous**: x/y-face viscous fluxes over disjoint face sets; y-face loop shards contiguous col blocks (keeps slices contiguous); viscosity+conduction applied in canonical order.
+- **SA**: transport RHS = single closure over disjoint cell slabs; `nu_tilde` update + positivity clamp after, in cell order.
+- **Body-masked**: wall-flux pass shards x-rows / y-cols; each worker owns disjoint faces; mirror reads step-entry state only.
 
-The pattern is the same in all four: read-only stencil work in parallel into
-per-cell or per-face scratch, then a fixed-order pass applies the results. The
-second pass is what buys bit identity. A parallel reduction or a parallel
-in-place update would change the summation order and the answer with it.
+Pattern (all four): read-only stencil in parallel → scratch; fixed-order second pass applies results. Second pass = bit identity. Parallel reduction / in-place update would change summation order + answer.
 
 ## Measured scaling
 
-Release build, 384 by 384 mesh, 40 steps, EqAir closure, best of three runs.
-The host has eight logical CPUs.
+Release, 384², 40 steps, EqAir, best-of-3, 8 logical CPUs.
 
 Euler:
 
@@ -93,15 +71,7 @@ Body-masked Euler:
 | 7 | 5.45 s | 1.77 |
 | 8 | 5.32 s | 1.81 |
 
-The gains flatten out around four to six threads, which is where the
-machine's physical cores run out. The body-masked lane keeps climbing to
-eight because the wall-flux pass has the most work to hand out. The SA lane
-gains the least because most of its time is the closure work between the
-transport steps, and that part is not sharded.
-
-These timings are noisy at the thread counts where the machine is already
-saturated: run them on an otherwise idle box, and take the best of three.
-The committed table was measured that way on 2026-12-01.
+Gains flatten ~4-6 threads (physical cores). Body-masked climbs to 8 (wall-flux = most distributable work). SA gains least (closure between transport steps unsharded). Timings noisy near saturation: idle box, best-of-3; table measured 2026-12-01.
 
 Reproduce the table with:
 
@@ -109,18 +79,8 @@ Reproduce the table with:
 nufor bench-threads --nx 384 --ny 384 --steps 40 --threads 1,2,3,4,5,6,7,8 --repeats 3
 ```
 
-The harness prints a parity column next to each row. It compares the final
-field against the single-thread run on exact bits, so a lane that lost
-floating-point identity would show `DIFFERS` rather than a speedup. Every
-row of the four tables above reads `exact`, so all 32 measurements reproduce
-the single-thread answer bit for bit.
+Harness prints parity column (final field vs 1T run, exact bits): `DIFFERS` = lost FP identity. All 32 rows above = `exact` (bit-identical).
 
 ## The parity gate
 
-`crates/nufor-core/tests/parallel_planar.rs` holds four gates, one per lane.
-Each marches a case at one, two, four, and eight threads and asserts the
-conserved fields and the SA field match the single-thread result on their
-exact bits.
-
-CI runs all four as a blocking step. The local regression gate and the local
-CI mirror run them too.
+Gate: `crates/nufor-core/tests/parallel_planar.rs`, one per lane. Marches at 1/2/4/8 threads, asserts conserved + SA fields bitwise-match 1T. CI-blocking; local regression + CI mirror also run them.
