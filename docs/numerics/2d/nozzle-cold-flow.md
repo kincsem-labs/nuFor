@@ -2,7 +2,7 @@
 title: Nozzle cold flow
 ---
 
-Axisymmetric converging-diverging nozzle: the first engine-component case on the ladder. Validation against Liou's CDV nozzle (AIAA 87-0355, NPARC/WIND archive): cosine area law from chamber to exit, three exit pressure ratios exercising every 1D nozzle regime.
+Axisym CDV nozzle (first engine-component case). Validation vs Liou CDV (AIAA 87-0355, NPARC/WIND): cosine area law, 3 exit p-ratios covering every 1D regime.
 
 ## Geometry
 
@@ -15,13 +15,13 @@ A(x) = \begin{cases}
 \end{cases}
 $$
 
-A(0) = 2.5, A(5) = 1.0 (throat), A(10) = 1.5; axisymmetric radius $r(x) = \sqrt{A(x)/\pi}$ gives 0.892 inlet, 0.564 throat, 0.691 exit. Wall enters as polygon body mask (61 contour points closed over domain top); south boundary is symmetry axis; march runs inviscid axisymmetric Euler on 160x48 grid.
+A(0)=2.5, A(5)=1.0 (throat), A(10)=1.5; r(x)=√(A/π) → 0.892/0.564/0.691. Polygon mask (61 pts), south = axis, inviscid axi Euler 160×48.
 
 ## Boundary conditions
 
-Two new boundary conditions: reservoir inflow and subsonic back-pressure outflow.
+BCs: reservoir inflow + subsonic back-pressure outflow.
 
-**Reservoir inflow** (west) holds a stagnation state, expanding to local face pressure:
+**Reservoir inflow** (W): stagnation state expands to local face p:
 
 $$
 p_{ghost} = p_{int}, \quad
@@ -30,25 +30,23 @@ T_{ghost} = T_t \left(\frac{p_{int}}{p_t}\right)^{(\gamma-1)/\gamma}, \quad
 u_{ghost} = \sqrt{2 c_p (T_t - T_{ghost})}
 $$
 
-Inflow is not fixed: when the throat chokes and a compression travels upstream, the ghost answers denser/slower—the acoustic feedback a supersonic-inflow ghost lacks. Tangential velocity zero (ghost never injects swirl); one development bug answered the tangential variable with expansion speed, ringing the inlet plane with spurious radial momentum until fixed.
+Not fixed: upstream compression → ghost denser/slower (acoustic feedback supersonic inflow lacks). Tangential vel = 0 (no swirl injection; prior bug used expansion speed → inlet ringing).
 
-**Subsonic back-pressure outflow** (east) copies interior but pins ghost pressure to back value—standard for subsonic-exit pressure-ratio studies; the supersonic case uses supersonic outflow.
-
-Restart chaining (`[time] restart_in/restart_out`) splits long marches across invocations.
+**Subsonic outflow** (E): copies interior, pins ghost p to back value. Supersonic cases use supersonic outflow. Restart chaining (`[time] restart_in/restart_out`) splits long marches.
 
 ## The three regimes
 
-At A_e/A_t = 1.5, gamma 1.4, 1D theory gives critical ratios: first critical (just-sonic throat) at p_e/p_t = 0.8805, third critical (fully supersonic exit) at 0.1602, shock-at-exit at 0.1263.
+A_e/A_t=1.5, γ=1.4 → 1D criticals: 1st (sonic throat) p_e/p_t=0.8805, 3rd (full-sup) 0.1602, shock-at-exit 0.1263.
 
 - **0.89**: just above first critical, subsonic throughout, no choke
 - **0.75**: choked with normal shock in divergent section; 1D places it at x = 7.56
 - **0.16**: just below third critical, fully supersonic downstream, 1D exit Mach 1.854
 
-1D reference (quasi-1D isentropic + normal-shock jump at pressure-matching station) is the analytic gate. 2D axisymmetric solution differs by radial distribution the 1D theory folds away; centerline and exit-plane profiles compare directly, wall deviation is part of the answer not error.
+1D ref (quasi-1D isentropic + NS jump at pressure-match) = analytic gate. 2D differs by radial dist 1D folds; centerline/exit profiles compare directly; wall deviation = answer, not error.
 
 ## Results
 
-Deep-converged marches (t = 160 to 400, past startup transient; supersonic exit Mach identical across window, steady state reached).
+Deep-converged (t=160-400; exit M steady).
 
 ![Mach field, p_e/p_t = 0.89: subsonic throughout, never chokes](../../img/nozzle-p89-mach.png)
 The same run in its other fields:
@@ -83,17 +81,17 @@ The same run in its other fields:
 
 ![Temperature field, same pressure ratio](../../img/nozzle-p16-t.png)
 
-**0.89 (subsonic).** Never chokes; far-field pressure holds: exit centerline p/pt = 0.874 vs 0.890 back (1.8%). Exit Mach under 1D: 0.372 vs 0.411 centerline, 0.336 mass-averaged; exit-core mass flux 7.5% low. Plane mass-flux spread 15%, indicating residual transients. Centerline Mach peaks 0.49 at throat, decelerates smoothly.
+**0.89**: never chokes; exit CL p/pt 0.874 vs 0.890 (1.8%). Exit M 0.372 CL / 0.336 mass-avg vs 1D 0.411; core flux −7.5%; plane spread 15% (transients). CL M peak 0.49@throat, smooth decel.
 
-**0.16 (fully supersonic).** Throat chokes (centerline M = 1.017 at x = 5); expansion to exit conserves mass flux to 0.07% across all planes—tightest steady-state statement in the case. Exit plane axisymmetric profile: M lowest on axis (1.714, highest pressure), peaks mid-radius vs 1D 1.854, drops in wall rim. Mass-averaged exit Mach 1.742, ~6% under 1D. Shortfall geometric: staircase wall passes ~4% under analytic throat area (0.957 vs 1.0), shifting the whole solution.
+**0.16**: throat choked (CL M=1.017@x=5); mass flux conserved 0.07% (tightest). Exit profile: M min on axis (1.714), peak mid-radius, drops at rim. Mass-avg 1.742 (~6% < 1D). Gap geometric: staircase ~4% under analytic throat (0.957 vs 1.0).
 
-**0.75 (normal shock).** Choked, accelerating to M ~ 1.6 past throat; normal shock stands x = 5.75-6.2 vs 1D prediction x = 7.56—2D shock sits early with staircase-induced post-shock oscillation absent in other cases. Exit pressure matches (0.729 vs 0.750), far field correct, but shock station + post-shock wall pressure weakest here: captured, not resolved. Cut cells are the ladder's answer.
+**0.75**: choked, M~1.6 past throat; NS at x=5.75-6.2 vs 1D 7.56 (early; staircase ripple). Exit p matches (0.729 vs 0.750); shock station + post-shock wall p weakest (captured ≠ resolved). Cut cells = ladder answer.
 
 ## The staircase caveat
 
-Staircase wall on Cartesian mesh carries step-induced ripple: effective throat area a few percent under analytic, post-shock noise where steps meet standing discontinuity. Centerline/exit-plane gates clean (axis far from steps); wall distribution reported as-is with caveat.
+Staircase: step-induced ripple (throat ~4% under analytic; post-shock noise at discontinuity). CL/exit gates clean (axis far from steps); wall dist as-is w/ caveat.
 
-Centerline Mach trace shows 2D shortfall as curve offset; wall-pressure trace shows step-induced ripple at shock:
+CL Mach offset + wall-p ripple:
 
 ![centerline Mach vs 1d](nozzle-cdv-mach.png)
 
