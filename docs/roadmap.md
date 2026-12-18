@@ -102,8 +102,16 @@ Worked when they block a milestone, not on a schedule:
   "even_odd"`, default off, bit-exact against every prior march when off)
   suppresses the saturated band ~10x on the canonical plate scenario; see
   [[numerics/2d/sa-model|the sa model page]]. Serial-rust lane only, mpi
-  refused loudly on non-default; filtered skin friction still needs
-  experimental validation under an owner.
+  refused loudly on non-default. Experimental cross-check (analysis-only,
+  frozen receipts in `cases/uplus-validation/`): at t = 6 the unfiltered
+  downstream profile is physically inadmissible (30% u overshoot, negative
+  momentum thickness), while the filtered arm holds admissible columns at all
+  three stations and clusters 11-22% above ITTC-57; filtering therefore moves
+  cf out of artifact-driven scatter rather than toward a proved experiment —
+  no staged reference reaches this Re_theta band as fully turbulent ZPG, so
+  absolute level stays open pending a higher-Re march or a low-Re turbulent
+  reference set. See the research note's cross-check section and claim
+  register.
 - Engine cycle and turbomachinery. Absent from the engine lane by choice.
 
 Closed since last revision. Feed-system tanks (`physics.tank_feed`, gated

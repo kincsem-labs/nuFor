@@ -278,3 +278,29 @@ gitignored; the durable receipts are frozen in `cases/naca2412-wall-study/`
 | convergence verdict rule | residual <= 30 held through a 500-step streak AND \|dC_D\|, \|dC_L\| < 2% across the chunk boundary | ledger CONVERGED rows quoted in PROVENANCE.md | measured |
 | staircase contrast | never reached the bar at any resolution; h400 stair ends with C_L -0.0718, residual 56.7 | settled.csv verdict rows | measured |
 | scheme caveat | first-order magnitudes shift with grid (C_D 0.115-0.182 band); compare within one scheme only; no experimental validation attached | settled.csv spread | stated limitation |
+
+## u+ checkerboard filter, skin-friction cross-check
+
+Published in `research/uplus-checkerboard.md` ("Follow-up: the
+experimental cross-check"). Analysis-only follow-up on PR #30's ablation
+pair: frozen t = 6.0 dumps distilled into `cases/uplus-validation/` with md5
+receipts; every number below re-measures from those CSVs through
+`analyze.py`, pinned bitwise by `cases/uplus-validation/gates.py`.
+
+| claim | value | source | state |
+|---|---|---|---|
+| sim Re_theta envelope at t = 6.0 | 302.7 / 515.8 / 820.9 (filtered arm), virtual leading edge x = -0.2 | coverage_envelope.csv | measured |
+| profile admissibility split | filtered 3/3 stations admissible; unfiltered 1/3 (downstream column overshoots U_inf by 30%, theta < 0) | coverage_envelope.csv | gated |
+| u+ band score, mid-station | 0.2078 unfiltered vs 0.0260 filtered (8x reduction) | sim_stations_t6.csv | gated |
+| local cf ratio on/off at t = 6.0 | +9.9% / +27.0% / -11.0% at the three stations | comparison_t6.csv | gated |
+| filtered cf vs ITTC-57 line | 1.11 / 1.13 / 1.22x — tight cluster above the line | comparison_t6.csv | gated |
+| unfiltered cf vs ITTC-57 line | straddles 0.89 .. 1.37x, scatter tracking band score | comparison_t6.csv | gated |
+| settle contrast, t >= 3 window | unfiltered mid falls 16.9% monotonically, downstream swings 23.5% with 2 sign flips; filtered stations hold inside 0.1% / 8.1% / 12.9% peak-to-trough | settle_summary.csv | gated |
+| staged reference coverage | T3A overlaps numerically only (in-band H >= 2.5, transitional); Princeton Smith & Smits starts at Re_theta 4601, above the sim ceiling | ref_t3a.csv, t3a_overlap.csv | measured |
+| absolute level | both arms sit 11..22% above an extrapolated correlation; no fully turbulent ZPG experiment reaches this band | comparison_t6.csv, t3a_overlap.csv | stated limitation |
+
+The gate pins direction and bands, not accuracy: filtering moves cf out of
+artifact-driven scatter, but nothing staged closes the absolute level here.
+That row stays open until a lower-mu or longer-plate march lands inside the
+Smith survey band (Re_theta ~5k-13k), or a low-Reynolds turbulent reference
+set is staged.
