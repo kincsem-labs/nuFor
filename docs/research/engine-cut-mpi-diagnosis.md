@@ -255,6 +255,41 @@ structure (byte-identical restarts at every rank count, reconfirmed by this
 bench), not as a speedup. A wall-time win on this class needs a different
 decomposition of the chemistry stage, not more halo tuning.
 
+### Where the time goes
+
+Two probes isolate the cost. First, an on/off A/B of `chemistry_substep9`
+(every other stage unchanged, both arms back-to-back inside one quiet window,
+20 steps):
+
+| arm | np | chemistry on | chemistry off | chemistry share |
+|---|---|---|---|---|
+| 20-step march | serial | 8.55 s | 1.90 s | ~78% |
+| 20-step march | np=2 | 13.32 s | 2.06 s | ~85% |
+
+Second, a sweep of `[numerics]threads` at 30 steps (serial and np=2 only):
+
+| threads | serial | np=2 | ratio |
+|---|---|---|---|
+| 1 | 36.0 s | 36.3 s | 1.01 |
+| 2 | 20.9 s | 22.0 s | 1.05 |
+| 4 | 13.0 s | 19.3 s | 1.48 |
+
+Together these say what the architecture predicts. The nine-species chemistry
+substep runs over the REPLICATED full state on every rank, so it multiplies
+with rank count instead of dividing; with chemistry off, np=2 costs what one
+rank costs, and with it on, np=2 pays ~2x per-rank work minus whatever the
+small windowed flux stages save. Threads interact badly at the committed
+setting: the fixture sets threads=4, and each mpirun rank spawns its own four
+worker threads, so np=2 is eight workers and np=4 is sixteen fighting over
+four physical cores plus hyperthreading. That oversubscription tax is real but
+secondary; even at one thread per rank the lane still cannot win, because the
+dominant stage is replicated either way.
+
+One honest caveat on the thread numbers: threads also change how much of the
+closure and flux work gets spread across slabs, so the absolute times across
+thread counts are not a pure scaling statement. The ratios are the signal, and
+they hold up under repeat observation.
+
 ### Reproduce
 
 ```sh
