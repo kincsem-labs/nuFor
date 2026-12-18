@@ -77,7 +77,7 @@ Filtered: mode peaks ~5%, never saturates; x=1.08 (<55% unfiltered) stays <5%. W
 
 Q: is filtered cf closer to real measurement? Analysis-only vs staged refs; all from frozen t=6 dumps (`cases/uplus-validation/`, md5, `analyze.py`, `gates.py`).
 
-Coverage: both arms VLE x=−0.2 → Re_x 1.82e5/3.32e5/5.35e5. Filtered: Re_θ 303-821, H 1.33-1.42. Staged: T3A (Re_θ 219-1192, transitional, H≥2.5 in-band = numerical overlap only); Smith&Smits (fully turb ZPG, starts 5.6× above ceiling); ITTC-57 etc (~2 dec below range). Yardsticks = analytic lines + internal consistency; in-band DNS refs added below.
+Coverage: both arms VLE x=−0.2 → Re_x 1.82e5/3.32e5/5.35e5. Filtered: Re_θ 303-821 as published (certified -52..-54% low; corrected 666-1788; cases/uplus-cf-diagnosis), H 1.33-1.42. Staged: T3A (Re_θ 219-1192, transitional, H≥2.5 in-band = numerical overlap only); Smith&Smits (fully turb ZPG, starts 5.6× above ceiling); ITTC-57 etc (~2 dec below range). Yardsticks = analytic lines + internal consistency; in-band DNS refs added below.
 
 At t = 6.0, cf from the solver's own wall-derivative route (`tables/comparison_t6.csv`):
 
@@ -100,7 +100,7 @@ Absolute level now has an in-band yardstick: staged low-Re DNS refs close the re
 
 ## In-band DNS references
 
-Staged verbatim 2026-12-18; md5 + citations in `cases/uplus-validation/PROVENANCE.md`. Refs: JAXA ZPG-TBL DNS (H. Abe; Re_θ 300/600/900/1000, source-provided Cf), KTH Li et al. 2009 (Re_θ 670/800). Fully turbulent ZPG inside the envelope; the datasets agree ±0.9% with each other, −1..−3% vs the Schlatter fit cf = 0.024·Re_θ^(−1/4) (Phys. Fluids 21, 051702, 2009, fits through Re_θ 2500). Matched on filtered-arm Re_θ; JAXA linear in Re_θ (`tables/inband_comparison.csv`):
+Staged verbatim 2026-12-18; md5 + citations in `cases/uplus-validation/PROVENANCE.md`. Refs: JAXA ZPG-TBL DNS (H. Abe; Re_θ 300/600/900/1000, source-provided Cf), KTH Li et al. 2009 (Re_θ 670/800). Fully turbulent ZPG inside the envelope; the datasets agree ±0.9% with each other, −1..−3% vs the Schlatter fit cf = 0.024·Re_θ^(−1/4) (Phys. Fluids 21, 051702, 2009, fits through Re_θ 2500). Matched on filtered-arm Re_θ (published basis); JAXA linear in Re_θ (`tables/inband_comparison.csv`):
 
 | x | Re_θ | cf off | cf on | JAXA | off err | on err | Schlatter | off err | on err |
 |---|---|---|---|---|---|---|---|---|---|

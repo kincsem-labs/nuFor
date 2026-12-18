@@ -257,7 +257,7 @@ README cut-cell section. `plans/` campaign trees gitignored; receipts frozen in 
 
 | claim | value | source | state |
 |---|---|---|---|
-| sim Re_theta envelope at t = 6.0 | 302.7 / 515.8 / 820.9 (filtered arm), virtual leading edge x = -0.2 | coverage_envelope.csv | measured |
+| sim Re_theta envelope at t = 6.0 | 302.7, 515.8, 820.9 filtered, virtual LE x=-0.2 (published-rule basis; certified -52..-54% low, corrected 666/1134/1788) | coverage_envelope.csv; uplus-cf-diagnosis/tables/quadrature_certification.csv | measured; basis superseded |
 | profile admissibility split | filtered 3/3 admissible; unfiltered 1/3 (downstream overshoots U_inf 30%, theta < 0) | coverage_envelope.csv | gated |
 | u+ band score, mid-station | 0.2078 unfiltered vs 0.0260 filtered (8x reduction) | sim_stations_t6.csv | gated |
 | local cf ratio on/off at t = 6.0 | +9.9% / +27.0% / -11.0% at the three stations | comparison_t6.csv | gated |
