@@ -34,8 +34,6 @@ Sonic point ≠ narrowest col: 9-cell plateau, sonic at upstream edge, p falls a
 | chamber temperature | 3688.6 K | 2.0 K | 3676.53 K | +0.3 percent |
 | exit flux mach | 1.6769 | | 1 | |
 
-mdot/T match CEA; p doesn't (next section).
-
 ![the throat chokes and the flows balance](chamber-throat-settling.png)
 
 ![the duct's axial state](chamber-throat-profile.png)
@@ -112,7 +110,11 @@ cargo test -p nufor-cli --test chamber_throat_gate --release -- --ignored --noca
 | the deficit shrinks radially | a finer radial spacing improves it | it does |
 | the reference does not drift | the gas stays within 1 percent of CEA on every level | 0.93 percent |
 
-Key contracts: gas-vs-CEA (closure change can't redefine measurement); march-vs-gas (bounds march error); deficit-shrinks-radially (holds picture). Sonic col at choke point (geometric col beside → gap visible). Record = 110×40; finer in `resolution.csv`.
+![contract margins against tolerance](chamber-throat-contracts.png)
+
+<!-- receipt: cases/chamber-throat/settled/settled.json + thermo_result.csv -->
+
+Key contracts: gas-vs-CEA (closure change can't redefine measurement); march-vs-gas (bounds march error); deficit-shrinks-radially (holds picture). Sonic col at choke point (geometric col beside → gap visible).
 
 ## Running it
 
