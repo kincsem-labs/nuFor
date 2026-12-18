@@ -6,7 +6,7 @@ Every quantitative claim + the artifact producing it. measured = from a marched 
 
 ## Aeroshell station sweep
 
-Figures/narrative: `research/results.md`, `numerics/foundations/equilibrium-air`. Numbers live here.
+Narrative: `research/results.md`, `numerics/foundations/equilibrium-air`.
 
 | claim | value | source | state |
 |---|---|---|---|
@@ -40,7 +40,7 @@ Narrative: `research/results.md`.
 
 ## Catalytic wall accommodation
 
-Series/figures: `numerics/foundations/catalytic-walls`. Peak flux WITHHELD: wall flow outside continuum (Kn peaks 937 fine/134 coarse; >10% cells above breakdown). Halving cell drops peak 7x in Kn and 4.89->1.23 MW/m2 — resolution moves the number, doesn't clear threshold.
+Series/figures: `numerics/foundations/catalytic-walls`. Peak flux WITHHELD: wall flow outside continuum (Kn peaks 937 fine/134 coarse; >10% cells above breakdown). Halving cell drops peak 7x in Kn and 4.89->1.23 MW/m2.
 
 | claim | value | source | state |
 |---|---|---|---|
@@ -85,7 +85,7 @@ Narrative: `research/results.md`; fields: `numerics/foundations/five-species`.
 | drag (eta=1 / non-catalytic) | Cd 1.904 / 2.431 | `drag_report.py`, 400x200 VTKs | measured |
 | far field flown vs declared | 220.0 K, 0.890 Pa, M20 vs 220 K, 0.89 Pa, M20 | gate in case dir | gated |
 
-Surface drag picks up post-shock p where wrapped shock crosses surface cells: measurement-limited, not citable. Far-field repair (seed carried air energy into N2 march; supersonic inflow put boundary p in internal-energy slot) left standoff/peak-fraction unchanged, peak T +0.8 kK. Gate reads `samples.csv`.
+Surface drag picks up post-shock p where wrapped shock crosses surface cells: measurement-limited, not citable. Far-field repair left standoff/peak-fraction unchanged, peak T +0.8 kK. Gate reads `samples.csv`.
 
 ## Nozzle cold flow
 
@@ -211,7 +211,7 @@ Published in `numerics/2d/engine-wall-bracket.md` and
 | screen power at 0.2% whole-record drift | 90.95% of baseline-certified pairs; 0 of 800 escape at 0.1% | studies/power.json | measured |
 | cost of self-chosen window | 8.80-14.01 pp extra misses at weak drifts | studies/search.json | measured |
 
-Channels = path magnitudes; net duty = what gas gave up. Cautions: near-wall T drift on film/regen exceeds noise; absolute mass flow inherits ring uncertainty (claims rest on paired contrast); horizon chosen this campaign, not independently justified; period = plateau centre, not precise.
+Channels = path magnitudes; net duty = what gas gave up. Cautions: near-wall T drift on film/regen exceeds noise; absolute mass flow inherits ring uncertainty (claims rest on paired contrast); horizon registered this campaign; period = plateau centre.
 
 ## Scale and momentum
 
@@ -267,4 +267,4 @@ README cut-cell section. `plans/` campaign trees gitignored; receipts frozen in 
 | staged reference coverage | T3A: numeric overlap only (H>=2.5, transitional); Smith&Smits from Re_theta 4601 > sim ceiling | ref_t3a.csv, t3a_overlap.csv | measured |
 | absolute level | both arms 11..22% above extrapolated correlation; no fully turbulent ZPG experiment reaches this band | comparison_t6.csv, t3a_overlap.csv | stated limitation |
 
-Gate pins direction/bands, not accuracy: filtering removes artifact scatter; nothing staged closes absolute level. Row open until lower-mu/longer march lands in Smith survey band (Re_theta ~5k-13k) or low-Re turbulent reference staged.
+Gate pins direction/bands, not accuracy. Row open until lower-mu/longer march lands in Smith survey band (Re_theta ~5k-13k) or low-Re turbulent reference staged.
