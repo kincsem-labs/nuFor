@@ -31,7 +31,7 @@ Sources: dealii.org/9.8.0/doxygen/deal.II/Tutorial.html + step_17/step_53; mfem.
 
 ## C. Equations, figures, tables
 
-- **M1** Standalone equations `$$ ... $$` on their own lines; later-referenced ones get a manual tag `(1)`; `grep -c '\$\$'` even per page.
+- **M1** Standalone equations `$$ ... $$` on their own lines; later-referenced ones get a manual tag `(1)`; `grep -c '[$][$]'` even per page.
 - **M2** Equation -> gloss -> validation triad: every display equation followed by one naming fragment (<=12 words), eventually validated by a table cell, gate name, or figure; unvalidated equations marked "illustrative" or cut.
 - **M3** Every H2 section carries >=1 object (display equation, table, figure, fence, or list). Pure-prose H2 sections die.
 - **M4** Figures import `cases/figtemplate.py`: white canvas, equal aspect, labeled axes with units, one panel per PNG, caption states the field shown, `<Field>, <case>, <condition>` title, relative path, lands in the same commit as its page.
