@@ -180,27 +180,27 @@ reflected atoms are worth the most formation enthalpy.
 
 ![Peak wall heat flux against the wall accommodation](cyl-park5visc-accommodation-peak.png)
 
-![Fully catalytic wall run, temperature field: the hottest gas pressed against the stagnation region](img/cyl-park5visc-full-t.png)
+![Fully catalytic wall run, temperature field: the hottest gas pressed against the stagnation region](../../img/cyl-park5visc-full-t.png)
 The same run in its other fields:
 
-![Schlieren view, fully catalytic wall run](img/cyl-park5visc-full-schlieren.png)
+![Schlieren view, fully catalytic wall run](../../img/cyl-park5visc-full-schlieren.png)
 
-![Mach field, fully catalytic wall run](img/cyl-park5visc-full-mach.png)
+![Mach field, fully catalytic wall run](../../img/cyl-park5visc-full-mach.png)
 
-![Density field, fully catalytic wall run](img/cyl-park5visc-full-rho.png)
+![Density field, fully catalytic wall run](../../img/cyl-park5visc-full-rho.png)
 
-![Pressure field, fully catalytic wall run](img/cyl-park5visc-full-p.png)
+![Pressure field, fully catalytic wall run](../../img/cyl-park5visc-full-p.png)
 
-![Non-catalytic wall run, temperature field, same grid: cooler shock layer, weaker recombination heating](img/cyl-park5visc-none-t.png)
+![Non-catalytic wall run, temperature field, same grid: cooler shock layer, weaker recombination heating](../../img/cyl-park5visc-none-t.png)
 The same run in its other fields:
 
-![Schlieren view, non-catalytic wall run](img/cyl-park5visc-none-schlieren.png)
+![Schlieren view, non-catalytic wall run](../../img/cyl-park5visc-none-schlieren.png)
 
-![Mach field, non-catalytic wall run](img/cyl-park5visc-none-mach.png)
+![Mach field, non-catalytic wall run](../../img/cyl-park5visc-none-mach.png)
 
-![Density field, non-catalytic wall run](img/cyl-park5visc-none-rho.png)
+![Density field, non-catalytic wall run](../../img/cyl-park5visc-none-rho.png)
 
-![Pressure field, non-catalytic wall run](img/cyl-park5visc-none-p.png)
+![Pressure field, non-catalytic wall run](../../img/cyl-park5visc-none-p.png)
 
 The figures are a model study, not a bracket of the wall heat flux.
 The obstacle is the continuum criterion, and it is not a modelling

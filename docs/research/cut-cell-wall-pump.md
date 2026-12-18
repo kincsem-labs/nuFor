@@ -1,8 +1,6 @@
 ---
-title: Wall-pump diagnosis, Mach 22 overpressure (since fixed)
+title: "Diagnosis: the reflected-ghost wall Riemann pump at Mach 22 (since fixed)"
 ---
-
-# Diagnosis: the reflected-ghost wall Riemann pump at Mach 22
 
 Scope: the cut-cell lane's wall Riemann pump overreading near-wall
 cells at hypersonic Mach (roadmap rung 11's open defect: stagnation

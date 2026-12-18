@@ -154,7 +154,7 @@ nothing but the wall:
 The five marches share a mesh and a clock, and they differ only in the
 wall's treatment.
 
-![the bracket's steadiness](../img/engine-wall-bracket-steadiness.png)
+![the bracket's steadiness](../../img/engine-wall-bracket-steadiness.png)
 
 Every limb holds a flat residual across the whole march, and the cooled
 limbs pass comfortably the steps at which the older solver diverged,
@@ -165,9 +165,9 @@ limb's departure from the adiabatic leg rather than on its absolute
 level; the wall bracket's own page sets out that criterion and the
 evidence behind it.
 
-![how the bracket settles on each wall's own effect](../img/engine-wall-bracket-settlement.png)
+![how the bracket settles on each wall's own effect](../../img/engine-wall-bracket-settlement.png)
 
-![the bracket's duty](../img/engine-wall-bracket-duty.png)
+![the bracket's duty](../../img/engine-wall-bracket-duty.png)
 
 The figure splits each wall's heat leaving the gas into the three channels
 it can travel by, and the table underneath carries the same numbers:
@@ -211,9 +211,9 @@ diagnostic alike, so the report cannot describe a wall the solver does
 not use, and the log carries the surface temperature the gas saw
 alongside the wall's nominal one.
 
-![the bracket's stations](../img/engine-wall-bracket-stations.png)
+![the bracket's stations](../../img/engine-wall-bracket-stations.png)
 
-![the bracket's wall surfaces](../img/engine-wall-bracket-surface.png)
+![the bracket's wall surfaces](../../img/engine-wall-bracket-surface.png)
 
 The surface panel is the clearest picture of why the coolant legs are a
 different kind of wall.

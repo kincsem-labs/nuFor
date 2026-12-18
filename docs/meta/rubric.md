@@ -2,8 +2,6 @@
 title: Docs rubric
 ---
 
-# nuFor docs rubric
-
 **R0. Net word count must decrease.** Additive rules yield to R0. Every touched page ends strictly smaller (`wc -w`) than its origin/main version; objects replace prose, never join it.
 
 Mechanical rules only (counts, thresholds, greppable patterns).
