@@ -303,3 +303,31 @@ mpirun --allow-run-as-root --oversubscribe -np 1 target/release/nufor run case.t
 mpirun --allow-run-as-root --oversubscribe -np 2 target/release/nufor run case.toml
 mpirun --allow-run-as-root --oversubscribe -np 4 target/release/nufor run case.toml
 ```
+
+### Environment caveats worth knowing before you trust your own numbers
+
+The loader needs `LD_LIBRARY_PATH=/usr/lib64/openmpi/lib` set explicitly. The
+release binary links `libmpi_mpifh.so.40`, `libmpi.so.40` and `libopen-pal.so.80`
+out of the distro's OpenMPI runtime dir, which is not on the default search
+path; without that export every rank dies at load time with an unresolved
+symbol long before the march starts. The gate test finds the same three dirs by
+probe (`mpi_lib_dir`) and injects them itself, so it hides the requirement from
+a bare `cargo test`; a hand-rolled `mpirun` does not get that help.
+
+Threads versus ranks is the interaction that will bite anyone reproducing this
+on a small box. The fixture asks for `threads = 4`, and each MPI rank spawns its
+own four-thread worker pool for the chemistry slab split, so total OS threads
+are `ranks x 4`. On the 4-core (8-hyperthread) machine these numbers came from,
+np=2 wants eight workers and np=4 wants sixteen, both oversubscribed past the
+physical cores. Pinning or lowering `[numerics]threads` per rank changes the
+absolute times a lot (see the thread table above). What does NOT change is the
+verdict: the chemistry stage is replicated regardless of how you slice threads,
+so no thread count turns this lane into a speedup.
+
+Turbo and thermal state matter less here than contention does. The i7-7700T is
+a 35 W part that throttles under sustained all-core load, so a cold single-rank
+run and a hot np=4 run are not at identical clock budgets. That is one more
+reason the per-config repeats and the tight spread filters above are the honest
+way to read the table, rather than trusting any single launch. The elevated
+scheduling priority noted earlier is the one deliberate intervention; everything
+else is measured under whatever else happens to be running, then filtered.
