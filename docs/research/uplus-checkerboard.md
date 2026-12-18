@@ -20,7 +20,7 @@ Growth history at x = 0.60 (`cases/uplus-validation/data/sim_cf_series.csv`):
 | 5.00 | 1.397 | 23.81% | 1.00 |
 | 6.00 | 1.330 | 20.78% | 1.00 |
 
-Score saturates 21-24% while cf converges (1.31-1.40, t≥3.5) → mode rides settled flow. Not transient, not unbounded (alt pinned 1.00).
+Score saturates 21-24% while cf converges (1.31-1.40, t≥3.5) → mode rides settled flow. Not transient, not unbounded.
 
 At t=6: velocity owns checkerboard (alt 1.00 everywhere, ±tens %). ν̃/μₜ follow 1-2% incoherently (alt 0.0-0.3). Production/destruction alternate in log layer but parity follows u, never leads. Stations: u+ 11.3/20.8/28.0%; production 70.6% @x=0.24 → +0.48 coherence downstream.
 
@@ -67,13 +67,17 @@ Before/after at x = 0.60 (same binary, grid, schedule; full table in `cases/uplu
 | 4.00 | 23.68% | 1.05% | 22.6x |
 | 6.00 | 20.78% | 2.60% | 8.0x |
 
-Filtered: mode peaks ~5%, never saturates; x=1.08 (<55% unfiltered) stays <5%. Footnotes: t≤1.5 marginally higher (sub-noise); weak residual @t=6 (~2.6%, ⅑ unfiltered). cf splits ~20% late: filtered flat ~6.9e-3 vs unfiltered sliding 5.5e-3 (mode collapse). Filtered = defensible (no osc). Steps: unfiltered 837k vs filtered 535k to t=6 (dt 4.5× tighter; mode drives stiffness). Verification: tests/clippy/fmt/gates clean; default-off bit-exact.
+![the mid-station wall-normal u column at t=6.0, filter off and on](../img/uplus-profiles-t6.png)
+
+<!-- receipt: cases/uplus-validation/data/sim_profiles_t6.csv + sim_stations_t6.csv -->
+
+Filtered: mode peaks ~5%, never saturates; x=1.08 (<55% unfiltered) stays <5%. Weak residual @t=6 (~2.6%, ⅑ unfiltered). cf splits ~20% late: filtered flat ~6.9e-3 vs unfiltered sliding 5.5e-3 (mode collapse). Filtered = defensible (no osc). Steps: unfiltered 837k vs filtered 535k to t=6 (dt 4.5× tighter; mode drives stiffness). Verification: tests/clippy/fmt/gates clean; default-off bit-exact.
 
 ## Experimental cross-check
 
 Q: is filtered cf closer to real measurement? Analysis-only vs staged refs; all from frozen t=6 dumps (`cases/uplus-validation/`, md5, `analyze.py`, `gates.py`).
 
-Coverage: both arms VLE x=−0.2 → Re_x 1.82e5/3.32e5/5.35e5. Filtered: Re_θ 303-821, H 1.33-1.42. Staged: T3A (Re_θ 219-1192, transitional, H≥2.5 in-band = numerical overlap only); Smith&Smits (fully turb ZPG, starts 5.6× above ceiling); ITTC-57 etc (~2 decades below range). No staged fully-turbulent ZPG ref inside band. Yardsticks = analytic lines + internal consistency.
+Coverage: both arms VLE x=−0.2 → Re_x 1.82e5/3.32e5/5.35e5. Filtered: Re_θ 303-821, H 1.33-1.42. Staged: T3A (Re_θ 219-1192, transitional, H≥2.5 in-band = numerical overlap only); Smith&Smits (fully turb ZPG, starts 5.6× above ceiling); ITTC-57 etc (~2 decades below range). Yardsticks = analytic lines + internal consistency.
 
 At t = 6.0, cf from the solver's own wall-derivative route (`tables/comparison_t6.csv`):
 
@@ -89,7 +93,7 @@ Admissibility: unfiltered fails 2/3 stations (u/Umax 1.046 mid, 1.30 downstream 
 
 Verdict on cf split: filtering moves cf away from artifact scatter, not toward proved experiment.
 1. Downstream forced w/o experiment: unfiltered overshoots U∞ 30%, θ=−1.0e-3 (negative budget → can't support wall-shear). Mode corrupted resolved layer.
-2. Filtered clusters (+11/+13/+22% vs ITTC-57); unfiltered straddles 0.89-1.37× tracking band score. Both lines ~2 dec extrapolated → clustering = consistency, not accuracy.
+2. Filtered clusters vs ITTC-57, unfiltered straddles it; both lines ~2 dec extrapolated → clustering = consistency, not accuracy.
 3. Split: +9.9/+27.0/−11.0% (sign = mode collapse vs overshoot).
 
 Absolute level NOT experimentally closed: both arms 11-22% above extrapolated line; no ref in Re_θ 303-821. Closing = new march (lower-μ/longer plate → Smith band ~5k-13k) or staged low-Re ref. Register carries bounded result; open row = higher-Re march.
