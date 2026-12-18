@@ -2,7 +2,7 @@
 title: MPI
 ---
 
-The 2D march runs MPI-parallel. `mpirun -np N nufor run case.toml` splits the grid into column slabs, one per rank. The Fortran core owns the decomposition, the halo exchange, and the march. Rust stays the front door; no rank calls MPI from Rust. Rank 0 loads the case, drives the run, and writes the output.
+`mpirun -np N nufor run case.toml` → column slabs, one/rank. Fortran core owns decomposition + halo + march; Rust = front door (no rank calls MPI from Rust). Rank 0: load/drive/write.
 
 ## How the parallel step works
 
@@ -14,9 +14,7 @@ flowchart LR
     R0 & R1 & R2 -->|"allreduce: global CFL"| DT["one dt for all"]
 ```
 
-The grid is carved into column slabs along x, two ghost columns each side. Each rank runs the full RK2 step on its slab (MUSCL strip reconstruction, HLLC face fluxes, closure, domain-edge boundary conditions). Rank boundaries become halo faces fed by non-blocking send/receive. The time step is a global CFL reduce, so every rank advances the same dt (`nfor_mpi_step`, `fortran/api/nuforbridge.f90:198`).
-
-Bodies ride along in single-step chunks: one step, rank-0 gather, solid-cell projection, broadcast back, re-carved identical slabs. Wall-face fluxes are zeroed inside the Fortran step on the same cells the serial closure kills.
+Column slabs along x, 2 ghost cols/side. Full RK2 per rank (MUSCL, HLLC, closure, edge BCs). Boundaries = halo faces via non-blocking send/recv. Global CFL reduce → same dt all ranks (`nfor_mpi_step`, `nuforbridge.f90:198`). Bodies: single-step chunks (step→gather→project→broadcast→re-carve); wall fluxes zeroed on body cells inside Fortran.
 
 ## Lane map
 
@@ -33,15 +31,11 @@ Bodies ride along in single-step chunks: one step, rank-0 gather, solid-cell pro
 | Park-5 species | five mass fractions | nuforpark5mpi.f90 | `march_park5_2d_mpi_geom` (ffi_mpi.rs:2338) |
 | nine-species combustion | Li2004 chemistry | nuforcombmpi.f90 | `march_comb_2d_mpi` (ffi_mpi.rs:2565) |
 
-The closures force separate kernels. Equilibrium-air reconstructs internal energy and takes pressure from the fitted closure temperature. Perfect gas reconstructs pressure directly, floors it at 1e-12, and leaves the sound speed unfloored:
-
-$$a = \sqrt{\gamma p / \rho}$$
-
-Bridging the two through one kernel would hide a numerical difference behind a shared interface.
+Separate kernels forced by closure: eqair reconstructs e→p(fitted T); PG reconstructs p directly (floor 1e-12, a unfloored: $a=\sqrt{\gamma p/\rho}$). Bridging through one kernel hides numerical diffs.
 
 ## Defect ledger
 
-Every row was a parity bug a gate caught, not a physics choice. Narratives live in git history; the fixes live in the cited files. Pre-fix magnitudes are dropped here; the current measured values are in the parity matrix below.
+All rows = parity bugs caught by gates (not physics choices). Narratives in git history; fixes in cited files. Current values in parity matrix below.
 
 | defect | symptom | fix | proof |
 |---|---|---|---|
@@ -66,14 +60,14 @@ Every row was a parity bug a gate caught, not a physics choice. Narratives live 
 
 ## The parity matrix
 
-The committed artefact is `cases/mpi-parity/gates.json`: 245 checks over the lane set at np=1..5, all passing. Re-judge it without spending MPI time:
+Artefact `cases/mpi-parity/gates.json`: 245 checks, np=1..5, all pass. Re-judge:
 
 ```bash
 python3 cases/mpi-parity/verify_committed_gate.py        # re-judge committed
 python3 cases/mpi-parity/verify_committed_gate.py --rerun  # regenerate from binaries
 ```
 
-Worst per-field relative difference per lane (identical at every listed rank count unless noted):
+Worst per-field rel diff/lane (same every np unless noted):
 
 | lane | worst diff | np | gate test |
 |---|---|---|---|
@@ -105,21 +99,20 @@ Worst per-field relative difference per lane (identical at every listed rank cou
 | split restart, conserved + SA | max abs diff 0 | 1-5 | `mpi_split_restart_reproduces_continuous` |
 | split restart, 2T plane | max abs diff 0 | 1-5 | `mpi_split_restart_2t_reproduces_continuous` |
 
-Gates outside the artefact: `mpi_mpipark5_axi_matches_serial`, `mpi_mpipark5_visc_matches_serial`, `mpi_mpipark5_body_matches_serial` (bit-exact np=1..4, ci.yml), the CLI ladder in `crates/nufor-cli/tests/mpi_cli_parity.rs`, and the seam-body gate in `crates/nufor-cli/tests/mpi_cli_body_seam.rs` (48x32 case, body straddling the np=2 seam at global column 24, byte-identical restarts at np=1..4; reverting the gradient override fails it).
+Outside artefact: park5 axi/visc/body gates (bit-exact np=1..4, ci.yml), CLI ladder (`tests/mpi_cli_parity.rs`), seam-body gate (`tests/mpi_cli_body_seam.rs`: 48×32, body @ col 24 straddles np=2 seam; revert gradient override → fail).
 
-The contracts differ by comparison side:
-
-- Inside the Fortran core: byte-identical, because the same kernel ran on both sides.
-- Against serial Rust: tolerance-based, per-field-relative. Each field is scaled by its own fluid-cell maximum, so a field spanning orders of magnitude (rho ~0.01 vs energy ~2.5e5) does not drown the others.
-- Liveness: fourteen lane families assert the marched quantity actually moved (edge density, `nu_tilde`, composition, plane liveness; thresholds in mpi_parity.rs), so a dead boundary or inert field cannot pass. The CLI reservoir gate sets stagnation 202650 Pa against a 101325 Pa seed so the boundary is not a no-op (mpi_cli_parity.rs).
-- np=1 is the anchor: same MPI code path, one rank, must reproduce the serial result exactly.
-- `NF_GATE_NOPERT=1` runs the SA gate against the unperturbed uniform seed, the regime the CLI e2e rides on.
-- The bitwise bar on the 2T plane exists because both sides run the same scalar expressions; anything less would hide a donor-stencil rearrangement. Its seed bumps straddle every rank seam at np=1..5.
-- `tools/regression.sh` mirrors the lane set under mpirun at np=1/2/4. A bare invocation once put the whole suite on one rank, where no seam, halo, or gather is exercised. The capsule fixture stays single-rank: shape test, not decomposition.
+Contracts by side:
+- Fortran internal: byte-identical (same kernel both sides)
+- vs serial Rust: tolerance-based, per-field-relative (each scaled by own fluid-max; rho~0.01 vs e~2.5e5 don't drown)
+- Liveness: 14 lane families assert marched qty moved (thresholds in mpi_parity.rs); CLI reservoir gate: 202650 Pa stag vs 101325 Pa seed (boundary ≠ no-op)
+- np=1 = anchor (same MPI path, 1 rank, exact serial match)
+- `NF_GATE_NOPERT=1`: SA gate vs unperturbed seed (CLI e2e regime)
+- 2T bitwise bar: same scalar exprs both sides; less would hide stencil rearrange; seeds straddle seams np=1..5
+- `tools/regression.sh` mirrors lanes at np=1/2/4; capsule fixture single-rank (shape test)
 
 ## Measured scaling
 
-Station-shaped eqair case, 320x176, 473 steps at every rank count, on an eight-thread Intel i7-7700T (four physical cores). `tools/bench_mpi.py` writes the json both tables and charts are built from, so neither drifts from a measurement:
+Station eqair 320×176, 473 steps, 8T i7-7700T (4 phys cores). `tools/bench_mpi.py` → json (tables+charts share source):
 
 ```bash
 python3 tools/bench_mpi.py --lanes euler,viscous,sa --repeats 3 --ranks 1 2 4 8 --json mpi-scale.json
@@ -145,7 +138,7 @@ python3 tools/bench_mpi.py --lanes euler,viscous,sa --repeats 3 --ranks 1 2 4 8 
 
 ![viscous lane timing on the station-shaped eqair case](mpi-viscous-timing.png)
 
-Four ranks buy about half the ideal speedup; eight lose ground again. At 320 columns an eighth rank gets a forty-column slab whose halo exchange costs more than the marching it accelerates. The same memory-bandwidth bound shows up in the [[numerics/parallel/threading|shared-memory threading]] measurements, and the cure is the same: wider slabs or a bigger grid before more ranks pay off. The serial Rust march took 32.4 s on the same case, so np=1 under mpirun is already slightly faster. Timing is the march's own reported wall time, so viewer boot and vtk/html writing do not dilute it.
+4 ranks ≈ ½ ideal; 8 lose (40-col slab: halo > march cost). Same BW bound as [[numerics/parallel/threading|threading]]; cure = wider slabs/bigger grid. Serial Rust 32.4 s (np=1 mpirun already faster). Timing = march wall only (viewer/vtk excluded).
 
 ## Using it
 
@@ -153,37 +146,30 @@ Four ranks buy about half the ideal speedup; eight lose ground again. At 320 col
 mpirun -np 4 nufor run case.toml
 ```
 
-- Routes through the MPI core under `mpirun` or `NFOR_MPI=1`: eqair 2D Euler (body-free and masked-body), laminar viscous, SA RANS body-free, both two-temperature marches. np=1 runs the same path.
-- Masked-body Euler chunks single steps so rank 0 re-projects the wall band between steps.
-- Viscous masked-body Park-5 marches too: the shared kernel takes the solid mask and wall temperature as trailing arguments, treats solid-touching faces as walls, freezes solid cells through every stage, and reads one-deep seam ghost columns seeded by the slab's global coordinate offset. A two-pass relay ships wall-face fluxes whose fluid pair lives on the neighbour slab.
-- Refused with `err = 3`, serial lane kept: annular-plus-viscous, annular-plus-body. SA-RANS viscous masked-body stays serial.
+- MPI routes (`NFOR_MPI=1`): eqair Euler (free+masked), laminar visc, SA free, both 2T. np=1 same path.
+- Masked Euler: single-step chunks (rank 0 re-projects wall band).
+- Visc masked Park-5: shared kernel (mask+T_wall trailing args; solid faces=walls; frozen cells; 1-deep seam ghosts via global offset; 2-pass relay for cross-slab wall fluxes).
+- Refused `err=3` (serial kept): annuli+viscous, annuli+body. SA visc masked = serial.
 
 ## Distributed restart
 
-An MPI run stops at a chunk boundary, writes a restart, and resumes under the same rank count. Both halves of the state must reach every rank: conserved planes and `nu_tilde` are broadcast after each chunk. Without the broadcast, non-root ranks re-carve slabs from the seed value, the output still looks plausible, and the seam record describes a march that never ran. The restart gates hold every plane to exact equality (matrix rows above).
-
-A Park-5 composition is five mass fractions, which does not fit the single-extra-plane path. The restart format grew a species layout, recognised by its own magic: four conserved planes, then one plane per species. Plain and single-extra-plane files stay readable. `crates/nufor-cli/tests/park5_restart_gate.rs` checks the saved composition carries dissociated nitrogen rather than the pure-N2 seed, resumes, and checks the chemistry carries forward.
+Run stops at chunk boundary → restart → resume same rank count. Conserved planes + `nu_tilde` broadcast after each chunk (else non-root re-carves from seed; output looks plausible but seam record = phantom march). Gates: exact equality all planes. Park-5 (5 mass fractions) → species restart layout (own magic: 4 planes + 1/species); plain/single-extra files stay readable. Gate: `park5_restart_gate.rs` (dissoc N carried, chem resumes).
 
 ## Species and combustion lanes
 
-Park-5 marches the species planes on the same x-slab decomposition (`fortran/api/nuforpark5mpi.f90`): contiguous column strips, two-deep halos, species advection reconstructed from the local state. Two ghost layers are required because the centred slope at a seam cell reads the neighbour's second ghost column.
+Park-5: x-slab decomp (`nuforpark5mpi.f90`), 2-deep halos (centred slope at seam reads 2nd ghost col), species advected from local state.
 
-The annular option opts in through geometry, `march_park5_2d_mpi_geom(..., geom = 1)` in `crates/nufor-core/src/ffi_mpi.rs:2338`. The radial divergence is weighted by face radii and the radial momentum carries the pressure source:
+Annular: `march_park5_2d_mpi_geom(geom=1)` (`ffi_mpi.rs:2338`); radial div weighted by face radii, S_r = p/r_cell. No serial annular oracle existed → `nuforcartpark5.f90` grew matching branch; gate compares 2 independent impls + asserts p/r alive (can't pass as planar). Degenerate geom → err=2.
 
-$$\frac{r_{+} f_{j+1} - r_{-} f_j}{r_{cell}\,\Delta r}, \qquad S_r = \frac{p}{r_{cell}}$$
+Viscous (`visc=1`): shares `park5_viscous_update` (`nuforprops.f90:415`) w/ serial (Wilke μ/k/D, p≥1 Pa, diffusion-gated dt). Stencil reaches 1 col past slab → halo refreshed post-transport + neighbour edge width sent (seam sees same global col as serial).
 
-There was no pre-existing serial annular oracle, so `fortran/api/nuforcartpark5.f90` grew matching opt-in branches and the gate compares two independently written annular implementations. It asserts the `p/r` source is measurably alive, so the annular path cannot pass silently as planar. Degenerate geometries refuse with `err = 2` in the MPI path.
-
-The laminar viscous option (`visc = 1`) shares `park5_viscous_update` (`fortran/api/nuforprops.f90:415`) with the serial oracle: per-cell Wilke viscosity, conductivity, and diffusivity, pressure floored at 1 Pa, face-local diffusion-gated timestep. Because the stencil reaches one column past each slab, the lane refreshes its halo from the post-transport state and sends the neighbour's edge cell width alongside, so a seam face sees the same global column the serial lane reads.
-
-The nine-species combustion lane (`fortran/api/nuforcombmpi.f90`) marches four conserved planes plus nine Li2004 species: Heun RK2, MUSCL-HLLC on both axes, annular radial terms, donor-cell species transport, operator-split chemistry. It is a known-divergent characterization gate, reported non-blocking in ci.yml, which points here for the pinned residual:
-
-- Worst `mx` relative difference sits near 4 at the shock-crossing column, where the oracle's `mx` is exactly zero and the relative metric divides by a degenerate denominator.
-- Pin-down probes (`NF_MPI_STEPS`, `COMB_FLAT`/`COMB_CALM`/`COMB_NOREACT` in `crates/nufor-core/tests/mpi_parity.rs`) localize it to one column: `mx` worst at i=15, j=0, ref 0.0, mpi 4.046902. Calm/no-react shrinks it to i=2, ref 4.5e-1, mpi 1.776573, without removing it.
-- Unchanged by grid scaling, viscosity switches, scheme variants, both Heun stages, and np=1/2/4. Bit-identical pressures, sound speeds, and temperatures on frozen inputs rule out the thermo/chemical closures.
-- Reading: reconstruction across the discontinuity itself. Reported, not fitted away. The strict assertion stays in the test.
+9-sp combustion (`nuforcombmpi.f90`): 4 conserved + 9 Li2004 species; Heun RK2, MUSCL-HLLC, annular radial, donor-cell transport, split chem. Known-divergent characterization gate (non-blocking ci.yml). Pinned residual:
+- Worst `mx` rel diff ~4 at shock-crossing col (oracle mx=0 → degenerate denominator)
+- Probes (`COMB_FLAT/CALM/NOREACT`) localize: i=15,j=0, ref 0.0, mpi 4.046902; calm shrinks to i=2, doesn't remove
+- Unchanged by grid/visc/scheme/stage/np; bit-identical p/a/T on frozen inputs rules out closures
+- Reading: reconstruction across discontinuity. Reported, not fitted away; strict assertion stays.
 
 ## Open items
 
-- Perfect-gas body-viscous stencil: the residual sits on one fluid-fluid face beside the body, rank-invariant, so it is a cross-language difference in the body-adjacent stencil, not a seam effect. Suspected causes are the solid-fill and momentum-restore conventions, which differ between the two implementations; no perturbation experiment has isolated it. The 1e-7 body tolerance stands until that face is matched term for term.
-- SA body transport (`mpi_np1_sa_body_matches_rust`) stays report-only. The Fortran euler stage reads a body/solid mask that the Rust `advance_turb` takes none of, so band cells legitimately diverge. Measured bands are in gates.json (worst off-body rel 35.4, far-field 0.0776); no bound is asserted until the transport gap is understood. Same discipline for any future body+turbulence lane: report before you bound.
+- PG body-viscous stencil: residual on 1 fluid-fluid face beside body (rank-invariant = cross-language stencil diff, not seam). Suspects: solid-fill/momentum-restore conventions differ. 1e-7 tolerance stands until matched term-for-term.
+- SA body transport: report-only (Fortran reads body mask, Rust `advance_turb` doesn't → band cells diverge legitimately). Bands in gates.json (off-body 35.4, far-field 0.0776); no bound until transport gap understood. Rule: report before bound.
