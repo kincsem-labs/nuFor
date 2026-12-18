@@ -100,7 +100,7 @@ Absolute level now has an in-band yardstick: staged low-Re DNS refs close the re
 
 ## In-band DNS references
 
-Staged verbatim 2026-12-18, md5 + citations in `cases/uplus-validation/PROVENANCE.md`: JAXA ZPG-TBL DNS (H. Abe; Re_θ 300/600/900/1000, source-provided Cf) and KTH Li et al. 2009 DNS (Re_θ 670/800). Fully turbulent ZPG, inside the sim envelope. The two datasets agree within ±0.9% of each other and −1..−3% of the Schlatter fit cf = 0.024·Re_θ^(−1/4) (Phys. Fluids 21, 051702, 2009; DNS fit through Re_θ 2500 brackets this band). Matched on filtered-arm Re_θ, JAXA linear in Re_θ (`tables/inband_comparison.csv`):
+Staged verbatim 2026-12-18; md5 + citations in `cases/uplus-validation/PROVENANCE.md`. Refs: JAXA ZPG-TBL DNS (H. Abe; Re_θ 300/600/900/1000, source-provided Cf), KTH Li et al. 2009 (Re_θ 670/800). Fully turbulent ZPG inside the envelope; the datasets agree ±0.9% with each other, −1..−3% vs the Schlatter fit cf = 0.024·Re_θ^(−1/4) (Phys. Fluids 21, 051702, 2009, fits through Re_θ 2500). Matched on filtered-arm Re_θ; JAXA linear in Re_θ (`tables/inband_comparison.csv`):
 
 | x | Re_θ | cf off | cf on | JAXA | off err | on err | Schlatter | off err | on err |
 |---|---|---|---|---|---|---|---|---|---|
@@ -108,4 +108,8 @@ Staged verbatim 2026-12-18, md5 + citations in `cases/uplus-validation/PROVENANC
 | 0.596 | 516 | 5.40e-3 | 6.86e-3 | 5.03e-3 | +7.5% | +36.5% | 5.04e-3 | +7.3% | +36.3% |
 | 1.084 | 821 | 7.40e-3 | 6.59e-3 | 4.41e-3 | +68.0% | +49.5% | 4.48e-3 | +65.1% | +46.9% |
 
-Findings (`gates.py` check 4, bands mapped to these numbers): both arms sit above both refs at all three stations. Only upstream holds admissible profiles on both arms: filtered +40% vs DNS, unfiltered +28%. So filtering did not move cf toward DNS. The mid-station unfiltered near-match (+7.5%) is coincidence on an inadmissible profile (U∞ overshoot); downstream unfiltered error peaks +68% where the mode collapses cf. Reference choice cannot explain the residual; attribution stays with the solver lane. Register row: settled per its second disjunct; the higher-Re march disjunct remains available, unneeded for closure.
+Findings (`gates.py` check 4, bands mapped to these numbers):
+1. Both arms above both refs at all three stations → filtering did not move cf toward DNS.
+2. Upstream, both arms admissible: filtered +40%, unfiltered +28% vs DNS.
+3. Mid-station unfiltered near-match (+7.5%) is coincidence: that profile is inadmissible (U∞ overshoot). Downstream unfiltered error peaks +68% where the mode collapses cf.
+4. Residual = solver lane, not reference choice. Register row settled via its second disjunct; higher-Re march disjunct stays available but unneeded.
