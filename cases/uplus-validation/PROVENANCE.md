@@ -3,8 +3,9 @@
 Frozen receipts behind the "experimental cross-check" section of
 `docs/research/uplus-checkerboard.md`. Analysis-only: no solver code
 changed, no march rerun. Everything here derives from the two archived
-t = 6.0 probe marches of PR #30's ablation pair plus two staged external
-reference sets.
+t = 6.0 probe marches of PR #30's ablation pair plus the staged external
+reference sets below (coverage documentation, plus in-band DNS refs for
+the absolute-cf comparison).
 
 ## Sim-side receipts (data/)
 
@@ -156,7 +157,7 @@ receipts for audit, not inputs.
   frozen; both arms' dumps read and distilled (marches themselves ran
   2026-12-17 morning, per the receipts table).
 - 2026-12-18: JAXA ZPG-TBL files fetched direct from
-  jaxa-dns-database.jaxa.jp (index + four stats files, md5s below); KTH
-  Li et al. mean.txt files fetched direct from mech.kth.se. Both staged
-  verbatim; this closes the register row's second disjunct (low-Re
-  turbulent reference staged inside the sim band).
+  jaxa-dns-database.jaxa.jp/ZPG/ (index page + four stats files; all md5s
+  in MANIFEST.md5); KTH Li et al. mean.txt files fetched direct from
+  mech.kth.se. Both staged verbatim; this closes the register row's
+  second disjunct (low-Re turbulent reference staged inside the sim band).
