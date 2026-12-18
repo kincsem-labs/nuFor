@@ -2,52 +2,58 @@
 title: Supersonic cylinder
 ---
 
-The supersonic cylinder is the first blunt-body case: a Mach-2 stream flowing
-over a cylinder on the structured cartesian grid, producing a detached bow
-shock that stands off ahead of the stagnation point. It exercises the
-immersed-body path and the supersonic boundary conditions against a classic
-high-speed flow.
+The first blunt-body case: a Mach-2 stream over a circular cylinder produces
+a detached bow shock standing off ahead of the stagnation point. The standoff
+distance and post-shock density are pinned by the normal-shock relations at
+the nose, which makes the case an exact-reference check on the immersed-body
+path.
+
+## The normal-shock reference
+
+At the stagnation point the flow decelerates isentropically after crossing a
+locally normal shock, so the compression ratio is the 1D Rankine-Hugoniot
+value at the face-normal Mach:
+
+$$\frac{\rho_2}{\rho_1} = \frac{(\gamma+1) M_1^2}{(\gamma-1) M_1^2 + 2}$$
+
+which at $M_1 = 2$, $\gamma = 1.4$ gives 2.667. The stagnation-point peak
+sits a little above that ratio (isentropic compression continues past the
+shock), and the shock front itself stands several cells ahead of the surface:
+a blunt body at supersonic speed cannot attach its shock.
+
+<!-- receipt: tests/cylinder.rs rho2_over_rho1 (lines 19-22) implements exactly this ratio -->
 
 ## The immersed body
 
-A circular body is cut out of the Cartesian mesh. Cells whose centres fall
-inside the cylinder are frozen to a quiescent reference state, and the ring of
-fluid cells adjacent to the surface has the velocity component normal to the
-surface removed each step - a slip wall (no flow through the boundary). The
-tangential velocity, density, and pressure are carried over, matching the
-zero-gradient expectation at a solid wall. This lets the plain Cartesian
-solver represent a curved wall without a body-fitted mesh.
+A circular body is cut from the Cartesian mesh: cells whose centers fall
+inside freeze to a quiescent reference state, and the fluid ring adjacent to
+the surface has its surface-normal velocity removed each step (slip wall,
+tangential velocity carried, zero-gradient density and pressure). Domain:
+Mach 2 in $+x$ over a cylinder centered $(1.2, 0.5)$, radius 0.25;
+supersonic inflow west, supersonic outflow east, slip walls north and south.
 
-## Working the flow
+```mermaid
+flowchart LR
+    FS["freestream M=2"] --> BS["bow shock<br/>detached, r_h > nose"]
+    BS --> SL["shock layer<br/>rho -> rho2/rho1 ~ 2.67"]
+    SL --> ST["stagnation<br/>peak rho a bit above 2.67"]
+    ST --> WK["wake<br/>low-density behind body"]
+```
 
-The domain runs a Mach-2 freestream in `+x` over a cylinder centred at
-`(1.2, 0.5)` with radius `0.25`. Supersonic inflow on the west face, supersonic
-outflow on the east, and slip walls on the top and bottom close the domain.
-The solver runs to a quasi-steady state and the immersed body is imposed after
-every step.
+## Results
 
-## What is verified
+| check | analytic anchor | assertion band | gate |
+|---|---|---|---|
+| upstream density | 1.0 (undisturbed inflow) | within 0.05 | `crates/nufor-core/tests/cylinder.rs` |
+| stagnation-line peak density | rho2/rho1 = 2.667 at M2 | band 2.3 to 3.3 asserted | same |
+| detachment | standoff > 0 | more than 2 cell widths asserted | same |
 
-A detached bow shock forms ahead of the nose, and it is checked on the
-stagnation line:
-
-- **Upstream stays freestream.** Density ahead of the shock holds at `1.00`
-  (the inflow is undisturbed).
-- **A strong compression appears.** The stagnation-line density rises toward
-  the normal-shock Rankine-Hugoniot ratio `rho2/rho1 ≈ 2.67` at Mach 2, with
-  the stagnation-point peak a little above it (about `3.0`), matching the
-  physical stagnation density behind the shock.
-- **The shock is detached.** The compression front stands several cells ahead
-  of the surface rather than attaching to the body, which is the signature of
-  a blunt-body bow shock at supersonic speed.
-
-At quasi-steady state the density field shows the frozen disc, the
-compression arc of the bow shock standing ahead of it, and the low-density
-wake behind.
+The frozen disc, the compression arc ahead of it, and the low-density wake
+are what the quasi-steady density field shows; the figure-free table above is
+the citable form.
 
 ## See also
 
-- [[numerics/2d/boundaries|2D boundaries]]
+- [[numerics/2d/boundaries|2D boundary conditions]]
 - [[numerics/2d/oblique-shock|Oblique shock]]
-- [[numerics/2d/shock-reflection|Shock reflection]]
-- [[numerics/2d/euler|2D Euler solver]]
+- [[numerics/2d/cut-cells|Cut cells]], the fractional-geometry successor to the mask
