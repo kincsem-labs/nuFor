@@ -181,7 +181,7 @@ capsule case at two resolutions:
 
 | mechanism | measurement |
 |---|---|
-| wall pump: reflected-ghost pair becomes a mirror-state Riemann problem; star pressure drives cells to ~2x stagnation | 160-cell grid: stagnation Cp 3.91-3.99 (physical ~1.7-1.9), C_A 1.86-1.91 (Newtonian 0.603) |
+| wall pump: ghost pair -> mirror-state Riemann problem; star pressure drives cells to ~2x stagnation | 160-cell grid: stagnation Cp 3.91-3.99 (physical ~1.7-1.9), C_A 1.86-1.91 (Newtonian 0.603) |
 | pool straddle: redistribution neighborhoods span 9-15 cells; shock layer is 1-2 cells thick | pooled surface reads averaged pre/post-shock states |
 
 At 160 cells the run completes but over-reads the surface; at 640 it destroys
