@@ -2,78 +2,76 @@
 title: CFL time-step control
 ---
 
-The 1D Euler solver advances explicitly, so every step must obey the
-Courant-Friedrichs-Lewy (CFL) condition: the numerical domain of dependence
-has to contain the physical one, otherwise the explicit update is unstable
-(Courant, Friedrichs & Lewy 1928).
+Explicit updates are conditionally stable: the numerical domain of
+dependence must contain the physical one, which caps the step by the fastest
+wave over the grid. nuFor recomputes one global increment from the current
+state every step, so the cap tracks the flow instead of being tuned once.
 
-## Global step
+## The criterion
 
-Each step picks one global time step from the state on all cells:
+Over all cells, with $a$ the [[numerics/foundations/eos|sound speed]]:
 
-```
-s_max = max over cells of |u| + a
-dt    = cfl * dx / s_max
-```
+$$s_{\max} = \max_k \left(|u_k| + a_k\right), \qquad \Delta t = \mathrm{cfl}\,\frac{\Delta x}{s_{\max}}$$
 
-`s_max` is the largest characteristic speed of the 1D Euler system, and
-`a` is the ideal-gas sound speed from the [[numerics/foundations/eos|equation of state]]. Because
-every HLL face wave speed is a characteristic speed of
-one of its two adjacent cells, the cell-based maximum bounds every wave in
-the numerical flux, so a single pass over the cells is enough.
+$cfl$ comes from `[numerics] cfl` in the case file and is validated into
+$(0, 1]$ at the kernel boundary; forward Euler with a first-order
+finite-volume update is stable at $cfl \le 1$, and shipped cases run
+0.4 to 0.5 ([[formats/case-toml|case format]]). Because every HLL face wave
+speed is a characteristic speed of one of its two adjacent cells, the cell
+maximum bounds every wave in the flux, and one pass over the cells suffices.
 
-## Stability
+<!-- src-note: fortran/api/nuforkernels.f90 nfor_cfl_dt lines 325-344 (rust wrapper crates/nufor-core/src/cfl.rs cfl_dt) -->
 
-The Courant number `cfl` comes from the case config's
-[[formats/case-toml|numerics.cfl]] and is validated to lie in `(0, 1]`. Forward Euler
-with a first-order finite-volume update is stable for `cfl <= 1`; values near
-one are the stability limit, and practice lands between 0.4 and 0.9 for
-nonlinear problems with shocks.
+The 2D solvers use the same form on the smaller cell width,
+$s_{\max} = \max_k(\max(|u_k|,|v_k|) + a_k)$ against
+$\min(\Delta x, \Delta y)$ (`smax_of`, solver2d.rs), because the face
+fluxes couple both directions through one update.
 
-## Where it sits in the step loop
+## Where it sits in the loop
 
 ```mermaid
 flowchart TD
-    U["conserved state U^n"] --> SP["s_max = max |u| + a"]
-    SP --> DT["dt = cfl * dx / s_max"]
-    DT --> F["face fluxes via HLL at t^n"]
+    U["state U^n"] --> SP["s_max = max |u| + a"]
+    SP --> DT["dt = cfl dx / s_max"]
+    DT --> F["face fluxes"]
     F --> UP["U^(n+1) = U^n - dt/dx (F_r - F_l)"]
     UP --> SP
 ```
 
-The step is recomputed from the current state every iteration, so `dt` shrinks
-automatically where the flow accelerates and grows again when it settles.
+`dt` shrinks automatically where the flow accelerates and grows again when
+it settles; `s_max` is returned alongside `dt` so drivers log the current
+Courant activity without a second pass.
 
-## Notes
+## Per-cell variants
 
-- `s_max` is returned alongside `dt` so a driver can report the current CFL
-  activity in residuals and logs without a second pass.
-- The step uses the cell width `dx` of the uniform 1D grid from the
-  [[numerics/foundations/state-grid|grid geometry]]; the non-uniform and 2D cases later generalise
-  to `dt = cfl * min_i dx_i / s_max`.
-- Higher-order explicit time integrators (RK2, RK3) land after the baseline
-  solver and enlarge the usable stability region; the roadmap keeps forward
-  Euler as the reference.
+Two lanes step cells individually rather than globally, both bounded the
+same way plus a diffusive term:
 
-## Verification
+- local time stepping (`local_time_stepping = true`): acoustic bound
+  $\Delta t_k = \mathrm{cfl}\, h_k / s_k$ capped by the diffusion bound
+  $\Delta t_k \le 0.25\, h_k^2 / D_k$ with $D_k$ the binding diffusivity
+  of the lane ([[numerics/2d/viscous|viscous terms]],
+  `model_local_dts` in axi.rs). Residual-form: only the converged state is
+  physical.
+- cut-cell sliver bound: the update divides by the fluid volume fraction, so
+  the increment carries an extra factor $\alpha_V$
+  ([[numerics/2d/cut-cells|cut cells]]).
 
-- Definition values on exactly representable states (`gamma = 2`, `p = 8`
-  make `|u| + a` and `dt` exact in binary).
-- The fastest cell in a mixed field sets the global step.
-- `dt` scales linearly with `cfl` and `dx`.
-- Invalid parameters (`cfl` outside `(0, 1]`, non-positive `dx`, `gamma <= 1`)
-  and inadmissible states (non-positive density or internal energy) are
-  rejected with structured errors.
+Higher-order integrators (two-stage Heun,
+[[numerics/2d/euler|2D Euler]]) enlarge the usable stability region but keep
+the same wave-speed sizing per stage.
 
-## Related
+## Results
 
-- [[numerics/1d/euler|1D Euler milestone]]
-- [[numerics/foundations/eos|Ideal-gas equation of state]]
-- HLL flux
-- [[formats/case-toml|case.toml format]]
+| check | measured | gate |
+|---|---|---|
+| definition values | $\gamma = 2$, $p = 8$ states give exact $\|u\| + a$ and $\Delta t$ in binary | `crates/nufor-core/tests/cfl.rs` |
+| fastest cell governs | mixed field: global step set by the max-speed cell | same |
+| scaling | $\Delta t$ linear in `cfl` and $\Delta x$ asserted | same |
+| rejection | `cfl` outside $(0, 1]$, non-positive $\Delta x$, $\gamma \le 1$, inadmissible states: structured errors | same |
 
 ## See also
 
+- [[numerics/foundations/eos|Ideal-gas EOS]]
 - [[numerics/fluxes/hll|HLL flux]]
-- [[numerics/foundations/positivity|Positivity]]
-- [[numerics/1d/euler|1D Euler]]
+- [[numerics/1d/euler|1D Euler milestone]]
