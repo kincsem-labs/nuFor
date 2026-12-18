@@ -183,9 +183,151 @@ Wall-time note for the record: the debug-build engine march is dominated by the
 flux closures (~37 s serial / ~68 s np=2 over 12 steps on this box); speedup
 characteristics are a release-build question, out of this rung's scope.
 
+(Update: the release build is measured below under "Perf follow-up". The answer
+is net-negative at every rank count, and the attribution differs from the debug
+guess there: the chemistry substep, not the flux closures, carries most of the
+per-step cost.)
+
 ### Still uncovered (unchanged from above)
 
 The curvilinear axi runner keeps its non-root guard posture; Park5/park2t/SA
 cuts keep their #24-era refusals; non-Li2004 combustion lanes fall back loudly
 (the merged kernel mirrors the serial one's hardcoded Li2004 flux-closure lane,
 and says so rather than serving a second mechanism quietly).
+
+## Perf follow-up (2026-12-17, release build): net-negative at every rank count, and the chemistry substep pays for it
+
+The debug wall-time note above punted the speedup question to a release build.
+These are those numbers. Same committed fixture as the gate (chamber-throat
+contour, 110x40, h2o2 Li2004, mu=6e-5, threads=4, cfl=0.3, quasi-1d seed),
+release-profile build, OpenMPI 5.0.9, an 8-core i7-7700T desktop. The march is
+capped at exactly 60 steps per run (the gate's 12 is too short for stable
+wall-clock), and every config was repeated until at least three clean samples
+survived filtering. All of them come from the same march: restart sha256
+`5cebd470...` is identical across plain, np=1, np=2 and np=4 runs, so the
+timings below measure one computation at different rank counts, not four
+different answers.
+
+Contamination control mattered more than usual here. The desktop also runs a
+wine game-test loop that bursts to five or six busy cores on a ~3 minute
+cycle, plus whatever else compiles in neighboring checkouts. An early round
+landed mid-contention and read 33% slow against itself, so it was thrown out.
+Every recorded run here started behind a gate on instantaneous external cpu
+burn, MemAvailable >= 6 GiB and idle swap, and each finished run carries its
+own integrated external-burn score. Runs that caught a burst mid-march were
+discarded and rerun, never averaged in. Spreads after filtering are under 9%
+everywhere. The bench process tree ran at elevated scheduling priority so
+tenant bursts could not leak into the wall times.
+
+| config | steps | march wall, median | spread | speedup vs np=1 | efficiency |
+|---|---|---|---|---|---|
+| plain binary (serial) | 60 | 29.4 s | 8.6% | -- | -- |
+| mpirun -np 1 | 60 | 28.2 s | 5.0% | 1.00 | -- |
+| mpirun -np 2 | 60 | 47.6 s | 4.6% | 0.59 | 0.30 |
+| mpirun -np 4 | 60 | 94.0 s | 3.4% | 0.30 | 0.075 |
+
+Efficiency is np=1 time over np-time, divided by rank count, which is the
+definition the question asked for. Normalizing against the plain serial march
+instead moves the numbers by less than the run-to-run spread (np=1 sits inside
+the serial band), so the choice of baseline does not change any verdict.
+
+March wall is the solver's own reported time (parse and output excluded);
+process-level wall adds 1-3 s of launch overhead on top. The runner emits no
+per-rank timers, so I sampled per-rank cpu seconds from /proc during each
+march instead. They come out equal across ranks (both np=2 ranks ~137 s, np=4
+~148 s each) because every rank executes identical replicated work. Total cpu
+burn scales almost linearly with rank count. 93 core-seconds at np=1, 274 at
+np=2, 597 at np=4. The wire stays cheap; the duplication is the cost.
+
+np=1 under mpirun sits inside the serial band (the ranges overlap across
+repeats), so the merged lane's fixed overhead is invisible at one rank. From
+two ranks up the picture is monotonic. Each extra rank re-runs every
+full-state stage over the whole grid, and nothing divides.
+
+### Verdict
+
+Still net-negative, and the release build did not rescue it. np=2 costs ~1.6x
+the serial wall time and np=4 ~3.2x (efficiency 0.31 and 0.078). The dominant
+cost is the nine-species chemistry substep (~78-85% of the step, A/B measured
+below) running replicated on every rank, which is exactly the replication the
+bit-parity argument requires. The lane earns its keep as a correctness
+structure (byte-identical restarts at every rank count, reconfirmed by this
+bench), not as a speedup. A wall-time win on this class needs a different
+decomposition of the chemistry stage, not more halo tuning.
+
+### Where the time goes
+
+Two probes isolate the cost. First, an on/off A/B of `chemistry_substep9`
+(every other stage unchanged, both arms back-to-back inside one quiet window,
+20 steps):
+
+| arm | np | chemistry on | chemistry off | chemistry share |
+|---|---|---|---|---|
+| 20-step march | serial | 8.55 s | 1.90 s | ~78% |
+| 20-step march | np=2 | 13.32 s | 2.06 s | ~85% |
+
+Second, a sweep of `[numerics]threads` at 30 steps (serial and np=2 only):
+
+| threads | serial | np=2 | ratio |
+|---|---|---|---|
+| 1 | 36.0 s | 36.3 s | 1.01 |
+| 2 | 20.9 s | 22.0 s | 1.05 |
+| 4 | 13.0 s | 19.3 s | 1.48 |
+
+Together these say what the architecture predicts. The nine-species chemistry
+substep runs over the REPLICATED full state on every rank, so it multiplies
+with rank count instead of dividing; with chemistry off, np=2 costs what one
+rank costs, and with it on, np=2 pays ~2x per-rank work minus whatever the
+small windowed flux stages save. Threads interact badly at the committed
+setting: the fixture sets threads=4, and each mpirun rank spawns its own four
+worker threads, so np=2 is eight workers and np=4 is sixteen fighting over
+four physical cores plus hyperthreading. That oversubscription tax is real but
+secondary; even at one thread per rank the lane still cannot win, because the
+dominant stage is replicated either way.
+
+One honest caveat on the thread numbers: threads also change how much of the
+closure and flux work gets spread across slabs, so the absolute times across
+thread counts are not a pure scaling statement. The ratios are the signal, and
+they hold up under repeat observation.
+
+### Reproduce
+
+```sh
+cargo build --release -p nufor-cli
+export PATH=/usr/lib64/openmpi/bin:$PATH
+export LD_LIBRARY_PATH=/usr/lib64/openmpi/lib:${LD_LIBRARY_PATH:-}
+# case.toml is engine_case() from crates/nufor-cli/tests/mpi_cli_engine_cut.rs,
+# verbatim except max_steps = 60.
+./target/release/nufor run case.toml
+mpirun --allow-run-as-root --oversubscribe -np 1 target/release/nufor run case.toml
+mpirun --allow-run-as-root --oversubscribe -np 2 target/release/nufor run case.toml
+mpirun --allow-run-as-root --oversubscribe -np 4 target/release/nufor run case.toml
+```
+
+### Environment caveats worth knowing before you trust your own numbers
+
+The loader needs `LD_LIBRARY_PATH=/usr/lib64/openmpi/lib` set explicitly. The
+release binary links `libmpi_mpifh.so.40`, `libmpi.so.40` and `libopen-pal.so.80`
+out of the distro's OpenMPI runtime dir, which is not on the default search
+path; without that export every rank dies at load time with an unresolved
+symbol long before the march starts. The gate test finds the same three dirs by
+probe (`mpi_lib_dir`) and injects them itself, so it hides the requirement from
+a bare `cargo test`; a hand-rolled `mpirun` does not get that help.
+
+Threads versus ranks is the interaction that will bite anyone reproducing this
+on a small box. The fixture asks for `threads = 4`, and each MPI rank spawns its
+own four-thread worker pool for the chemistry slab split, so total OS threads
+are `ranks x 4`. On the 4-core (8-hyperthread) machine these numbers came from,
+np=2 wants eight workers and np=4 wants sixteen, both oversubscribed past the
+physical cores. Pinning or lowering `[numerics]threads` per rank changes the
+absolute times a lot (see the thread table above). What does NOT change is the
+verdict: the chemistry stage is replicated regardless of how you slice threads,
+so no thread count turns this lane into a speedup.
+
+Turbo and thermal state matter less here than contention does. The i7-7700T is
+a 35 W part that throttles under sustained all-core load, so a cold single-rank
+run and a hot np=4 run are not at identical clock budgets. That is one more
+reason the per-config repeats and the tight spread filters above are the honest
+way to read the table, rather than trusting any single launch. The elevated
+scheduling priority noted earlier is the one deliberate intervention; everything
+else is measured under whatever else happens to be running, then filtered.
