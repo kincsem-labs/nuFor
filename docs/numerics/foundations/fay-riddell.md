@@ -2,9 +2,7 @@
 title: Fay-Riddell stagnation heating
 ---
 
-The stagnation-heating validation anchor: the closed form for stagnation-point
-cold-wall heat flux on a blunt nose, which I implemented in
-`nufor-core::fay_riddell` as the perfect-gas Lewis-number-one form.
+The stagnation-heating validation anchor: the closed form for stagnation-point cold-wall heat flux on a blunt nose, implemented in `nufor-core::fay_riddell` as the perfect-gas Lewis-number-one form.
 
 ## The form
 
@@ -14,31 +12,13 @@ with the Newtonian stagnation velocity gradient
 
 $$\beta = \frac{1}{R_n}\sqrt{\frac{2(p_e - p_\infty)}{\rho_e}}$$
 
-where the edge state is the post-normal-shock state at the nose and
-$h_{0e}$ the total enthalpy behind that shock. Viscosity is
-Sutherland's law for N2. Lewis number one means the
-dissociation-enthalpy bracket of the full form is absent; that term
-activates when the five-species chemistry lands, where the wall enthalpy picks
-up the formation-enthalpy difference between edge and wall
-composition.
+The edge state is the post-normal-shock state at the nose and $h_{0e}$ the total enthalpy behind that shock; viscosity is Sutherland's law for N2. Lewis number one means the dissociation-enthalpy bracket of the full form is absent; that term activates when the five-species chemistry lands, where wall enthalpy picks up the formation-enthalpy difference between edge and wall composition.
 
-The planar (2D cylinder) stagnation-line form carries the same
-structure with the Hiemenz constant in place of the axisymmetric
-one:
+The planar (2D cylinder) stagnation-line form carries the same structure with the Hiemenz constant in place of the axisymmetric one:
 
 $$q_{2D} = 0.57\,\mathrm{Pr}^{-0.6} \sqrt{\rho_e \mu_e \beta}\;(h_{0e} - h_w)$$
 
-implemented as `fay_riddell_q_2d`. The gradient $\beta$ is the same
-Newtonian relation for sphere and cylinder of equal nose radius
-(Tauber's review states the identity explicitly); only the
-boundary-layer dimensionality differs, and the exact
-constant-property similarity solutions put the planar/axisymmetric
-ratio at 0.745-0.748 over Pr in [0.7, 1], against Reshotko's
-cold-wall $1/\sqrt{2} \approx 0.707$ as the systematic lower
-bound. Primary source for the 0.57: Beckwith and Cohen, Eq. (16),
-p. 409 (NTRS 19660082088); the verification script integrates the
-Hiemenz and Homann similarity equations directly
-(`plans/verify_2d_stagnation_similarity.py`).
+Implemented as `fay_riddell_q_2d`. The gradient $\beta$ is the same Newtonian relation for sphere and cylinder of equal nose radius (Tauber's review states the identity); only boundary-layer dimensionality differs. Exact constant-property similarity solutions put the planar/axisymmetric ratio at 0.745-0.748 over Pr in [0.7, 1], against Reshotko's cold-wall $1/\sqrt{2} \approx 0.707$ as the systematic lower bound. Source for 0.57: Beckwith and Cohen, Eq. (16), p. 409 (NTRS 19660082088); verification integrates the Hiemenz and Homann similarity equations directly (`plans/verify_2d_stagnation_similarity.py`).
 
 ## What is pinned
 
@@ -57,21 +37,11 @@ Hiemenz and Homann similarity equations directly
 
 ## What is deliberately not claimed
 
-The correlation constant in the Detra-Kemp-Riddell / Sutton-Graves
-engineering family varies across secondary sources by orders of
-magnitude depending on the assumed unit system, so no
-cross-check gate against it is asserted here. The closed form's own
-anchors are the shock tables and the scaling laws above; the
-empirical comparison joins when a published table with stated units
-is pinned.
+The correlation constant in the Detra-Kemp-Riddell / Sutton-Graves engineering family varies across secondary sources by orders of magnitude depending on assumed units, so no cross-check gate against it is asserted. The closed form's anchors are the shock tables and scaling laws above; empirical comparison joins when a published table with stated units is pinned.
 
 ## How the gate closes
 
-The gate case is `cases/cylinder-stagnation-fay`: the Casseau
-Mach-20 N2 freestream on an R = 1 m cylinder nose, 1000 K isothermal
-wall, wall-clustered mesh (250 um first cell), marched at global dt
-on a nose-only domain - the wake was the detonation source and the
-stagnation point does not need it.
+Gate case: `cases/cylinder-stagnation-fay`, Casseau Mach-20 N2 freestream on an R = 1 m cylinder nose, 1000 K isothermal wall, wall-clustered mesh (250 um first cell), global dt, nose-only domain (the wake was the detonation source; the stagnation point does not need it).
 
 ```mermaid
 flowchart TB
@@ -85,23 +55,11 @@ flowchart TB
     Q --> C
 ```
 
-The solver's answer is the wall conductor flux at the stagnation
-face; the closed form is evaluated on the march's own edge state,
-so the comparison pins the whole chain (shock capture, edge state,
-conduction) rather than a handbook number.
+The solver's answer is the wall conductor flux at the stagnation face; the closed form is evaluated on the march's own edge state, so the comparison pins the whole chain (shock capture, edge state, conduction), not a handbook number.
 
 ## The gate result
 
-660k steps at global dt in one continuous chain, zero bad cells,
-the thermal sublayer resolved (~3 mm on a 250 um first cell). The
-march's own edge plateau: $\rho_e \approx 2.3 \times 10^{-4}$
-kg/m³, $T_e \approx$ 5040 K, $p_e \approx$ 505 Pa, $\beta$ = 2114
-s⁻¹, steady across the settled window.
-
-The conductor does not settle to a single number; it holds a
-quasi-steady band. Across the settled window (t > 0.7 ms) the peak
-stagnation heat flux breathes between 9.6 and 14.0 W/cm² with a mean
-of 10.9 and a standard deviation of 1.7:
+660k steps at global dt, one continuous chain, zero bad cells, thermal sublayer resolved (~3 mm on a 250 um first cell). March's own edge plateau: $\rho_e \approx 2.3 \times 10^{-4}$ kg/m³, $T_e \approx$ 5040 K, $p_e \approx$ 505 Pa, $\beta$ = 2114 s⁻¹, steady across the settled window. The conductor holds a quasi-steady band rather than a single number: over the settled window (t > 0.7 ms) peak stagnation heat flux breathes 9.6-14.0 W/cm², mean 10.9, std 1.7:
 
 | quantity | value |
 |---|---|
@@ -122,19 +80,7 @@ The same run in its other fields:
 
 ![Pressure field, same run](../../img/cyl-fay-p.png)
 
-The 8.48 in this table is the closed form as implemented (pure-N2
-Sutherland transport, Pr 0.72); the transport correction that
-explains the ratio comes below, after the refined-mesh chain.
-A second chain on a refined mesh settles the question of where
-the spread lives. The original grid resolves the wall-normal
-Hiemenz layer well (~43 cells across its 11 mm) but barely touches
-the tangential structure: uniform dy of 31 mm against an ~11 mm
-layer, so the stagnation band was aliased to a third of a cell. The
-refined mesh clusters both directions (100 um wall cells, 2 mm at
-the stagnation line, 132x98) and the march behaves completely
-differently: the transient drains and the conductor converges to
-10.7-11.2 W/cm2 with a swing of only +-0.5, no band breathing at
-all across the settled window (t = 0.3 to 0.6 ms, 24 chunks).
+The 8.48 here is the closed form as implemented (pure-N2 Sutherland transport, Pr 0.72); the transport correction explaining the ratio comes after the refined-mesh chain. A second chain on a refined mesh settles where the spread lives: the original grid resolves the wall-normal Hiemenz layer well (~43 cells across its 11 mm) but barely touches tangential structure — uniform dy 31 mm against an ~11 mm layer, aliasing the stagnation band to a third of a cell. The refined mesh clusters both directions (100 um wall cells, 2 mm at the stagnation line, 132x98); the transient drains and the conductor converges to 10.7-11.2 W/cm2 with only +-0.5 swing, no band breathing across the settled window (t = 0.3-0.6 ms, 24 chunks).
 
 | quantity | coarse mesh (84x384) | refined mesh (132x98) |
 |---|---|---|
@@ -142,20 +88,7 @@ all across the settled window (t = 0.3 to 0.6 ms, 24 chunks).
 | swing | 7.4 to 14.0 W/cm2 | +-0.5 W/cm2 |
 | late-window mean | 9.8 W/cm2 | 10.8 W/cm2 |
 
-So the wide band was tangential under-resolution: once the layer is
-resolved, the conductor converges. But the level does not move much,
-and that raised the question of which side owns the ~27% offset
-between the converged march (10.7-11.2) and the planar closed form
-(8.48). The answer is the closed form's transport model. The closed
-form as implemented uses Sutherland's law for pure N2 and a
-perfect-gas Prandtl number of 0.72, but at the edge state the gas
-is not pure N2: CEA equilibrium composition at 505 Pa and 5040 K is
-37% N2, 31% N, 32% O by mole, and that mixture's viscosity is
-1.53e-4 Pa s against Sutherland's 1.01e-4, a factor of 1.51. Since
-the form scales with the square root of the edge viscosity, real-gas
-transport alone carries +23%, and the equilibrium-air Prandtl number
-(0.689 vs 0.72) adds another 3%. Re-evaluating the same closed form
-with CEA mixture transport at the march's own edge state reads
+So the wide band was tangential under-resolution: resolve the layer and the conductor converges, while the level barely moves. Which side owns the ~27% offset between converged march (10.7-11.2) and planar closed form (8.48)? The closed form's transport model. As implemented it uses pure-N2 Sutherland viscosity and Pr 0.72, but at the edge state the gas is not pure N2: CEA equilibrium at 505 Pa and 5040 K is 37% N2, 31% N, 32% O by mole, mixture viscosity 1.53e-4 Pa s against Sutherland's 1.01e-4 — a factor 1.51. The form scales with the square root of edge viscosity, so real-gas transport alone carries +23%; equilibrium-air Pr (0.689 vs 0.72) adds 3%. Re-evaluating with CEA mixture transport at the march's own edge state:
 
 | closed form evaluated on the march's edge state | value |
 |---|---|
@@ -164,47 +97,12 @@ with CEA mixture transport at the march's own edge state reads
 | CEA mixture mu, frozen Pr 0.726 | 10.36 W/cm2 |
 | the march, converged on the refined mesh | 10.7 to 11.2 W/cm2 |
 
-The corrected closed form lands at the bottom edge of the march's
-converged band, 0-4% below the settled mean. The 27% gap is
-explained: it was never the solver and never a resolution artifact,
-it was the closed form's own pure-N2 transport at conditions where
-the gas is over 60% atoms. The residual question is small and
-honest: the near-wall layer is chemically frozen (wall at 1000 K,
-pure N2), so the frozen-Pr bracket (10.36) is arguably the more
-physical evaluation, which would leave the march 3-8% above the
-corrected form. That residual is either the wall gradient's
-one-sided treatment at the stagnation face or the real spread
-between a frozen-wall-layer evaluation and a fully-equilibrium one;
-resolving it cleanly waits for the five-species chemistry, where the wall
-closures get a real composition profile to work with.
+The corrected form lands at the bottom edge of the march's converged band, 0-4% below the settled mean. The 27% gap was never the solver and never a resolution artifact: it was the closed form's own pure-N2 transport at conditions where the gas is over 60% atoms. The honest residual is small: the near-wall layer is chemically frozen (wall 1000 K, pure N2), so the frozen-Pr bracket (10.36) is arguably the more physical evaluation, leaving the march 3-8% above the corrected form. That residual is either the wall gradient's one-sided treatment at the stagnation face or the real spread between frozen-wall-layer and fully-equilibrium evaluation; resolving it waits for five-species chemistry, where wall closures get a real composition profile.
 
 ![the gate: stagnation-line thermal structure and wall heat flux vs the planar closed form](fay-riddell-gate.png)
 
-What the gate pins: the eqair bow shock forms at the right standoff
-(~0.43 m vs Casseau's), the sublayer is monotone with no
-checkerboard, the conductor magnitude is physical, and the march
-agrees with the closed form once the closed form is evaluated with
-real-gas transport: 10.7-11.2 W/cm2 converged against 10.69 with CEA
-mixture viscosity and equilibrium Prandtl at the same edge state,
-0-4% apart. The earlier 27% gap was the closed form's pure-N2
-Sutherland transport at 5040 K, where the gas is over 60% atomic.
-The citable statement: the solver's stagnation heat flux matches the
-planar Fay-Riddell form with CEA equilibrium-air transport to within
-a few percent at Casseau's Mach-20 conditions. The residual 3-8%
-against a frozen-Pr evaluation is left for the composition-aware
-wall closures, where the wall gets a real composition profile.
+What the gate pins: eqair bow shock at the right standoff (~0.43 m vs Casseau's), monotone sublayer with no checkerboard, physical conductor magnitude, and agreement with the closed form once evaluated with real-gas transport (10.7-11.2 converged vs 10.69 with CEA mixture viscosity and equilibrium Prandtl at the same edge state, 0-4% apart). Citable statement: the solver's stagnation heat flux matches the planar Fay-Riddell form with CEA equilibrium-air transport to within a few percent at Casseau's Mach-20 conditions; the residual 3-8% against frozen-Pr evaluation awaits composition-aware wall closures.
 
-Those bands are recomputed from the committed run by
-`cases/cylinder-stagnation-fay/gates.py`, which reads the chunk table
-and the series behind them, checks the two agree, and holds the edge
-plateau, the settled mean and the spread to their published values.
+Bands recompute from the committed run via `cases/cylinder-stagnation-fay/gates.py` (reads chunk table + underlying series, checks they agree, holds edge plateau, settled mean, and spread to published values).
 
-An independent transport cross-check now that the five-species lane
-ships: evaluating the RP-1232 Wilke mixture properties on the marched
-edge state (505 Pa, 5040 K, ambient composition) gives mu = 1.30e-4 Pa s,
-k = 0.251 W/m K, cp = 998 J/kg K, hence Pr = 0.516 and gamma_eff = 1.288
-against the perfect-gas 1.4. Swapping the form's frozen Pr for that value
-moves the Pr^-0.6 factor by (0.516/0.72)^-0.6 = 1.21, taking the 8.48
-closed form to 10.27 W/cm2, and the effective diffusivity puts Lewis at
-1.50. Both evaluations land inside the march's converged band, so the
-Park-5 transport and the CEA mixture independently close the same gap.
+Independent transport cross-check, now that the five-species lane ships: RP-1232 Wilke mixture properties on the marched edge state (505 Pa, 5040 K, ambient composition) give mu = 1.30e-4 Pa s, k = 0.251 W/m K, cp = 998 J/kg K, hence Pr = 0.516, gamma_eff = 1.288 against perfect-gas 1.4. Swapping the form's frozen Pr for that moves the Pr^-0.6 factor by (0.516/0.72)^-0.6 = 1.21, taking 8.48 to 10.27 W/cm2; effective diffusivity puts Lewis at 1.50. Both evaluations land inside the march's converged band: Park-5 transport and CEA mixture independently close the same gap.
