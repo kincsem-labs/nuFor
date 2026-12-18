@@ -2,93 +2,69 @@
 title: HLL numerical flux
 ---
 
-The baseline approximate Riemann solver for the 1D Euler milestone is the
-Harten-Lax-van Leer (HLL) flux: two waves with a single intermediate state,
-chosen conservatively so the numerical method stays conservative by
-construction. See [[numerics/fluxes/hll-vs-hllc|the HLL-vs-HLLC page]] for the
-decision and sources.
+The baseline approximate Riemann solver: Harten-Lax-van Leer replaces the
+exact Riemann fan with two waves bounding one intermediate state, chosen so
+the update stays conservative for any wave speeds that bracket the true
+ones. It is the 1D Euler milestone flux; [[numerics/fluxes/hll-vs-hllc|HLL vs
+HLLC]] records why the 2D path moved to the three-wave form.
 
-## Two-wave model
+## Construction
 
-HLL replaces the exact Riemann problem by three constant regions separated by
-two waves traveling at speeds `s_L <= 0 <= s_R` (when the interface speed is
-subsonic). The intermediate state is the unique value that satisfies the
-integral form of the conservation law, so the scheme is conservative for any
-choice of the two wave speeds:
+For faces whose wave fan straddles zero ($s_L \le 0 \le s_R$), the HLL flux
+is the unique constant state consistent with the integral conservation law
+across the two waves:
 
-```mermaid
-graph LR
-    subgraph "x/t = 0"
-        F
-    end
-    U_L -- "s_L" --> U_star
-    U_star -- "s_R" --> U_R
-```
+$$F = \frac{s_R\, F_L - s_L\, F_R + s_L\, s_R\,(U_R - U_L)}{s_R - s_L}$$
 
-For the 1D Euler equations with conserved state `U = (rho, m, E)` and
-physical flux `F(U) = (rho u, rho u^2 + p, u (E + p))`, the HLL flux is
+with $U = (\rho, m, E)$ the conserved state and
+$F(U) = (\rho u,\; \rho u^2 + p,\; u(E + p))$ the physical flux. Outside
+that window the flux degenerates to the upwind physical flux: $F_L$ when
+$s_L \ge 0$, $F_R$ when $s_R \le 0$. Conservatism holds for any
+$(s_L, s_R)$; only accuracy depends on the choice.
 
-- `F_L` when `s_L >= 0` (the interface sees only the left state),
-- `F_R` when `s_R <= 0` (only the right state),
-- otherwise
-  `F = (s_R F_L - s_L F_R + s_L s_R (U_R - U_L)) / (s_R - s_L)`.
+<!-- src-note: fortran/api/nuforkernels.f90 nfor_hll_flux lines 287-300 (rust wrapper crates/nufor-core/src/flux.rs hll_flux) -->
 
-## Wave speeds
+## Wave speeds: Davis bounds
 
-The kernel uses the Davis estimates
+The kernel brackets the face characteristics from the two states alone, no
+Roe average and no iteration:
 
-- `s_L = min(u_L - a_L, u_R - a_R)`
-- `s_R = max(u_L + a_L, u_R + a_R)`
+$$s_L = \min(u_L - a_L,\; u_R - a_R), \qquad s_R = \max(u_L + a_L,\; u_R + a_R)$$
 
-which bound the characteristic speeds at the face from the two states alone,
-with no Roe average and no iteration. `s_R - s_L` is strictly positive for
-admissible states (both sound speeds positive), so the denominator never
-vanishes. The arithmetic-average alternative is documented as inconsistent
-in the literature and is not used.
-
-## State validity
-
-The kernel recovers primitives, pressure, and sound speed on both sides
-through the [[numerics/foundations/eos|ideal-gas equation of state]] and applies the same
-admissibility rules as the EOS step: positive density and positive internal
-energy, all components finite. A face violating these rules fails with a
-structured numerical-failure code instead of producing a flux from an
-unphysical state.
-
-## Verification
-
-The kernel is tested in `crates/nufor-core/tests/hll.rs` against the
-published formula:
-
-- identical states return the physical flux (exact),
-- left- and right-supersonic faces return the physical flux of the upwind
-  state (exact),
-- the Sod face flux at `t = 0` matches the formula, momentum flux exactly 0.55,
-- generic subsonic faces match a Rust reimplementation of the formula,
-- several faces are processed in one call with per-face results,
-- non-positive density, non-positive internal energy, non-finite states,
-  invalid `gamma`, and mismatched or empty slices are rejected.
+Both sound speeds come through the [[numerics/foundations/eos|ideal-gas
+equation of state]], recovered from conserved states with the same
+admissibility rules ($\rho > 0$, $e_{int} > 0$, finite everywhere); a bad
+face fails with a structured error instead of producing a flux. The
+arithmetic-average alternative is documented inconsistent in the literature
+and not implemented.
 
 ```mermaid
 graph TD
-    U_L[conserved left state] --> P[recover primitives, p, a]
-    U_R[conserved right state] --> P
-    P --> S[Davis wave speeds s_L, s_R]
-    S --> B{branch}
-    B -- s_L >= 0 --> FL[F_L]
-    B -- s_R <= 0 --> FR[F_R]
-    B -- otherwise --> FM[middle-state formula]
+    UL["conserved left state"] --> PR["recover u, p, a"]
+    UR["conserved right state"] --> PR
+    PR --> S["Davis speeds s_L, s_R"]
+    S --> B{"location"}
+    B -- "s_L >= 0" --> FL["F_L"]
+    B -- "s_R <= 0" --> FR["F_R"]
+    B -- "otherwise" --> FM["middle formula"]
 ```
 
-## Related
+## Results
 
-- [[numerics/1d/euler|Numerics - 1D Euler milestone]]
-- [[numerics/foundations/eos|Numerics - Ideal-gas equation of state]]
-- [[numerics/foundations/state-grid|Numerics - 1D state and uniform grid]]
+| check | measured | gate |
+|---|---|---|
+| identical states | return the physical flux exactly | `crates/nufor-core/tests/hll.rs` |
+| supersonic left / right faces | upwind physical flux, exact | same |
+| Sod face at $t = 0$ | momentum flux 0.55 to machine precision (`tests/hll.rs` line 80) | same |
+| generic subsonic faces | match an independent reimplementation of the formula to 1e-12 | same |
+| rejection paths | non-positive $\rho$ / $e_{int}$, non-finite states, invalid $\gamma$, length mismatches | same |
+
+The flux is first-order accurate; the MUSCL layer on top of it buys the
+second order measured on [[numerics/2d/euler|the 2D solver page]].
 
 ## See also
 
 - [[numerics/fluxes/hll-vs-hllc|HLL vs HLLC]]
-- [[numerics/foundations/time-step|CFL time-step]]
-- [[numerics/1d/euler|1D Euler]]
-- [[numerics/2d/euler|2D Euler solver]]
+- [[numerics/foundations/eos|Ideal-gas EOS]]
+- [[numerics/foundations/time-step|CFL time step]]
+- [[numerics/1d/euler|1D Euler milestone]]
