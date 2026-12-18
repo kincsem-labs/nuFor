@@ -2,14 +2,11 @@
 title: Claim register
 ---
 
-Every quantitative claim the published docs make, and the artifact that
-produces it. Measured = read off a marched field or run log; gated = a shipped
-script re-measures it against a stored reference within tolerance; provisional
-values are drafts held out of publication; published reference = external paper.
+Every quantitative claim + the artifact producing it. measured = from a marched field/run log; gated = shipped script re-measures vs stored reference within tolerance; provisional = draft/unpublished; published reference = external paper.
 
 ## Aeroshell station sweep
 
-Published in `research/results.md` and the equilibrium-air page.
+Figures/narrative: `research/results.md`, `numerics/foundations/equilibrium-air`. Numbers live here.
 
 | claim | value | source | state |
 |---|---|---|---|
@@ -26,12 +23,11 @@ Published in `research/results.md` and the equilibrium-air page.
 | peak gradient against the reported flux | consistent with air conductivity over one cell | the marched field | measured |
 | station steps and wall time | 1398 to 2647 steps, 113 to 271 s | run logs | measured |
 
-Gate holds these against `reference.json` within 12% (fluxes), 6% (forces);
-the reference regenerates from a fresh sweep, never hand-edited.
+Gate holds these against `reference.json` within 12% (fluxes), 6% (forces); reference regenerates from a fresh sweep, never hand-edited.
 
 ## Trim anchor
 
-Published in `research/results.md`.
+Narrative: `research/results.md`.
 
 | claim | value | source | state |
 |---|---|---|---|
@@ -44,11 +40,7 @@ Published in `research/results.md`.
 
 ## Catalytic wall accommodation
 
-Published in `research/results.md` and the catalytic-walls page. Peak flux is
-withheld at every setting. The wall flow is out of the continuum range
-(gradient-length Kn peaks 937 fine / 134 coarse; >10% of cells above
-breakdown). Halving the cell drops the peak sevenfold in Kn and from 4.89 to
-1.23 MW/m2 -- resolution moves the number but does not clear the threshold.
+Series/figures: `numerics/foundations/catalytic-walls`. Peak flux WITHHELD: wall flow outside continuum (Kn peaks 937 fine/134 coarse; >10% cells above breakdown). Halving cell drops peak 7x in Kn and 4.89->1.23 MW/m2 — resolution moves the number, doesn't clear threshold.
 
 | claim | value | source | state |
 |---|---|---|---|
@@ -64,13 +56,11 @@ breakdown). Halving the cell drops the peak sevenfold in Kn and from 4.89 to
 | conductance | Wilke mixture of RP-1232 species conductivities | `species_props.rs` | measured |
 | earlier constant-conductance (4.93 W/m.K) claim, boundary-cell attribution | withdrawn; hot region smooth over several cells | review | withdrawn |
 
-The old 0.240 / 1.216 MW/m^2 pair came from an outside reporter using a
-closure temperature the march never used; not comparable with the march's
-own peak, do not cite.
+Old 0.240/1.216 MW/m^2 pair: closure temperature march never ran; not comparable, do not cite.
 
 ## Stagnation heating gate
 
-Published in `research/results.md` and the Fay-Riddell page.
+Narrative: `research/results.md`; bands: `numerics/foundations/fay-riddell`.
 
 | claim | value | source | state |
 |---|---|---|---|
@@ -80,12 +70,11 @@ Published in `research/results.md` and the Fay-Riddell page.
 | corrected closed form | 10.69 W/cm2 | CEA mixture transport at edge state | computed |
 | agreement | within 5%, closed form at lower band edge | band vs closed form | computed |
 
-`gates.py` recomputes the plateau, both bands, and the mean/ratio, and
-cross-checks the committed series against the run's chunk table.
+`gates.py` recomputes plateau, both bands, mean/ratio; cross-checks committed series vs run chunk table.
 
 ## Dissociating nitrogen cylinder
 
-Published in `research/results.md` and the five-species page.
+Narrative: `research/results.md`; fields: `numerics/foundations/five-species`.
 
 | claim | value | source | state |
 |---|---|---|---|
@@ -96,16 +85,11 @@ Published in `research/results.md` and the five-species page.
 | drag (eta=1 / non-catalytic) | Cd 1.904 / 2.431 | `drag_report.py`, 400x200 VTKs | measured |
 | far field flown vs declared | 220.0 K, 0.890 Pa, M20 vs 220 K, 0.89 Pa, M20 | gate in case dir | gated |
 
-Surface-integrated drag picks up post-shock pressures where the wrapped shock
-crosses surface cells; measurement-limited, not citable. The far-field repair
-(uniform seed carried air energy into a pure-N2 march; supersonic inflow put
-boundary pressure in the internal-energy slot) left standoff and peak
-fraction unchanged, peak T +0.8 kK. Gate reads `samples.csv`, so claims check
-without re-marching.
+Surface drag picks up post-shock p where wrapped shock crosses surface cells: measurement-limited, not citable. Far-field repair (seed carried air energy into N2 march; supersonic inflow put boundary p in internal-energy slot) left standoff/peak-fraction unchanged, peak T +0.8 kK. Gate reads `samples.csv`.
 
 ## Nozzle cold flow
 
-Published in `research/results.md` and the nozzle-cold-flow page.
+Narrative: `research/results.md`; figures: `numerics/2d/nozzle-cold-flow`.
 
 | claim | value | source | state |
 |---|---|---|---|
@@ -136,8 +120,7 @@ Published in `numerics/2d/spatial-reactions.md`.
 | worst relative error vs 0-D reactor step | 7.153e-12 | same | gated |
 | worst composition-sum error after pass | 1.110e-16 | same | gated |
 
-Both sides run the same `backward_euler_step`; match exact up to rounding,
-gate asserts < 1e-9.
+Both sides run the same `backward_euler_step`; match exact up to rounding, gate asserts < 1e-9.
 
 ## Per-cell reaction-set selection
 
@@ -164,7 +147,7 @@ historic constant reservoir runs unchanged.
 | drawn-mass accounting | sum dm equals level drop to 1e-9 | same | gated |
 | coupled smoke march | 23 steps, 2.489e-5 kg of 1.857e-2 kg fill, p_t 1.200e7 -> 1.198e7 pa | chamber-tank run log | measured |
 | tank law replays to marched record | all rows match replay to 0.0 relative; flux regime to 1.8e-13; invariant 2.3e-15 | `cases/tank-feed` gate | gated |
-| reservoir drains against chamber | 7.716061e-3 kg of 3.0e-2 kg over 1530 steps, 1.86588e7 -> 1.32552e7 pa; choked 428 steps, unchoked 1102 | same | gated |
+| reservoir drains against chamber | 7.716061e-3 of 3.0e-2 kg, 1530 steps; p_t 1.86588e7->1.32552e7 Pa; choked 428, unchoked 1102 | same | gated |
 
 ## Threaded slab-parallel chemistry
 
@@ -201,8 +184,7 @@ Published in `numerics/2d/film-injection.md`.
 | film area on gated wall | 0.010053 m2 | same | gated |
 | nitrogen fraction in receiving cell | 0.029762 | same | gated |
 
-Gate drives solver's own wall application through the same film enumeration;
-published mass flow is the mass the chamber took.
+Gate drives solver's own wall application via same film enumeration; published mass flow = mass chamber took.
 
 ## Engine wall condition bracket
 
@@ -229,12 +211,7 @@ Published in `numerics/2d/engine-wall-bracket.md` and
 | screen power at 0.2% whole-record drift | 90.95% of baseline-certified pairs; 0 of 800 escape at 0.1% | studies/power.json | measured |
 | cost of self-chosen window | 8.80-14.01 pp extra misses at weak drifts | studies/search.json | measured |
 
-Channels are path magnitudes; net duty is what the gas actually gave up --
-registered separately. Three cautions stand. Near-wall temperature drift on
-film/regen legs exceeds noise; absolute mass flow inherits chamber-ring
-uncertainty (claims rest on the paired contrast, not the absolute); horizon
-length was chosen during this campaign, registered for later runs rather than
-independently justified. Period is quoted as a plateau centre, not precise.
+Channels = path magnitudes; net duty = what gas gave up. Cautions: near-wall T drift on film/regen exceeds noise; absolute mass flow inherits ring uncertainty (claims rest on paired contrast); horizon chosen this campaign, not independently justified; period = plateau centre, not precise.
 
 ## Scale and momentum
 
@@ -250,8 +227,7 @@ Not published, tracked so the distinction is explicit.
 
 ## Equilibrium-air closures
 
-Cells read the CEA table; legacy face fits read the older surface fit. Both
-live in the same marches, held to a shared tolerance.
+Cells read CEA table; legacy face fits read older surface fit. Same marches, shared tolerance.
 
 | claim | value | source | state |
 |---|---|---|---|
@@ -261,46 +237,34 @@ live in the same marches, held to a shared tolerance.
 | cold states below 1.4e5 J/kg | outside shared domain (CEA floors at 200 K) | table limits | measured |
 | legacy p-to-energy inversion | misses up to 100% at p90 of envelope | lattice measurement | measured |
 
-Gate keeps the closures tied so a change turns it red instead of quietly
-moving a published number. Last row is why the legacy inversion is confined
-to case initialization. The march reads the closure, never inverts it.
+Gate keeps closures tied: change goes red, not quiet. Legacy inversion confined to case init; march reads closure, never inverts.
 
 ## NACA 2412 wall-treatment study
 
-Published in the README cut-cell section. Campaign trees under `plans/` are
-gitignored; the durable receipts are frozen in `cases/naca2412-wall-study/`
-(settled.csv, h50-series.csv, PROVENANCE.md).
+README cut-cell section. `plans/` campaign trees gitignored; receipts frozen in `cases/naca2412-wall-study/` (settled.csv, h50-series.csv, PROVENANCE.md).
 
 | claim | value | source | state |
 |---|---|---|---|
 | settled coefficients, cut lanes | C_D/C_L/L_D = 0.182/1.186/6.53 (h100), 0.115/0.953/8.33 (h200), 0.175/1.091/6.24 (h400), 0.1806/1.185/6.56 (h50) | settled.csv final rows | measured |
 | h50 marquee scale | 2572x876 = 2,253,072 cells, 34 chunks, 10.4 h wall | PROVENANCE.md, campaign ledger | measured |
 | convergence verdict rule | residual <= 30 held through a 500-step streak AND \|dC_D\|, \|dC_L\| < 2% across the chunk boundary | ledger CONVERGED rows quoted in PROVENANCE.md | measured |
-| staircase contrast | never reached the bar at any resolution; h400 stair ends with C_L -0.0718, residual 56.7 | settled.csv verdict rows | measured |
-| scheme caveat | first-order magnitudes shift with grid (C_D 0.115-0.182 band); compare within one scheme only; no experimental validation attached | settled.csv spread | stated limitation |
+| staircase contrast | never met bar at any resolution; h400 stair ends C_L -0.0718, residual 56.7 | settled.csv verdict rows | measured |
+| scheme caveat | first-order magnitudes shift with grid (C_D 0.115-0.182); compare within one scheme; no experimental validation | settled.csv spread | stated limitation |
 
 ## u+ checkerboard filter, skin-friction cross-check
 
-Published in `research/uplus-checkerboard.md` ("Follow-up: the
-experimental cross-check"). Analysis-only follow-up on PR #30's ablation
-pair: frozen t = 6.0 dumps distilled into `cases/uplus-validation/` with md5
-receipts; every number below re-measures from those CSVs through
-`analyze.py`, pinned bitwise by `cases/uplus-validation/gates.py`.
+`research/uplus-checkerboard.md`: analysis-only on PR #30 ablation pair. Frozen t=6.0 dumps in `cases/uplus-validation/` (md5 receipts); all numbers re-measure from CSVs via `analyze.py`, pinned bitwise by gates.py.
 
 | claim | value | source | state |
 |---|---|---|---|
 | sim Re_theta envelope at t = 6.0 | 302.7 / 515.8 / 820.9 (filtered arm), virtual leading edge x = -0.2 | coverage_envelope.csv | measured |
-| profile admissibility split | filtered 3/3 stations admissible; unfiltered 1/3 (downstream column overshoots U_inf by 30%, theta < 0) | coverage_envelope.csv | gated |
+| profile admissibility split | filtered 3/3 admissible; unfiltered 1/3 (downstream overshoots U_inf 30%, theta < 0) | coverage_envelope.csv | gated |
 | u+ band score, mid-station | 0.2078 unfiltered vs 0.0260 filtered (8x reduction) | sim_stations_t6.csv | gated |
 | local cf ratio on/off at t = 6.0 | +9.9% / +27.0% / -11.0% at the three stations | comparison_t6.csv | gated |
 | filtered cf vs ITTC-57 line | 1.11 / 1.13 / 1.22x — tight cluster above the line | comparison_t6.csv | gated |
 | unfiltered cf vs ITTC-57 line | straddles 0.89 .. 1.37x, scatter tracking band score | comparison_t6.csv | gated |
-| settle contrast, t >= 3 window | unfiltered mid falls 16.9% monotonically, downstream swings 23.5% with 2 sign flips; filtered stations hold inside 0.1% / 8.1% / 12.9% peak-to-trough | settle_summary.csv | gated |
-| staged reference coverage | T3A overlaps numerically only (in-band H >= 2.5, transitional); Princeton Smith & Smits starts at Re_theta 4601, above the sim ceiling | ref_t3a.csv, t3a_overlap.csv | measured |
-| absolute level | both arms sit 11..22% above an extrapolated correlation; no fully turbulent ZPG experiment reaches this band | comparison_t6.csv, t3a_overlap.csv | stated limitation |
+| settle contrast, t >= 3 window | unfiltered mid -16.9% monotonic; downstream +/-23.5%, 2 flips; filtered holds 0.1/8.1/12.9% pk-pk | settle_summary.csv | gated |
+| staged reference coverage | T3A: numeric overlap only (H>=2.5, transitional); Smith&Smits from Re_theta 4601 > sim ceiling | ref_t3a.csv, t3a_overlap.csv | measured |
+| absolute level | both arms 11..22% above extrapolated correlation; no fully turbulent ZPG experiment reaches this band | comparison_t6.csv, t3a_overlap.csv | stated limitation |
 
-The gate pins direction and bands, not accuracy: filtering moves cf out of
-artifact-driven scatter, but nothing staged closes the absolute level here.
-That row stays open until a lower-mu or longer-plate march lands inside the
-Smith survey band (Re_theta ~5k-13k), or a low-Reynolds turbulent reference
-set is staged.
+Gate pins direction/bands, not accuracy: filtering removes artifact scatter; nothing staged closes absolute level. Row open until lower-mu/longer march lands in Smith survey band (Re_theta ~5k-13k) or low-Re turbulent reference staged.

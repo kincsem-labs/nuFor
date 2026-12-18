@@ -2,59 +2,70 @@
 title: 2D Euler solver
 ---
 
-The two-dimensional extension of the finite-volume solver: an HLLC Riemann
-flux with MUSCL reconstruction and a van Leer limiter, time-marched to second
-order with an explicit two-stage (Heun) step. It builds directly on the 2D
-state, grid, and EOS modules.
+The two-dimensional finite-volume Euler solver: HLLC flux, van Leer MUSCL
+reconstruction, two-stage Heun time stepping. The inviscid core every later
+lane builds on.
 
-## Flux
+## Update
 
-`hllc_flux` computes the three-wave HLLC flux across an axis-aligned face from
-the left/right primitive states. Wave speeds use a PVRS pressure estimate so
-a rarefaction head is not under-ranked by a low-density neighbour, the star
-state follows Toro's closed form, and the pressure/density are floored to a
-small positive value so a reconstruction overshoot near a shock cannot poison
-the sound speed. The flux is returned in global `(mass, mx, my, energy)`
-components.
+$$U^{n+1} = U^n - \frac{\Delta t}{\Delta x}\left(F_{i+1/2} - F_{i-1/2}\right) - \frac{\Delta t}{\Delta y}\left(G_{j+1/2} - G_{j-1/2}\right)$$
+
+Conservative by construction. Ghosts fill per side before reconstruction
+([[numerics/2d/boundaries|boundaries]]); the flux code never branches on
+boundary type.
+
+<!-- src: crates/nufor-core/src/solver2d.rs advance2d_capped -->
 
 ## Reconstruction
 
-`face_states` reconstructs limited left/right interface values for each
-primitive with the van Leer (harmonic-mean) limiter, which is TVD and keeps the
-reconstructed value within the local data. With the limiter disabled the scheme
-falls back to piecewise-constant, first-order HLLC. The two are separated in
-the tests to show the order the limiter buys.
+Van Leer limiter on one-sided differences $d_m$, $d_p$:
 
-On a non-uniform rectilinear grid the limiter acts on physical one-sided
-gradients (real distances, not index differences) and the reconstruction
-extrapolates to the true face positions, with ghost centers reflected across
-the boundary faces. Uniform axes keep the scalar fast path bit for bit, and a
-uniform grid built through the stretched generator matches the plain one
-exactly, so existing cases are untouched.
+$$\tilde{p} = 0 \;\; (d_m d_p \le 0), \qquad \tilde{p} = \frac{2\, d_m\, d_p}{d_m + d_p} \;\; (\text{otherwise})$$
+
+Faces extrapolate half a cell each side; the reconstructed state stays inside
+the local data (TVD). `muscl = false` falls back to first-order
+piecewise-constant. Stretched grids limit physical gradients over true
+distances (`face_states_axis`).
+
+<!-- src: crates/nufor-core/src/solver2d.rs van_leer:12, face_states:25 -->
+
+## Flux
+
+Three-wave HLLC in the face frame; wave speeds from the PVRS pressure
+estimate:
+
+$$p^* = \max\!\left(0,\; \tfrac{1}{2}(p_L + p_R) - \tfrac{1}{2}(u_N^R - u_N^L)\,\bar\rho\,\bar a\right)$$
+
+Star states follow Toro's closed form; the flux picks $F_L$, $F_R$, $F^{*L}$,
+or $F^{*R}$ by contact position. $\rho, p$ floor at 1e-12. Derivation and
+receipts: [[numerics/fluxes/hll-vs-hllc|HLL vs HLLC]].
+
+<!-- src: crates/nufor-core/src/hllc2d.rs hllc_flux:56-152 -->
 
 ## Time stepping
 
-`advance2d` is a single explicit step (CFL-limited on the fast-characteristic
-speed over the cells); `advance2d_rk2` is the two-stage Heun predictor-corrector
-that gives second order in time so the MUSCL spatial accuracy is not masked by a
-first-order integrator.
+Two-stage Heun over the single-step operator $\mathcal{L}$:
 
-## Verification
+$$U^{(1)} = U^n + \Delta t_0\,\mathcal{L}(U^n), \quad U^{(2)} = U^{(1)} + \Delta t_1\,\mathcal{L}(U^{(1)}), \quad U^{n+1} = \tfrac{1}{2}\left(U^n + U^{(2)}\right)$$
 
-- Smooth isentropic vortex (Yee et al.) advected supersonically: the MUSCL
-  scheme converges at about second order (`order` measured just above 2) while
-  plain HLLC stays first order.
-- A two-dimensional Sod tube aligned with x reproduces the one-dimensional
-  solver to about one part in a hundred on every row.
-- Mass and energy are conserved to machine precision and density stays
-  positive.
+Each `advance2d` sizes its own $\Delta t$ from the fastest characteristic of
+the state it starts from, so $\Delta t_0$ and $\Delta t_1$ can differ
+slightly ([[numerics/foundations/time-step|CFL]]).
 
-The boundary handling here is simple transmissive ghost cells; supersonic
-inflow/outflow, slip-wall, and symmetry conditions are a separate milestone.
+<!-- src: crates/nufor-core/src/solver2d.rs advance2d_rk2:1293-1314 -->
+
+## Results
+
+| check | band | gate |
+|---|---|---|
+| vortex order, MUSCL | > 1.55 | `tests/2d_solver.rs` |
+| same faces, first order | < 1.15 | same |
+| x-aligned Sod rows vs 1D | worst diff < 0.02 | same |
+| mass drift, smooth run | < 1e-2 | same |
+| positivity | rho > 0 everywhere | asserted |
 
 ## See also
 
-- [[numerics/2d/state-grid|2D foundations]]
-- [[numerics/2d/oblique-shock|Oblique shock]]
 - [[numerics/fluxes/hll-vs-hllc|HLL vs HLLC]]
-- [[numerics/2d/boundaries|2D boundaries]]
+- [[numerics/2d/viscous|Viscous terms]]
+- [[numerics/2d/sa-model|Spalart-Allmaras model]]

@@ -2,44 +2,46 @@
 title: Shock reflection off a wall
 ---
 
-A plane oblique shock is one thing; when it runs into a solid wall it reflects,
-and the reflected shock plus the doubly compressed flow are fixed by the
-two-shock (Rankine-Hugoniot) solution. This is the standard shock-reflection
-benchmark: a supersonic stream turned by an incident shock and then turned back
-by its reflection off a slip wall.
+When an oblique shock meets a solid wall it reflects, and the reflected
+shock plus the doubly shocked state follow from applying the same oblique
+relations twice: once turning the stream into the wall, once turning it back
+parallel. This page is the two-shock (Rankine-Hugoniot) reference and the
+marched benchmark built from it.
 
-## Two-shock theory
+## Two-shock construction
 
-```mermaid
-flowchart LR
-    A["oncoming stream<br/>M1 = 2.5, rho = 1"] -->|"incident shock<br/>beta1 = 33.8 deg"| B["turned region<br/>M2 = 2.00"]
-    B -->|"reflected shock<br/>beta2 = 41.5 deg"| C["doubly shocked<br/>rho3 = 2.617, p3 = 3.948"]
-```
+Incident shock: incoming $M_1$ turned by $\theta$ gives $\beta_1$ and the
+post-incident state $(M_2, \rho_2/\rho_1, p_2/p_1)$ from the theta-beta-M
+relation ([[numerics/2d/oblique-shock|oblique shock]]). Reflection: the
+turned stream $M_2$ turns back by the same $\theta$ to become
+wall-parallel, giving the reflected shock $\beta_2$ and the doubly shocked
+state $\rho_3/\rho_1 = (\rho_2/\rho_1)(\rho_3/\rho_2)_i$, with pressures
+composing the same way. All quantities are the normal-shock jumps of the
+normal Mach components; no new physics enters.
 
-For an incoming M1 = 2.5 stream turned twelve degrees by the incident shock,
-the oblique-shock relations give the shock at beta1 = 33.8 degrees and a
-post-incident stream of M2 = 2.00. That turned stream then reflects off the
-wall: applying the same relations to M2 with the same twelve-degree turn back
-to wall-parallel gives the reflected shock at beta2 = 41.5 degrees and the
-doubly shocked state rho3 = 2.617, p3 = 3.948, flowing parallel to the wall.
+## Results (the shipped benchmark)
 
-## The benchmark
+Gate case: $M_1 = 2.5$, $\theta = 12$ deg, gamma = 1.4.
 
-`tests/shock_reflection.rs` lays all three regions out as the analytic steady
-field - the oncoming stream, the turned region between the two shocks, and the
-reflected region against the wall - and marches the solver over it.
+| region | analytic | assertion band | gate |
+|---|---|---|---|
+| incident shock angle beta1 | 33.80 deg | laid out as the analytic field | `crates/nufor-core/tests/shock_reflection.rs` |
+| turned-stream Mach M2 | 2.002 | region density within 0.09 asserted | same |
+| reflected shock angle beta2 | 41.53 deg | reflected region within 0.03 asserted | same |
+| oncoming density | 1.0 | stays within 0.02 asserted | same |
+| doubly shocked rho3 / p3 | 2.6168 / 3.9483 | held by the reflected-region assert | same |
 
-- the oncoming stream stays at rho = 1 within a third of a percent,
-- the reflected (doubly shocked) region holds rho3 = 2.617 within a percent,
-- the turned sliver between the shocks reads close to its analytic value.
+`tests/shock_reflection.rs` lays all three regions out as the analytic
+steady field and marches the solver over it.
 
-The reflection point itself is where the incident shock meets the wall, and a
-coarse Cartesian grid resolves that corner only approximately, so weak waves
-bleed outward from it as the run continues: the agreement is tightest over a
-short horizon and degrades slowly (about four percent of density over a run of
-one image time). The short-march check captures the steady two-shock state
-where it actually holds, and that slow degradation is itself instructive:
-it is exactly the sensitivity that a body-fitted or AMR grid removes.
+Agreement is tightest over a short horizon. The reflection point is where
+the incident shock meets the wall, a coarse Cartesian grid resolves that
+corner only approximately, and weak waves bleed outward from it as the run
+continues (about four percent of density over one image time on the shipped
+grid). That slow degradation is itself the measurement: it is exactly the
+sensitivity a body-fitted or AMR grid removes.
+
+<!-- receipt: analytic values recomputed from tests/shock_reflection.rs formulas; bands are the test assertions (lines 187-197) -->
 
 ## See also
 

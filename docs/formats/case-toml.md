@@ -2,20 +2,11 @@
 title: case.toml
 ---
 
-The case file is the reproducibility root of a nuFor run. A case
-directory holds `case.toml` plus, once a solver exists, `mesh/`, `results/`,
-`logs/`, and `research/`. Every number that defines a run lives in this one
-file, so a case can be archived, diffed, and re-run from scratch.
-
-The schema is versioned: `schema_version` must equal the version the binary
-understands (currently `1`). A case with a newer schema version is rejected
-instead of being mis-parsed. Validation is implemented in
-`crates/nufor-config` (Rust), which also exercises the example below as its
-canonical test fixture.
+`case.toml` = reproducibility root: every defining number lives here → archive/diff/re-run. Dir holds toml + solved outputs (`mesh/`,`results/`,`logs/`,`research/`). Schema versioned (=1; newer rejected). Validation: `nufor-config`.
 
 ## Full example
 
-The tutorial case, `cases/tutorial/case.toml` (Sod shock tube):
+Tutorial: `cases/tutorial/case.toml` (Sod):
 
 ```toml
 schema_version = 1
@@ -65,8 +56,7 @@ fields = ["rho", "u", "p"]
 
 ## Field reference
 
-Unlisted keys are rejected: a misspelled setting must fail loudly, never
-silently change a run.
+Unlisted keys rejected (misspelling = loud failure). Behavior links → owning page.
 
 | Key | Type | Required | Constraint | Meaning |
 |-----|------|----------|------------|---------|
@@ -74,88 +64,78 @@ silently change a run.
 | `metadata.name` | string | yes | non-empty | Case name, used in logs and results. |
 | `metadata.description` | string | no | | Free text: goal, expected result. |
 | `metadata.case_revision` | int | no (default 1) | >= 1 | Revision counter for the case definition. |
-| `physics.equations` | string | yes | `euler_1d` \| `euler_2d` \| `euler_3d` \| `euler_axi` \| `rans_2d_sa` | Equation set; the case-run wiring (`nufor run`) chooses the solver by this. `euler_axi` is axisymmetric Euler (see [[formats/case-body|the body section]]), `rans_2d_sa` the 2D Reynolds-averaged Navier-Stokes with Spalart-Allmaras. |
-| `physics.gamma` | float | yes | > 1 | Ratio of specific heats; with `eos = "eqair"` this is the fallback for degenerate cells only. |
-| `physics.eos` | string | no (default `perfect`) | `perfect` \| `eqair` \| `park2t` \| `park5` | Thermodynamic closure: constant-gamma perfect gas, equilibrium air via the CEA grid (see [[numerics/foundations/equilibrium-air|equilibrium air]]), two-temperature nitrogen with a live vibrational field (see [[numerics/foundations/two-temperature|two-temperature]]), or five-species finite-rate chemistry (see [[numerics/foundations/five-species|five species]]). |
-| `physics.gas` | string | no (default `air`) | `air` \| `n2` | Freestream composition for `eos = "park5"`: standard air (0.767 N2 / 0.233 O2 by mass) or pure nitrogen for the dissociation gates. |
+| `physics.equations` | string | yes | see list below | Equation set; `nufor run` chooses solver by this. |
+| `physics.gamma` | float | yes | > 1 | Specific-heat ratio; eqair fallback for degenerate cells only. |
+| `physics.eos` | string | no (default `perfect`) | see list below | Thermodynamic closure. |
+| `physics.gas` | string | no (default `air`) | `air` \| `n2` | Freestream composition for park5. |
 | `physics.gas_constant` | float | yes | > 0 | Specific gas constant, J/(kg K) in SI. |
-| `physics.mechanism` | string | no (default `li2004-h2`) | `li2004-h2` \| `gri30` | Chemistry mechanism for the reacting lane: the nine-species hydrogen mechanism or the 53-species methane mechanism. `gri30` needs `eos = "combustion"`. The lane fixes the width of the composition the march carries and writes (see [[numerics/2d/gri30-chemistry|GRI-Mech chemistry]]). |
+| `physics.mechanism` | string | no (default `li2004-h2`) | `li2004-h2` \| `gri30` | Reacting-lane mechanism; sets species width. `gri30` needs `eos = "combustion"`. |
 | `physics.unit_system` | string | no (default `si`) | `si` \| `nondim` | Unit convention for reported fields. |
 | `physics.reference` | table | no | rho, p, l > 0 | Nondimensionalization reference state. |
-| `physics.mu` | float | no | > 0 | Molecular dynamic viscosity; required for `rans_2d_sa`. For planar 2D euler cases, any positive value routes the run to the viscous march (see [[numerics/foundations/equilibrium-air#a-way-to-run-viscous|viscous closure]]). |
-| `physics.wall_temperature` | float | no (default 0) | >= 0 | Wall temperature in K for viscous 2D runs; 0 (or absent) means an adiabatic wall, any positive value a fixed-temperature (cold) wall. |
-| `physics.wall_emissivity` | float | no (default 0) | 0 <= epsilon <= 1 | Grey-body emissivity of the wall, for radiative heat exchange with the gas. One is a black wall. At engine temperatures radiation dominates the wall's heat load, so a wall drawn with conduction alone is not representative of a real chamber (see [[numerics/2d/engine-wall-bracket|engine wall bracket]]). Zero leaves the radiative term out. |
-| `physics.wall_film_coefficient` | float | no (default 0) | >= 0 | Film heat-transfer coefficient in W/(m² K), the actively cooled regime: the coolant flowing through the wall's channels takes energy from the gas at a rate set by this coefficient and the gas-to-wall temperature difference. Omitting it leaves the film out and the wall radiates only. |
-| `physics.pr` | float | no (default 0.72) | > 0 | Molecular Prandtl number for the heat flux. |
-| `physics.turbulence.nu_tilde_inf` | float | required with `rans_2d_sa` | > 0 | Freestream SA working variable; the usual convention is three times the molecular kinematic viscosity. |
-| `physics.turbulence.pr_t` | float | no (default 0.9) | > 0 | Turbulent Prandtl number for the eddy heat flux. |
-| `physics.turbulence.sa_production_filter` | string | no (default `"off"`) | `off` \| `even_odd` | How the SA production shear samples the velocity. `"off"` is the historical bare centered sampling and reproduces every existing march bit for bit; `"even_odd"` runs one binomial wall-normal filter step on the samples feeding the production shear, breaking the parity-selective feedback behind the near-wall u+ checkerboard ([[numerics/2d/sa-model|the sa model page]]). Serial-rust lane only; refuses under mpirun. |
-| `mesh.nx` | int | yes | >= 2 | Number of cells (x for 2D/3D). |
-| `mesh.x0` | float | yes | | Left domain edge. |
-| `mesh.x1` | float | yes | > x0 | Right domain edge. |
-| `mesh.ny` | int | no | >= 1 | Cells in y (required for euler_2d/3d; defaults to `nx`). |
-| `mesh.y0` | float | no | | Lower y edge (defaults to `x0`). |
-| `mesh.y1` | float | no | > y0 | Upper y edge (defaults to `x1`). |
-| `mesh.nz` | int | no | >= 1 | Cells in z (required for euler_3d; defaults to `nx`). |
-| `mesh.z0` | float | no | | Lower z edge (defaults to `x0`). |
-| `mesh.z1` | float | no | > z0 | Upper z edge (defaults to `x1`). |
-| `mesh.source` | string | no (default `uniform`) | `uniform` \| `file` \| `clustered` | `uniform` builds a grid from nx/x0/x1; `file` loads a structured mesh from `mesh.path`; `clustered` stretches the y axis toward a wall (see `first_cell`/`growth`/`cluster`). |
-| `mesh.path` | string | no | | Mesh file read when `source = "file"`. |
-| `mesh.format` | string | no | `vtk` \| `coordinates` | Mesh-file dialect when `source = "file"`; auto-detected when absent. `vtk` reads an ascii `RECTILINEAR_GRID` or `STRUCTURED_POINTS` block; `coordinates` reads per-axis face lists (one coordinate per line, `#`/blank between axes). |
-| `mesh.first_cell` | float | yes when clustered | > 0 | First-cell height at the refined side when `source = "clustered"`. |
-| `mesh.growth` | float | no (default `1.15`) | > 1 | Geometric growth ratio of successive cells on a clustered axis. |
-| `mesh.cluster` | string | no (default `wall`) | `wall` \| `channel` \| `top` | Which side a clustered mesh refines: the bottom wall, both walls symmetric (needs an even `ny`), or the top wall. |
-| `initial_condition.type` | string | yes | `uniform` \| `two_state` \| `blast` | IC shape. |
-| `initial_condition` (uniform) | rho, u, p | yes | rho, p > 0 | Constant state. `t` is optional and gives the state its temperature in kelvin; the reacting lane reads it, and a premix left at the temperature its own gas constant implies sits below the chain's ignition floor. |
-| `initial_condition` (two_state) | left, right | yes | rho, p > 0 per side | Left/right constant states, e.g. a shock tube (1D). Each side takes an optional `t`. |
-| `initial_condition` (blast) | radius, ambient, fireball | yes | radius > 0; rho, p > 0 | Over-pressured fireball in ambient surroundings; the natural 2D/3D shock-tube. |
-| `boundaries.left` | string | yes | `wall` \| `inflow` \| `outflow` \| `periodic` \| `profile_inflow` \| `slip_wall` \| `supersonic_inflow` \| `supersonic_outflow` \| `subsonic_outflow` \| `reservoir_inflow` \| `characteristic_inflow` \| `characteristic_outflow` | Left boundary condition. `profile_inflow` needs `[boundaries.inflow_profile]`; `supersonic_inflow` needs `[boundaries.inflow_state]`; `subsonic_outflow` and `characteristic_outflow` need `[boundaries.outflow_state]` for their back pressure; `characteristic_inflow` needs `[boundaries.inflow_state]` for its reservoir state; the full kind list lives in [[formats/case-body|the body section]]. |
-| `boundaries.right` | string | yes | same set | Right boundary condition. |
-| `boundaries.top` | string | no | same set | Top boundary, honored by the 2D solvers (default `outflow`). |
-| `boundaries.bottom` | string | no | same set | Bottom boundary, honored by the 2D solvers (default `outflow`). A `wall` side is no-slip, which is what the SA model expects at a solid surface. |
-| `boundaries.inflow_profile.type` | string | with a `profile_inflow` side | `blasius` \| `table` | How the inflow profile is prescribed. |
-| `boundaries.inflow_profile.leading_edge` | float | with `type = "blasius"` | | The virtual x station where the layer starts, strictly upstream of the inflow face (the similarity solution is singular at the edge itself, so an edge at or past the inflow plane is rejected). |
-| `boundaries.inflow_profile.path` | string | with `type = "table"` | | A profile file: one `y u v` row per line, y strictly increasing, `#` comments allowed. |
-| `numerics.flux` | string | yes | `hll` \| `hllc` | Riemann solver / approximate flux. |
-| `numerics.reconstruction` | string | yes | `first_order` \| `muscl` | Spatial reconstruction. Every lane honors it, including the cut-cell walls, which take the first-order update when the case asks for it. |
-| `numerics.cfl` | float | yes | in (0, 1] | CFL number for the explicit time step. |
-| `numerics.local_time_stepping` | bool | no (default false) | | Steady-state acceleration, not time-accurate. Each cell advances at its own acoustic and diffusion bound through a two-stage Heun sweep, and the viscous term advances at the same per-cell bound. Intermediate states are not conservative. On a mesh whose cell widths span a large ratio the one-stage form turns upward, so the two-stage form is what the flag selects. The default global-dt path remains the validated one for time-accurate runs. |
-| `time.final_time` | float | no (default 0) | >= 0 | Stop time. Zero means the case set no stop time. |
-| `time.max_steps` | int | no (default 0) | >= 0 | Hard cap on iterations. |
-| `time.residual_target` | float | no | > 0 | Early stop when the residual drops below this for `residual_streak` consecutive steps. The residual is the largest absolute change the step made to the conserved field. Every lane honours it: 1D, 2D, axisymmetric, curvilinear, 3D, and the MPI 2D path. The residual is measured on the conserved variables, so it carries energy units and the target has to sit above the per-step change the field actually makes. |
-| `time.residual_streak` | int | no (default 1) | >= 1 | How many consecutive steps must meet `time.residual_target` before the march stops. A single restart-induced dip no longer ends a long march. |
-| `time.restart_in` | string | no | | Seed the 2D run from this restart file instead of the initial condition; the file's mesh must match the case grid, and the run resumes at the file's time. |
-| `time.restart_out` | string | no | | Write a restart file to this path when the run ends (serial and MPI paths). |
-| `body` | table | no | | Optional immersed body; the shape set (`sphere_cone`, `sphere`, `polygon`) and keys live in [[formats/case-body|the body section]]. |
-| `boundaries.inflow_state` | table | with a `supersonic_inflow` or `characteristic_inflow` side | rho, p > 0 | The fixed state a supersonic inflow side carries (`v` optional, default 0; `t` optional, the inlet temperature in kelvin). A `characteristic_inflow` reads the same table as its reservoir state: the reservoir is expanded isentropically to the local face pressure. |
-| `boundaries.outflow_state` | table | with a `subsonic_outflow` or `characteristic_outflow` side | p > 0 | The back pressure a subsonic outflow holds. Only the pressure field is read; a density or velocity in the table is ignored. |
-| `boundaries.outflow_state.relaxation` | float | no | >= 0 | The dimensionless Rudy-Strikwerda relaxation factor a characteristic boundary uses. Zero makes the face perfectly non-reflecting, which cannot hold the mean pressure at the target. Absent means 0.25. |
-| `sponge.depth_cells` | int | no | >= 1 | Cells the damping band spans on each active edge. |
-| `sponge.absorption` | float | with `sponge` | > 0 | E-folds of acoustic amplitude the band absorbs during one transit of the band. The peak relaxation rate is derived from this number, the sound speed and the band's geometry, so the same setting absorbs the same amount on any grid. A rate in 1/s is not a usable setting: the same rate absorbs a wildly different fraction depending on the cell width. |
-| `sponge.edges` | string list | no | non-empty, `left` \| `right` \| `top` \| `bottom` | Which outer edges carry the band. Absent means all four. The band relaxes toward the freestream, so it belongs on the far-field edges, not on an outflow that carries a wake. |
-| `output.interval_steps` | int | yes | >= 1 | Write cadence in solver steps. |
-| `output.formats` | string list | yes | non-empty, `csv` \| `vtk` \| `hdf5` | Writers to run. |
-| `output.fields` | string list | yes | non-empty | Fields written, e.g. `rho`, `u`, `p`. |
+| `physics.mu` | float | no | > 0 | Dynamic viscosity; required for rans_2d_sa. Any positive value routes planar euler_2d viscous. |
+| `physics.wall_temperature` | float | no (default 0) | >= 0 | Wall K; 0 or absent = adiabatic, positive = cold wall. |
+| `physics.wall_emissivity` | float | no (default 0) | 0..1 | Grey-body emissivity; 0 omits radiation. See [[numerics/2d/engine-wall-bracket]]. |
+| `physics.wall_film_coefficient` | float | no (default 0) | >= 0 | Film coefficient W/(m^2 K), actively cooled regime; omit to leave film out. |
+| `physics.pr` | float | no (default 0.72) | > 0 | Molecular Prandtl number. |
+| `physics.turbulence.nu_tilde_inf` | float | with rans_2d_sa | > 0 | Freestream SA variable; usual: 3x kinematic viscosity. |
+| `physics.turbulence.pr_t` | float | no (default 0.9) | > 0 | Turbulent Prandtl number. |
+| `physics.turbulence.sa_production_filter` | string | no (default `off`) | `off` \| `even_odd` | Parity-selective filter breaking the u+ checkerboard. See [[numerics/2d/sa-model]]. Serial lane only; refuses under mpirun. |
+| `mesh.nx` | int | yes | >= 2 | Cells (x for 2D/3D). |
+| `mesh.x0`, `mesh.x1` | float | yes | x1 > x0 | Domain edges. |
+| `mesh.ny` / `nz` | int | no | >= 1 | y/z cells; default `nx`; required per dimension. |
+| `mesh.y0`,`y1`,`z0`,`z1` | float | no | nested pair valid | Axis edges; default the x pair. |
+| `mesh.source` | string | no (default `uniform`) | see list below | Grid builder. |
+| `mesh.path` | string | with source=file | | Mesh file read. |
+| `mesh.format` | string | no | `vtk` \| `coordinates` | File dialect; auto-detected when absent. |
+| `mesh.first_cell` | float | clustered: yes | > 0 | First-cell height at refined side. |
+| `mesh.growth` | float | no (default 1.15) | > 1 | Geometric growth ratio. |
+| `mesh.cluster` | string | no (default `wall`) | `wall` \| `channel` \| `top` | Side refined; `channel` needs even ny. |
+| `initial_condition.type` | string | yes | see list below | IC shape. |
+| `initial_condition` states | rho, u, p (+t opt.) | yes | rho, p > 0 | Uniform/two_state/blast payloads; reacting lane reads optional `t`. |
+| `boundaries.left`/`right` | string | yes | kind list below | Boundary conditions. |
+| `boundaries.top`/`bottom` | string | no (default `outflow`) | kind list below | 2D solvers; `wall` is no-slip, what SA expects. |
+| `boundaries.inflow_profile` | table | with profile_inflow | type `blasius` \| `table` | Prescribed inflow; blasius needs `leading_edge` strictly upstream. Table: `y u v` rows. |
+| `boundaries.inflow_state` | table | supersonic/characteristic inflow | rho, p > 0 | Fixed inlet state; optional `v` (0), `t` (K); reservoir expanded isentropically to face pressure. |
+| `boundaries.outflow_state` | table | subsonic/characteristic outflow | p > 0 | Back pressure; density/velocity entries ignored. |
+| `boundaries.outflow_state.relaxation` | float | no (default 0.25) | >= 0 | Rudy-Strikwerda factor; 0 = non-reflecting, cannot hold mean p. |
+| `sponge.depth_cells` | int | no | >= 1 | Damping-band width per edge. |
+| `sponge.absorption` | float | with sponge | > 0 | E-folds absorbed per transit; peak rate derived, grid-independent. |
+| `sponge.edges` | string list | no (all four) | left/right/top/bottom | Edges carrying the band; belongs on far-field edges. |
+| `numerics.flux` | string | yes | `hll` \| `hllc` | Riemann solver. |
+| `numerics.reconstruction` | string | yes | `first_order` \| `muscl` | Spatial reconstruction; honored everywhere incl. cut cells. |
+| `numerics.cfl` | float | yes | (0, 1] | CFL number. |
+| `numerics.local_time_stepping` | bool | no (default false) | | Steady-state Heun sweep, per-cell bounds. Not time-accurate; intermediates not conservative. |
+| `time.final_time` | float | no (default 0) | >= 0 | Stop time; 0 = none. |
+| `time.max_steps` | int | no (default 0) | >= 0 | Step cap; 0 = none. |
+| `time.residual_target` | float | no | > 0 | Early stop below target; residual = largest per-field change. See Termination. |
+| `time.residual_streak` | int | no (default 1) | >= 1 | Consecutive steps meeting target before stop. |
+| `time.restart_in` / `restart_out` | string | no | | Seed from restart (mesh matches; resumes at file time) / write at end. |
+| `body` | table | no | | Immersed body; shapes + keys in [[formats/case-body]]. |
+| `output.interval_steps` | int | yes | >= 1 | Write cadence, steps. |
+| `output.formats` | string list | yes | non-empty csv/vtk/hdf5 | Writers. |
+| `output.fields` | string list | yes | non-empty | Fields written. |
+
+Enumerated value lists:
+
+- `equations`: `euler_1d`, `euler_2d`, `euler_3d`, `euler_axi` ([[formats/case-body|body section]]), `rans_2d_sa` ([[numerics/2d/sa-model|SA model]])
+- `eos`: `perfect`, `eqair` ([[numerics/foundations/equilibrium-air|equilibrium air]]), `park2t` ([[numerics/foundations/two-temperature|two-temperature]]), `park5` ([[numerics/foundations/five-species|five species]])
+- `mesh.source`: `uniform`, `file` (reads `mesh.path`), `clustered` (`first_cell`/`growth`/`cluster`)
+- `initial_condition.type`: `uniform`, `two_state`, `blast` (fireball in ambient; natural 2D/3D shock tube)
+- boundary kinds: `wall`, `inflow`, `outflow`, `periodic`, `profile_inflow`, `slip_wall`, `supersonic_inflow`, `supersonic_outflow`, `subsonic_outflow`, `reservoir_inflow`, `characteristic_inflow`, `characteristic_outflow`
 
 ## Validation rules
 
-Parse errors (bad TOML, unknown keys, wrong types) reject the file
-immediately. After a successful parse the following value rules are checked,
-and every violation is reported at once:
+Parse errors (bad TOML/unknown keys/wrong types) → immediate reject. Post-parse value rules report all violations at once:
 
 - name non-empty; case_revision >= 1
 - gamma > 1; gas_constant > 0; reference rho/p/l > 0 when present
-- mu > 0 and pr > 0 when present; for `rans_2d_sa`, mu and the
-  `physics.turbulence` block are required with nu_tilde_inf > 0
-- nx >= 2; x1 > x0
-- every state has rho > 0 and p > 0
-- CFL in (0, 1]
+- mu, pr > 0 when present; rans_2d_sa requires mu + turbulence block with nu_tilde_inf > 0
+- nx >= 2; x1 > x0; every state rho > 0, p > 0; CFL in (0, 1]
 - final_time >= 0; residual_target > 0 when present; residual_streak >= 1
-- at least one termination criterion: final_time > 0, max_steps > 0, or a
-  residual_target
+- at least one termination criterion: final_time > 0, max_steps > 0, or residual_target
 - interval_steps >= 1; formats and fields non-empty
 
-A minimal `rans_2d_sa` case, a no-slip channel with the SA model:
+Minimal `rans_2d_sa` (no-slip channel):
 
 ```toml
 schema_version = 1
@@ -209,23 +189,7 @@ fields = ["rho", "u", "p"]
 
 ## Termination semantics
 
-Three criteria can end a run, and a case may set any combination of them:
-
-- `final_time` ends the run when the simulated time reaches it. The
-  default of zero means the case set no stop time.
-- `max_steps` ends the run when the step budget runs out.
-- `residual_target` ends the run early, once the residual drops to or
-  below it for `residual_streak` consecutive steps. The residual is the
-  largest absolute change the step made to the conserved field, per field.
-
-The stop time and the step cap are hard limits. The residual target is an
-additional early stop: it never extends a run past `final_time`. A case
-that sets only `max_steps` and `residual_target` runs until one of them
-fires.
-
-Every lane honours all three: 1D, 2D, axisymmetric, curvilinear, 3D, and
-the MPI 2D path. A run that carries a residual target reports the final
-residual and whether it met the target:
+Criteria (any combo): `final_time`, `max_steps`, `residual_target` (stop after `residual_streak` steps ≤ target; residual = max |Δfield|). Time/steps = hard limits; residual never past final_time. Honored 1D/2D/axi/curvi/3D/MPI. Residual-target run reports:
 
 ```
 steps: 1948
@@ -236,18 +200,11 @@ converged: true
 
 ## What is not stored here
 
-Solver identity (binary version and code revision) is stamped at run time into
-result and log provenance, not hand-edited into the case file. HDF5 holds the
-large numerical datasets; `case.toml` holds the interpretable description of
-the run: units, reference state, mesh source, boundaries, initial condition,
-termination criteria, and output fields all live here.
-
-## Related
-
-- [[architecture|Architecture]]
+Solver identity stamped at run time (not hand-edited). HDF5 = data; `case.toml` = interpretable desc (units/ref/mesh/BC/IC/termination/output).
 
 ## See also
 
+- [[architecture|Architecture]]
 - [[numerics/foundations/output|Output]]
 - [[numerics/foundations/restart|Restart]]
 - [[numerics/foundations/diagnostics|Diagnostics]]

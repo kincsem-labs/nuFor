@@ -2,222 +2,88 @@
 title: Cut cells
 ---
 
-The staircase mask is the cheap way to put a solid body on a Cartesian
-grid: freeze every cell whose center falls inside the body, and the wall
-the solver sees is the boundary of the frozen block, up to a full cell
-off the true surface wherever the surface runs oblique to the grid
-lines.
-
-Two safety rules extend the mask to concave bodies at high Mach. A
-cell center can sit just outside the surface while the body covers
-most of the cell (a horn notch or a leg gap narrower than the mesh):
-the wall pass seals its covered faces, but its open face carries the
-freestream flux, so the sliver drains or pumps and detonates within a
-few stages. Such cells classify solid instead, growing the body by at
-most 0.45 cells of the stair wall it already shows. And a fluid cell
-sealed on all four faces is a closed pocket the mesh cannot resolve:
-the mirror-wall stagnation pressure builds in it with no outflow to
-absorb it, so the march holds it at the inert reference like a solid
-cell. The positivity path keeps the same spirit: a drained cell resets
-to a vacuum seed rather than rescaling, because the rescale factor
-overflows to infinity once the density underflows. Without these rules
-a concave polygon at Mach 35 fails on step 0; the capsule survives on
-its smooth convex hull alone.
-
-Cut cells replace the staircase in the cut band with fractional
-geometry. A cell straddling the wall carries a fluid volume fraction and
-an open aperture on each of its four faces, the update sees how much of
-the cell and of each face is fluid, and surface quantities sample the
-true geometry instead of the mask band.
-
-The fractions live in `crates/nufor-core/src/cutcell.rs`, the march in
-`crates/nufor-core/src/cutcell_march.rs` (`advance2d_axi_cut`, built on
-the axisymmetric flux machinery, so the body is a solid of revolution).
-The staircase march stays untouched as the control: the cut path is a
-separate step function that reads precomputed fractions, and every
-measured claim below is a comparison against it.
+Cut cells replace the staircase mask's frozen-block wall with fractional geometry: a cell straddling the wall carries a fluid volume fraction and an open aperture per face; the update sees how much of the cell and each face is fluid. Fractions live in `crates/nufor-core/src/cutcell.rs`, the axisymmetric march in `cutcell_march.rs`; the staircase path stays as control.
 
 ## Fractions from the signed distance
 
-A cut cell is described by `CutFractions`: the fluid volume fraction
-`vol` and the open apertures `west`, `east`, `south`, `north`. The body
-is a signed distance function, positive in the fluid, and the fractions
-come from sampling it.
+A cut cell is described by `CutFractions`: fluid volume fraction `vol` and open apertures west/east/south/north. The body is a signed distance function, positive in fluid. The corner builder `cut_fractions_corner` samples the SDF at four corners, places edge crossings by linear interpolation, reads volume off the fluid polygon (shoelace area): exact for a planar interface, second order in interface position for smooth walls. Two rules carry correctness:
 
-Two builders exist. The midpoint builder samples four points per face
-and a 2x2 tensor product per cell, and it fails on thin slivers: all the
-volume samples can fall inside the solid while the face samples stay
-open, so the volume rounds to zero against open apertures and the update
-divides by the 1e-9 clamp, a billionfold amplification on the first
-step. The march uses the corner builder, `cut_fractions_corner`, which
-samples the signed distance at the four cell corners, places the edge
-crossings by linear interpolation, and reads the volume off the fluid
-polygon (the fluid corners plus the crossings, in order, by the
-shoelace area). It is exact for a planar interface and second order in
-the interface position for smooth walls, and a thin sliver keeps the
-positive volume its open aperture says it must have.
+- **Edge orientation.** On an edge whose endpoint samples are `a` then `b` of opposite sign, the crossing sits at $t = a/(a-b)$ from the first endpoint; fluid span is $t$ when the first endpoint is fluid, $1-t$ when solid. Backwards mirrors every aperture in the band.
+- **Zero-volume closure.** No fluid volume means solid; all four apertures close with it. A zero-volume cell holding an open aperture is the sliver failure moved from sampling into the update.
 
-Two rules inside the corner builder carry the correctness:
-
-- The edge orientation. On an edge whose endpoint samples are `a` then
-  `b` of opposite sign, the crossing sits at `t = a/(a-b)` from the
-  first endpoint. The fluid span is `t` when the first endpoint samples
-  fluid, and `1-t` when it samples solid. Getting this backwards
-  mirrors every aperture in the band.
-- The zero-volume closure. A cell with no fluid volume is solid, and
-  all four apertures close with it. The geometry and the update must
-  agree that the cell passes nothing: a zero-volume cell holding an
-  open aperture is the sliver failure again, moved from the sampling
-  into the update.
-
-Each cut cell also carries its embedded-boundary piece: the interface
-length comes from the aperture imbalance, which closes the geometry the
-way the discrete divergence does, and the interface normal comes from
-the signed distance at the cell center, falling back to the aperture
-direction when the caller provides none.
-
-The unit contracts live in
-`crates/nufor-core/tests/cutcell_geometry.rs`: the cut band is a proper
-band, with no lone cut cell isolated from cut or solid neighbors; the
-fractions vary smoothly along it, with no jump larger than a full cell
-band; and the total solid volume matches the analytic body to better
-than one cell. The builder's own tests pin the exact cases: a half-plane
-cut is exact, a diagonal gives the corner triangle's exact area and
-open spans, and a thin sliver keeps a positive volume with an open
-aperture.
+A midpoint builder (four points per face, 2x2 tensor per cell) exists but fails on thin slivers: volume samples fall solid while face samples stay open, rounding volume to zero against open apertures; the update then divides by the 1e-9 clamp — a billionfold amplification on step one. Each cut cell also carries its embedded boundary piece: interface length from aperture imbalance, normal from SDF at cell center falling back to aperture direction. Unit contracts: `tests/cutcell_geometry.rs` (band properness, smooth fraction variation, total solid volume within one cell of analytic; exact half-plane and diagonal cases pinned by builder tests).
 
 ## The fractional update
 
-One step, in divergence form:
+$$\partial_t U = -\frac{\sum_f \alpha_f A_f F_f - A_{eb} F_{eb}}{\alpha_V V} + S(r)$$
 
-$$
-\partial_t U = -\frac{\sum_f \alpha_f A_f F_f - A_{eb} F_{eb}}{\alpha_V V} + S(r)
-$$
-
-Each open face contributes its HLLC flux scaled by its aperture, with
-the annular face radii and the `p/r_c` geometric source carried over
-from the axisymmetric update unchanged. The solid part of the cell
-boundary contributes the embedded-boundary wall flux, and the whole
-divergence sum divides by the volume fraction. That division is the
-small-cell problem. The timestep is the global CFL step, the fastest
-wave over the fluid cells against the full cell width, never the
-fractional width. The small cells ride the stabilization instead of
-shrinking the march. One step runs the shared flux sweep, forms each
-fluid cell's fractional update with the wall flux joined into its
-divergence sum, applies the increments, then pools the cut band
-through the redistribution:
+Each open face contributes HLLC flux scaled by its aperture, carrying annular face radii and the $p/r_c$ geometric source from the axisymmetric update ([[numerics/2d/axisymmetric|axisymmetric]]). The solid part contributes the embedded-boundary wall flux; the whole divergence divides by volume fraction.
 
 ```mermaid
 flowchart LR
-    F["signed distance\nat corners"] --> C["corner builder:\nvol, apertures"]
-    C --> U["fractional update:\naperture-scaled HLLC\n+ EB wall flux"]
-    U --> S["state redistribution:\npool each cut cell\nwith fluid neighbors"]
+    F["signed distance<br/>at corners"] --> C["corner builder:<br/>vol, apertures"]
+    C --> U["fractional update:<br/>aperture-scaled HLLC<br/>+ EB wall flux"]
+    U --> S["state redistribution:<br/>pool each cut cell<br/>with fluid neighbors"]
     S --> N["march at global dt"]
 ```
 
 ## The wall flux
 
-The wall flux is a reflected-ghost HLLC pair in the wall-local frame:
-rotate the cell state so the axis aligns with the cell's outward wall
-normal, reflect the normal velocity, solve the pair, rotate the flux
-back. It enters the divergence sum with the same outward-positive sign
-as the open faces, and it carries the `dt` factor: the wall impulse is
-`dt` times flux times interface length, and dropping the `dt`
-overscales it by `1/dt`.
-
-The exact inviscid wall statement, zero mass, momentum `p n`, zero
-energy, was tried first. It rings. A momentum-only wall update with no
-dissipation oscillates, the timestep collapses toward 1e-6 while every
-state stays physical, and the run dies with no NaN and no negative
-density to flag it. The reflected pair's dissipation is load-bearing,
-not a defect. Its cost shows up at hypersonic walls.
+Reflected-ghost HLLC pair in the wall-local frame: rotate cell state so the axis aligns with outward wall normal, reflect normal velocity, solve, rotate back. Enters the divergence sum with open faces' outward-positive sign and carries the $dt$ factor: dropping it overscales impulse by $1/dt$. The exact inviscid statement (zero mass, momentum $p n$, zero energy) was tried first and rings: momentum-only wall update oscillates, timestep collapses toward 1e-6 while states stay physical, run dies with no NaN. The reflected pair's dissipation is load-bearing, not defect; its cost shows at hypersonic walls below.
 
 ## The small-cell problem
 
-The explicit update on a cell with volume fraction $\alpha_V$ is stable
-only at a timestep that shrinks with $\alpha_V$. A cell holding a
-thousandth of a volume at the global timestep is unstable by three
-orders of magnitude, and a global march cannot afford per-cell step
-sizes. Three families were built and measured on the Mach-2 sphere
-(180x90, the sphere validation case):
+The update on a cell with volume fraction $\alpha_V$ is stable only at a step shrinking with $\alpha_V$; a global march cannot afford per-cell steps. Three families measured on the Mach-2 sphere (180x90):
 
 | stabilization | outcome |
 |---|---|
-| improvised variants (stashed numerator, keep-rate scaling, receiver gating) | all failed: the handed-off excess is mass-rich and energy-poor, poisons receivers, and concentrates through chains |
-| Chern-Colella flux redistribution | diverged by t = 0.7: fluxes already moved the gas, the handoff moves it again |
-| Berger-Giuliani state redistribution | stable through t = 4.0, 17229 steps |
+| improvised variants (stashed numerator, keep-rate scaling, receiver gating) | all failed: handed-off excess is mass-rich, energy-poor, poisons receivers, concentrates through chains |
+| Chern-Colella flux redistribution | diverged by t = 0.7: fluxes moved the gas; handoff moved it again |
+| Berger-Giuliani state redistribution | stable through t = 4.0 (`tests/axi_sphere.rs` runs exactly this horizon) |
 
-Berger-Giuliani wins: a cut cell grows a ring of fluid neighbors until
-the pooled fluid volume reaches one full cell, each neighborhood takes a
-volume-weighted average of the updated states, and the final state is
-the average of the covering neighborhoods, with overlap counts so
-shared cells are not counted twice. The paper pools only cells below
-half a volume; near the axis the annular divergence amplifies the
-fractional update past what that threshold tolerates (stable only to
-about t = 1.1 on this case), so I pool every cut cell.
+Berger-Giuliani wins: a cut cell grows a ring of fluid neighbors until pooled volume reaches one full cell; each neighborhood takes a volume-weighted average; final state averages covering neighborhoods with overlap counts. Paper pools only cells below half volume (`SMALL_CELL_EPS = 0.5`, cutcell_march.rs line 37); near the axis the annular divergence amplifies the fractional update past that threshold (stable only ~t = 1.1 here), so nuFor pools EVERY cut cell. What stability buys is the surface read: at stagnation the cut march reads the isentropic compression where the staircase band reads low (its sampled cells sit a full cell off the surface). Cost: mixing irreversibility near the wall — bow-shock standoff shifts from the staircase value toward the loose side on the same grid (`tests/axi_sphere.rs` holds standoff within 40% of Ambrosio-Wortman either way).
 
-What the stable scheme buys is the surface read. At the stagnation
-point the cut march reads a density of about 4.0, the isentropic
-stagnation compression, where the staircase band reads 1.9 to 3.0
-because its sampled cells sit a full cell off the surface. The cost is
-mixing irreversibility near the wall: the measured bow-shock standoff
-shifts to 0.217 against the staircase's 0.317 on the same grid, with
-the Ambrosio-Wortman reference at 0.321.
+## The planar cut lane
 
-## The hypersonic limit
+Resolves the immersed wall as an exact embedded boundary segment rather than a staircase, with three pieces shared in spirit but not code:
 
-At Mach 22 two mechanisms defeat the scheme, both measured on the
-capsule case at two resolutions:
+**Sampling point.** Wall shear comes from a one-sided difference across wall distance measured from the cell's fluid-area CENTROID to the finite segment, not its supporting line. On the showcase graded mesh roughly half the cut cells have their Cartesian center inside the body while none has its fluid centroid inside (exact counts in an untracked audit note, described not quoted). Centroid and fluid area come from the same boundary pieces, so they agree by construction. Shear estimate is first order in wall distance; higher-order reconstruction can replace it without changing signs or segment integration.
 
-| mechanism | measurement |
-|---|---|
-| the wall pump: the reflected-ghost pair becomes a mirror-state Riemann problem whose star pressure pushes surface cells toward twice the stagnation pressure | 160-cell grid: stagnation Cp 3.91 to 3.99 (physical: about 1.7 to 1.9), C_A 1.86 to 1.91 (Newtonian: 0.603) |
-| the pool straddle: redistribution neighborhoods span 9 to 15 cells while the shock layer is 1 to 2 cells thick | the pooled surface reads average pre-shock and post-shock states |
+**Interior viscous flux.** Momentum only (heat conduction not yet in this lane): every face whose two cells both hold fluid gets face stress weighted by exact open length. Cell-centered gradients use true positions, so stretched meshes get metric-aware stencils; a gradient component whose stencil would read a solid cell falls back to one-sided interior difference through fluid cells only. Stress divergence divides by the cell's own fluid area, NEVER additionally by cell size — dividing by both shortens the answer by one factor of cell size, invisible at unit spacing, fatal at a hundredth. Two gates: same analytic field on unit-spaced and ten-times-finer meshes must return same force per unit area; cut-lane force must match reference `viscous2d` on uniform mesh with no body (y-component machine precision; x-component to truncation difference between two-point central and three-point quadratic stencils).
 
-The outcome: at 160 cells the run completes but over-reads the
-surface; at 640 it destroys the field within 700 steps, with more than
-ten thousand negative densities along the flank and the wake cut band.
-The C_A gap did not close through the plain cut-cell march: the honest
-staircase C_A of about 0.256 stayed flat across the 320, 640, and 1280
-runs, so the bias was systematic rather than a resolution artifact. The
-follow-ups landed after this passage was written: the h-box donor cap
-keeps the redistribution pool inside the 1 to 2 cell post-shock layer
-(`hbox_redist`), and the supersonic wall now uses the exact slip flux
-instead of the mirror HHLL pair, whose star pressure scaled with
-freestream Mach (pump ratio 1517x at Mach 22 unfixed, exactly 1.0 with
-the branch; `cases/wallpump/gate.json`). The Mach 22 capsule case peaks
-at 822 Pa against the Rayleigh-pitot 624 Pa, ratio 1.32, down from the
-roughly 2x-physical defect (`cases/capsule-peak-q/gate-mach22-fixed.json`).
+**Time step.** Update divides by fluid area, increment scales with inverse volume fraction; single global increment drives sliver cells (fluid fractions down at 1e-6 scale on the showcase graded mesh) to blow up within first sweep. Lane takes per-cell increment bounded by own fraction:
+
+$$\Delta t_{cut} = \mathrm{cfl}\, \alpha_V\, \frac{\Delta x_{min}}{s_{max}}$$
+
+Same idea as the axisymmetric redistribution weight; always two-stage Heun (one-stage per-cell form diverges on graded mesh even with volume bound). Reported physical step stays the global acoustic step from full-cell wave speeds: sliver bound belongs to one cell, would crawl physical time at a millionth of field rate. Gates: reported step equals start state's global step; mesh carrying a sliver still reports it.
+
+**Force integral.** Net wall force walks exact embedded boundary segments reading pressure from owning cut cell; pressure inward, no-slip viscous traction integrates over same segments, loads come out together. Against staircase lane's nearest-fluid sampling on showcase NACA 768 under linear pressure field, agreement within 1 percent relative (`tests/cutcell_planar_force.rs` asserts <= 1e-2).
 
 ## Conservation
 
-On a cut mesh the conserved quantity is volume-weighted: mass is the
-sum over fluid cells of `alpha * V * rho`, and energy likewise. Solid
-cells hold the quiescent reference state, not gas. An unweighted cell
-sum is the wrong quantity and shows a few percent of apparent drift
-that is not a leak.
+On a cut mesh conserved quantity is volume-weighted: mass $\sum_{fluid} \alpha V \rho$, energy likewise; solid cells hold quiescent reference, not gas. Unweighted cell sum shows few percent apparent drift that is NOT a leak. Contract: `tests/cutcell_conserve.rs`, sphere-cone closed slip-walled domain, 40 steps, volume-weighted mass/energy drift under 2e-2 / 3e-2. Interior fluxes telescope exactly in closed domain, remaining drift measures what wall treatment injects: first-order EB wall work, local error O($dt/\alpha_V$), redistributed but not fully cancelled. Real leaks during build (missing $dt$, broken telescope, unbalanced redistribution) all showed 10-100x larger.
 
-The contract is `crates/nufor-core/tests/cutcell_conserve.rs`: the
-sphere-cone inside a closed slip-walled domain, 40 steps, with the
-volume-weighted mass and energy drift asserted under 2e-2 and 3e-2. In
-a closed domain the interior fluxes telescope exactly, so whatever
-drift remains measures what the wall treatment injects. The band is
-first-order EB wall work rather than machine precision: the
-reflected-ghost wall flux does artificial work at the embedded
-boundary, with a local error of order `dt / alpha_V` that the state
-redistribution pools but cannot fully cancel. The real leaks met
-during the build, a missing `dt` on the wall flux, a broken flux
-telescope, an unbalanced redistribution, all showed up 10 to 100 times
-larger.
+## The hypersonic limit
+
+At Mach 22 two mechanisms defeat plain scheme, measured on capsule case at two resolutions:
+
+| mechanism | measurement |
+|---|---|
+| wall pump: ghost pair -> mirror-state Riemann; star pressure pushes cells to ~2x stagnation | 160-cell grid: stagnation Cp 3.91-3.99 (physical ~1.7-1.9), C_A 1.86-1.91 (Newtonian 0.603) |
+| pool straddle: redistribution neighborhoods span 9-15 cells; shock layer is 1-2 cells thick | pooled surface reads averaged pre/post-shock states |
+
+At 160 cells run completes but over-reads surface; at 640 destroys field within 700 steps (>10k negative densities along flank/wake cut band). Honest staircase C_A flat across 320/640/1280 runs: bias systematic, not resolution.
+
+Two fixes landed. h-box donor cap keeps pool inside post-shock layer (`hbox_redist`). Supersonic wall now uses exact slip flux instead of mirror pair, whose star pressure scaled with freestream Mach (pump ratio 1517x at Mach 22 unfixed, exactly 1.0 with branch, `cases/wallpump/gate.json`). Mach 22 capsule peaks 822 Pa vs Rayleigh-pitot 624 Pa, ratio 1.32, down from ~2x physical (`cases/capsule-peak-q/gate-mach22-fixed.json`).
+
+![Cut lanes versus staircase wall on NACA 2412: residual collapse and lift settlement per lane/resolution](../../img/cutcell-vs-staircase-convergence.png)
+
+Figure: residual (left log, target line 30) and lift coefficient (right) vs cumulative sweeps, first-order upwind, NACA 2412 at 12 deg. Cut lanes settle; staircase lanes oscillate or flip sign. Receipts: `cases/naca2412-wall-study/PROVENANCE.md`.
 
 ## See also
 
-- [[numerics/2d/axisymmetric|Axisymmetric Euler]], the annular update
-  whose flux machinery the cut march reuses
-- [[numerics/2d/supersonic-cylinder|Supersonic cylinder]], the
-  immersed-body mask the cut band replaces
-- [[formats/case-body|Immersed bodies and axisymmetric runs]], the
-  `[body]` case section that puts a solid in the domain
-- [[verification/axisymmetric-sphere|Sphere validation]], the Mach-2
-  case the stabilization was measured on
-- [[aeroshell|Aeroshell cross-check]], the Mach-22 capsule numbers
+- [[numerics/2d/axisymmetric|Axisymmetric Euler]], annular update reused
+- [[numerics/2d/supersonic-cylinder|Supersonic cylinder]], mask cut band replaces
+- [[formats/case-body|Immersed bodies]], `[body]` section
+- [[verification/axisymmetric-sphere|Sphere validation]]
+- [[aeroshell|Aeroshell cross-check]], Mach-22 numbers above

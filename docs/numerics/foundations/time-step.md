@@ -2,78 +2,45 @@
 title: CFL time-step control
 ---
 
-The 1D Euler solver advances explicitly, so every step must obey the
-Courant-Friedrichs-Lewy (CFL) condition: the numerical domain of dependence
-has to contain the physical one, otherwise the explicit update is unstable
-(Courant, Friedrichs & Lewy 1928).
+Explicit updates are conditionally stable: the step is capped by the fastest
+wave over the grid, recomputed from the current state every step.
 
-## Global step
+## The criterion
 
-Each step picks one global time step from the state on all cells:
+Over all cells, with $a$ the [[numerics/foundations/eos|sound speed]]:
 
-```
-s_max = max over cells of |u| + a
-dt    = cfl * dx / s_max
-```
+$$s_{\max} = \max_k \left(|u_k| + a_k\right), \qquad \Delta t = \mathrm{cfl}\,\frac{\Delta x}{s_{\max}}$$
 
-`s_max` is the largest characteristic speed of the 1D Euler system, and
-`a` is the ideal-gas sound speed from the [[numerics/foundations/eos|equation of state]]. Because
-every HLL face wave speed is a characteristic speed of
-one of its two adjacent cells, the cell-based maximum bounds every wave in
-the numerical flux, so a single pass over the cells is enough.
+`cfl` comes from `[numerics] cfl`, validated into $(0, 1]$; forward Euler
+with a first-order finite-volume update is stable at $cfl \le 1$, shipped
+cases run 0.4 to 0.5 ([[formats/case-toml|case format]]). Every HLL face wave
+speed is a characteristic speed of an adjacent cell, so one pass bounds all
+waves. `s_max` returns alongside `dt` for logging.
 
-## Stability
+<!-- src: fortran/api/nuforkernels.f90 nfor_cfl_dt:325-344; wrapper crates/nufor-core/src/cfl.rs -->
 
-The Courant number `cfl` comes from the case config's
-[[formats/case-toml|numerics.cfl]] and is validated to lie in `(0, 1]`. Forward Euler
-with a first-order finite-volume update is stable for `cfl <= 1`; values near
-one are the stability limit, and practice lands between 0.4 and 0.9 for
-nonlinear problems with shocks.
+The 2D solvers size against $\min(\Delta x, \Delta y)$ with
+$s_{\max} = \max_k(\max(|u_k|,|v_k|) + a_k)$ (`smax_of`, solver2d.rs).
 
-## Where it sits in the step loop
+## Per-cell variants
 
-```mermaid
-flowchart TD
-    U["conserved state U^n"] --> SP["s_max = max |u| + a"]
-    SP --> DT["dt = cfl * dx / s_max"]
-    DT --> F["face fluxes via HLL at t^n"]
-    F --> UP["U^(n+1) = U^n - dt/dx (F_r - F_l)"]
-    UP --> SP
-```
+- local time stepping: $\Delta t_k = \min(\mathrm{cfl}\, h_k / s_k,\; 0.25\, h_k^2 / D_k)$, residual form, steady targets only ([[numerics/2d/viscous|viscous]], `model_local_dts` axi.rs).
+- cut cells: extra volume-fraction factor ([[numerics/2d/cut-cells|cut cells]]).
 
-The step is recomputed from the current state every iteration, so `dt` shrinks
-automatically where the flow accelerates and grows again when it settles.
+Higher-order integrators keep the same wave-speed sizing per stage
+([[numerics/2d/euler|2D Euler]]).
 
-## Notes
+## Results
 
-- `s_max` is returned alongside `dt` so a driver can report the current CFL
-  activity in residuals and logs without a second pass.
-- The step uses the cell width `dx` of the uniform 1D grid from the
-  [[numerics/foundations/state-grid|grid geometry]]; the non-uniform and 2D cases later generalise
-  to `dt = cfl * min_i dx_i / s_max`.
-- Higher-order explicit time integrators (RK2, RK3) land after the baseline
-  solver and enlarge the usable stability region; the roadmap keeps forward
-  Euler as the reference.
-
-## Verification
-
-- Definition values on exactly representable states (`gamma = 2`, `p = 8`
-  make `|u| + a` and `dt` exact in binary).
-- The fastest cell in a mixed field sets the global step.
-- `dt` scales linearly with `cfl` and `dx`.
-- Invalid parameters (`cfl` outside `(0, 1]`, non-positive `dx`, `gamma <= 1`)
-  and inadmissible states (non-positive density or internal energy) are
-  rejected with structured errors.
-
-## Related
-
-- [[numerics/1d/euler|1D Euler milestone]]
-- [[numerics/foundations/eos|Ideal-gas equation of state]]
-- HLL flux
-- [[formats/case-toml|case.toml format]]
+| check | band | gate |
+|---|---|---|
+| definition values | exact in binary | `tests/cfl.rs` |
+| fastest cell governs | asserted | same |
+| scaling in cfl, dx | linear, asserted | same |
+| rejection matrix | structured errors | same |
 
 ## See also
 
+- [[numerics/foundations/eos|Ideal-gas EOS]]
 - [[numerics/fluxes/hll|HLL flux]]
-- [[numerics/foundations/positivity|Positivity]]
-- [[numerics/1d/euler|1D Euler]]
+- [[numerics/1d/euler|1D Euler milestone]]

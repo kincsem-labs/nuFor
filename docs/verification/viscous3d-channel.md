@@ -2,33 +2,30 @@
 title: 3D channel validation
 ---
 
-The 3D Poiseuille hold: the analytic parabolic profile between two
-no-slip plates, carried in a three-dimensional slab, driven by the
-equivalent pressure-gradient body force, and verified steady.
+The 3D Poiseuille hold: analytic parabola between two no-slip plates, driven
+by the balancing body force, verified by holding the exact steady state.
 
 ## Setup
 
-A slab of channel $[0, 0.5] \times [0, 1] \times [0, 0.25]$: no-slip
-plates at $y = 0$ and $y = 1$, transmissive everywhere else. The
-initial state is the exact parabola $u(y) = 4 u_{max} y (1 - y)$ with
-$\mu = 0.05$, $u_{max} = 0.05$, and the body force $B = 8 \mu u_{max}$
-that balances $\mu\, \partial^2 u / \partial y^2$ everywhere. The march
-runs `advance3d_visc_rk2` for a physical time of 0.05, about ten steps
-at the diffusion-capped increment.
+Slab $[0, 0.5] \times [0, 1] \times [0, 0.25]$, plates at $y = 0, 1$,
+transmissive elsewhere. Initial condition:
 
-## What is checked
+$$u(y) = 4\, u_{max}\, y (1 - y), \qquad B = 8 \mu\, u_{max}$$
 
-The recovered $u(y)$ at the streamwise mid-plane must remain the
-parabola at every spanwise station. The profile must neither decay
-(the viscous drain unbalanced) nor grow (the body force unbalanced),
-and must not vary in $z$ (the operator must not manufacture spanwise
-structure from a spanwise-invariant field). Density must stay positive.
+$B$ balances $\mu\, \partial^2 u / \partial y^2$ everywhere. Constants:
+$\mu = u_{max} = 0.05$, Pr = 0.72, marched to t = 0.05.
 
-Measured: the worst profile error over the whole cross-section is about
-$10^{-3}$, two percent of $u_{max}$, and spanwise invariance holds to
-roundoff.
+<!-- src: crates/nufor-core/tests/viscous3d_validation.rs:13-72 -->
+
+## Results
+
+| check | band | gate |
+|---|---|---|
+| worst profile error | < 1e-3 measured; assert < 1e-2 | `tests/viscous3d_validation.rs`:91 |
+| spanwise invariance | roundoff | same |
+| positivity | asserted | same |
 
 ## See also
 
 - [[numerics/3d/viscous|3D Navier-Stokes]]
-- [[numerics/2d/channel-flow|Channel flow (2D)]], the 2D original
+- [[numerics/2d/channel-flow|Channel flow (2D)]]

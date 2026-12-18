@@ -2,166 +2,76 @@
 title: 2D boundary conditions
 ---
 
-The 2D solver exposes a boundary condition on each of the four sides. A ghost
-cell is filled per side before the MUSCL reconstruction, so the flux step is
-unchanged.
+One condition/side; ghost filled before reconstruction → flux step never branches on BC type (only ghost values differ). Condition vocabulary w/ ghost rules as equations.
 
-## Conditions
+## Ghost-fill rules
 
-- Transmissive: the ghost copies the interior cell, and waves leave freely.
-  This is the default and the only behaviour the solver had before this step.
-- SlipWall: the ghost mirrors the velocity component normal to the wall and
-  copies density, pressure, and the tangential velocity. A closed slip box
-  conserves mass exactly and a uniform stream passes over a slip wall
-  undisturbed (both asserted in the tests).
-- NoSlipWall: both velocity components mirror, so the wall-average velocity
-  vanishes. The viscous pass adds the one-sided wall shear, so a boundary
-  layer develops against the wall.
-- SupersonicInflow: the ghost is held at a fixed freestream primitive state,
-  which a supersonic face cannot send a signal back into.
-- SupersonicOutflow: the ghost copies the interior, the standard exit for a
-  supersonic face.
-- ProfileInflow: the ghost carries a boundary-layer profile instead of one
-  uniform state. The profile prescribes u(y) and v(y) along the inflow plane
-  (evaluated at each row's true height, so it is correct on clustered meshes),
-  while density and pressure stay at the freestream values. Two sources: the
-  built-in Blasius laminar layer anchored at a virtual leading edge, or a
-  tabulated y/u/v file. The viscous pass uses the same profile for its ghost
-  gradient, so the incoming shear the layer feels matches what it carries.
-- ReservoirInflow: a subsonic stagnation-state inflow. The ghost expands
-  (pt, Tt) isentropically to the local interior face pressure, so the inflow
-  is not a fixed state: a compression wave traveling upstream meets a ghost
-  that answers with a denser, slower state, the acoustic feedback a
-  supersonic-inflow ghost cannot give. The tangential velocity is zero.
-  This is the chamber-inflow condition the nozzle case runs on.
-- ReservoirInflowRealGas: the same idea for a real-gas lane, where the
-  stagnation state is a composition rather than a temperature. The ghost
-  takes the interior cell's own pressure and temperature, the state the
-  face sees, and the velocity that follows from the reservoir's expansion
-  to that pressure. The mixture's own gamma comes from the closure at the
-  reservoir temperature, not from the shaping constant. A combustion case
-  selects it by asking for a `reservoir_inflow` on the left side; the
-  composition and the reservoir state come from the case's injection block.
+Interior cell holds $(\rho, u, v, p)$; $n$ = face normal. Rule = map interior (+case constants) → ghost:
 
-  The ghost's temperature is the chamber's, not the reservoir's. The gas
-  leaving a reservoir has expanded and mixed into the chamber by the time
-  it reaches the face, and the reservoir's own expansion runs colder than
-  the chamber's gas. That difference is not a rounding error: the
-  combustion closure's internal energy carries the formation offset, so a
-  temperature difference between the ghost and the cell is a megajoule
-  scale enthalpy difference. The face's energy flux would carry that
-  difference into the first column, the column would cool, its pressure
-  would fall, the ghost would thin, and the feed would run away.
-- An injector area: a chamber is fed through an injector at its head, not
-  across its whole face, so the reservoir inflow takes an optional
-  `injector_area` in square metres. Set it in the case:
+| condition | ghost rule |
+|---|---|
+| Transmissive (default) | copy interior: $(\rho, u, v, p)$ unchanged |
+| SlipWall | mirror the normal component: $u_n \to -u_n$, tangential velocity, $\rho$, $p$ copied |
+| NoSlipWall | mirror both velocity components: $\mathbf{u} \to -\mathbf{u}$, scalars copied; wall-average velocity vanishes |
+| SupersonicInflow | ghost pinned to fixed freestream $(\rho_\infty, u_\infty, v_\infty, p_\infty)$; no upstream signal propagation |
+| SupersonicOutflow | copy interior (standard supersonic exit) |
+| SubsonicOutflow | copy interior but pin ghost pressure to the fixed back value (`[boundaries.outflow_state]`) |
+| ProfileInflow | prescribe $u(y), v(y)$ at each row's true height; $\rho, p$ stay freestream |
+| ReservoirInflow | isentropic expansion of $(p_t, T_t)$ to the local interior pressure (below) |
+| ReservoirInflowRealGas | same idea, stagnation state a composition; ghost takes the interior cell's own $p, T$ |
 
-        [boundaries]
-        left = "reservoir_inflow"
-        injector_area = 7.2e-4
+<!-- src-note: crates/nufor-core/src/solver2d.rs ghost_value lines 281-302 (slip/no-slip/supersonic arms); reservoir arm lines 303-330 -->
 
-  An injector is a converging nozzle, and that shapes the whole feed. The
-  mass flux through it follows the nozzle relation between the tank state
-  and the chamber's pressure. Once the chamber sits below the tank by more
-  than the critical pressure ratio, the flow reaches a sonic exit and
-  chokes: the mass flow then follows the tank state and the injector's
-  area alone, and the chamber's pressure can no longer slow it down. Below
-  the critical ratio the injector runs unchoked and its flow follows the
-  chamber's pressure.
+Closed slip box → exact mass conservation; uniform stream over slip wall undisturbed (asserted `tests/2d_bc.rs`).
 
-  The feed's mass flow is the injector's area times the mass flux, spread
-  over the face the injector enters, so the chamber balances the throat
-  instead of either stalling or flooding. Nothing about the geometry is
-  assumed: the critical ratio and the choked flux come from the mixture's
-  own gamma and the tank's own state.
+## Reservoir inflow: the isentropic expansion
 
-  The injector sets the mass flow and leaves the ghost's state alone. A
-  ghost carrying the injector's own exit state would sit at the sound
-  speed against a slow chamber, and the cells next to the face would pile
-  up mass and drain their energy trying to match it. The injector's flow
-  reaches the chamber through the face, and the ghost's velocity is what
-  carries that flow.
+Subsonic inflow ≠ fixed state: ghost expands reservoir to face-seen p → upstream compression meets denser/slower ghost (acoustic feedback pinned inflow can't give). $c_p = \gamma R/(\gamma-1)$, $p_r = \max(p_{loc}/p_t, 10^{-9})$:
 
-  The face's flow area counts the fluid rows only. A chamber's wall
-  covers the rows above it, and those rows carry no flow, so counting
-  them would spread the injector's flow over a face the gas never sees
-  and quietly starve the chamber.
+$$T_{loc} = T_t\, p_r^{(\gamma-1)/\gamma}, \qquad \rho_{loc} = \frac{p_{loc}}{R\, T_{loc}}, \qquad u_{loc} = \sqrt{\max\!\left(2 c_p (T_t - T_{loc}),\, 0\right)}$$
 
-  The tank's density has to match its pressure and temperature. A tank at
-  120 bar and 3677 kelvin with a mixture constant of 527 j per kilogram
-  kelvin holds about 6.19 kilograms per cubic metre, and a tank density
-  that belongs to a different pressure quietly starves the chamber.
+(directed inward; tangential vel = 0.)
 
-  A chamber that runs on this holds its pressure. On a 240 by 60 grid
-  with a chamber, a throat and a bell, marched 3000 steps at a Courant
-  number of 0.05, the chamber sits at 66.1 bar against the 70 bar its
-  seed carried, the throat sits at 40.5 bar against the 40.54 bar an
-  equilibrium calculation gives for the same mixture, and no cell in
-  the domain falls below 2000 kelvin. That run's injector was 7.2
-  square millimetres, which passes the 4.01 kilograms per second a
-  choked throat of that mixture swallows.
-- SubsonicOutflow: the ghost copies the interior but pins the ghost
-  pressure to a fixed back value, the standard subsonic exit for the
-  pressure-ratio nozzle studies. The config surface is
-  `[boundaries] right = "subsonic_outflow"` with the back pressure read
-  from `[boundaries.outflow_state]`.
+<!-- src-note: crates/nufor-core/src/solver2d.rs ghost_value lines 318-330; characteristic.rs inflow_ghost is the lane-facing twin -->
 
-The two engine conditions live on the rust lanes (the axisymmetric and
-planar marches); the MPI Fortran core carries them as transmissive until
-its boundary vocabulary grows.
+Real-gas variant: stagnation state = composition; ghost takes interior cell's own p/T (face-seen state); mixture γ from closure at reservoir T. Ghost T = chamber's, not reservoir's: gas expanded+mixed by face; combustion closure's formation offset → ghost/chamber ΔT = MJ-scale enthalpy Δ. Wrong match → cools first col, drops p, thins ghost, runs feed away.
 
-## Use
+## Injector area
 
-    let bc = Boundaries2d {
-        west: Bc2d::SupersonicInflow { rho: 1.0, u: 1.5, v: 0.0, p: 1.0 },
-        east: Bc2d::SupersonicOutflow,
-        south: Bc2d::SlipWall,
-        north: Bc2d::SlipWall,
-    };
-    advance2d_rk2(&mut state, &grid, gamma, cfl, muscl, &bc)?;
+Chamber fed via injector (not full face) → `injector_area` (m²). Converging nozzle; flux from tank→chamber p follows isentropic relation, exit Mach
 
-A profile inflow is built once and shared by reference, since the condition
-carries the profile data:
+$$M_e^2 = \frac{2}{\gamma - 1}\left[\left(\frac{p_c}{p_t}\right)^{(\gamma-1)/\gamma} - 1\right]$$
 
-    let profile = BlasiusProfile::new(u_inf, nu, x_le)?.anchored_at(x_in);
-    let bc = Boundaries2d {
-        west: Bc2d::ProfileInflow {
-            profile: Arc::new(InflowProfile::Blasius(profile)),
-            rho: 1.0,
-            p: 1.0,
-        },
-        east: Bc2d::Transmissive,
-        south: Bc2d::NoSlipWall,
-        north: Bc2d::Transmissive,
-    };
+choke at $M_e = 1$; past that flux = f(tank state, A_inj) only. Choked mass flux:
 
-## What the profile condition is not
+$$\dot{m}_{choke} = \rho_t \sqrt{\gamma R T_t} \left(\frac{2}{\gamma+1}\right)^{\frac{\gamma+1}{2(\gamma-1)}} A_{inj}$$
 
-ProfileInflow is an inflow-plane prescription, not a far-field Riemann
-condition. It assumes the flow entering the domain is known, which is true
-for the laminar flat plate and for profiles measured or computed upstream.
-It is not a place to enforce a desired solution the interior disagrees with;
-the corner where the profile meets a wall or an outflow side always carries a
-small compatibility transient, and validation assertions should treat those
-stations accordingly.
+Below critical ratio → unchoked (flux ∝ chamber p). Flow area = fluid rows only (wall rows carry no flow; spreading over them starves chamber). No geometry assumed; critical ratio + choked flux from mixture γ + tank state.
 
-## Verification
+<!-- src-note: crates/nufor-core/src/axi.rs injector_mass_flow lines 237-275; feed_system.rs injector_flux mirrors it (tank blowdown seam) -->
 
-- A closed slip box keeps every cell exactly at its initial state and leaks
-  no mass.
-- A supersonic stream through a slip-wall channel with inflow/outflow stays
-  uniform to machine precision, so the walls introduce no spurious waves.
-- The Blasius hold: the analytic layer laid into a clustered grid and fed by
-  its own profile at the inflow is held to about two percent, and the
-  discrete skin friction matches the 0.664/sqrt(Re_x) correlation within a
-  few percent over the interior stations. See
-  [[numerics/2d/blasius|the Blasius validation page]].
+Injector sets mass flow, leaves ghost state alone (ghost at injector exit state → sound-speed vs slow chamber → cells pile mass, drain energy). Receipts: [[research/claim-register|register]].
+
+## Profile inflow caveats
+
+ProfileInflow: Blasius (anchored at virtual LE) or loaded y/u/v table, at each row's true height → clustered meshes get right station; viscous pass sees incoming shear. Inflow-plane prescription ≠ far-field Riemann: profile/wall/outflow corner carries small compatibility transient (validation accounts for it).
+
+## Lane coverage
+
+Engine conditions (ReservoirInflowRealGas, injector): rust lanes only; MPI Fortran core = transmissive until vocabulary grows.
+
+## Results
+
+| check | measured | gate |
+|---|---|---|
+| closed slip box | every cell held exactly at its initial state, no mass leak | `crates/nufor-core/tests/2d_bc.rs` |
+| slip-wall channel, supersonic | uniform to machine precision, no spurious wall waves | same |
+| Blasius hold on clustered grid | layer held ~2%; cf matches 0.664/sqrt(Re_x) at interior stations | `tests/blasius_hold.rs`, [[numerics/2d/blasius|Blasius page]] |
+| reservoir feedback | compression meets a denser ghost; smoke-march receipts in the register | [[research/claim-register|register]] |
 
 ## See also
 
 - [[numerics/2d/euler|2D Euler solver]]
 - [[numerics/2d/blasius|Blasius flat plate]]
 - [[numerics/2d/viscous|Viscous terms]]
-- [[numerics/2d/oblique-shock|Oblique shock]]
-- [[numerics/2d/shock-reflection|Shock reflection]]
-- [[numerics/2d/supersonic-cylinder|Supersonic cylinder]]
+- [[numerics/2d/tank-feed|Tank feed]], the blowdown coupling this feeds

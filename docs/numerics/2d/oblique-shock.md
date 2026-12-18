@@ -2,49 +2,34 @@
 title: Supersonic wedge and oblique shock
 ---
 
-A supersonic stream turning through a wedge is a canonical 2D compressible
-problem. The sharper the wedge, the stronger the oblique shock that detaches
-from it, and the whole shock is described exactly by the two-dimensional
-theta-beta-M relations - a closed-form reference the solver is checked
-against.
+A supersonic stream turning through a wedge is described in closed form by
+the theta-beta-Mach relations; an oblique shock is a steady solution, so the
+solver check is stationarity plus region averages against the exact reference.
 
-## The theta-beta-M relations
+## The relations
 
-For an incoming Mach number $M_1$ and a turn through the wedge angle
-$\theta$, the shock lies at an angle $\beta$ from the incoming direction,
-found on the weak branch from
+Weak branch, incoming $M_1$, turn $\theta$, shock angle $\beta$:
 
-$$\tan\theta = \frac{2}{\tan\beta}\,\frac{M_1^2\sin^2\beta - 1}{M_1^2(\gamma + \cos 2\beta) + 2}$$
+$$\tan\theta = \frac{2}{\tan\beta}\,\frac{M_1^2 \sin^2\beta - 1}{M_1^2(\gamma + \cos 2\beta) + 2}$$
 
-and the downstream state is the normal-shock jump across the normal
-component $M_1 \sin\beta$: density, pressure, and the downstream Mach all
-follow from the one-dimensional Rankine-Hugoniot relations.
+Downstream state, normal component $M_{1,n} = M_1 \sin\beta$:
 
-```mermaid
-flowchart LR
-    subgraph wedge turn
-        F["freestream<br/>M1, rho1, p1"] -->|"shock at beta"| T["turned stream<br/>M2, rho2, p2"]
-    end
-```
+$$\frac{\rho_2}{\rho_1} = \frac{(\gamma+1) M_{1,n}^2}{(\gamma-1) M_{1,n}^2 + 2}, \qquad \frac{p_2}{p_1} = 1 + \frac{2\gamma}{\gamma+1}\left(M_{1,n}^2 - 1\right), \qquad M_2 = \frac{M_{2,n}}{\sin(\beta - \theta)}$$
 
-For the gate case ($M_1 = 2$, $\theta = 10$ deg): $\beta = 34.3$ deg,
-$M_2 = 1.64$, $p_2/p_1 = 1.71$.
+<!-- src: crates/nufor-core/tests/oblique_shock.rs weak_shock_angle/shock_state:13-56 (same formulas) -->
 
-## Verification
+## Results (gate case, gamma = 1.4)
 
-`tests/oblique_shock.rs` takes M1 = 2 and a 10-degree turn, computes beta and
-the post-shock state from the relations, initializes a 2D domain split by a
-shock line at that angle (the turned stream below it, the free stream
-above) and marches with the solver. Because an oblique shock is a
-steady solution, the solver must keep it in place:
+| quantity | analytic | assert | gate |
+|---|---|---|---|
+| beta (M1 = 2, theta = 10 deg) | 39.31 deg | shock line fixed | `tests/oblique_shock.rs` |
+| rho2/rho1 | 1.4584 | region avg within 0.06 | same |
+| p2/p1 | 1.7066 | same march | same |
+| M2 | 1.641 | implied | same |
+| freestream rho | 1 | within 0.02 | same |
 
-- the free stream stays at rho = 1 exactly,
-- the turned region holds the analytic post-shock density to about a quarter
-  of a percent,
-- the shock line does not drift.
-
-Try the same exercise for a stronger turn (larger theta) and the post-shock
-state follows the relations until the shock detaches.
+Analytic values recomputed from the cited test formulas; bands are the
+test's own assertions. Larger turns follow the relations until detachment.
 
 ## See also
 

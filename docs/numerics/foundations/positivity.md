@@ -2,60 +2,69 @@
 title: Keeping the solution positive
 ---
 
-A compressible solver that allows density or pressure to go negative is not a
-solver - it is a crash with a stack trace. The 2D Euler module lives or dies by
-whether the reconstruction, the wave speeds, and the time step can be trusted
-to keep rho and p strictly above zero, so the machinery for that deserves its
-own note.
+A compressible solver that allows negative density or pressure is a crash
+with a stack trace. nuFor protects positivity structurally first (wave-speed
+ranking, CFL sizing, limiting) and keeps floors plus diagnostics for the
+corners those cannot reach. This page names each layer and where it lives.
 
-## Why anything goes negative at all
+## Why negatives appear at all
 
-The exact intercell average temperature of a compression is fine, but shocks
-and near-vacuum states are where discrete schemes slip. Write a cell in
-primitive variables and the flux is a smooth function of them; the problem is
-that the reconstruction extrapolates those primitives -- and extrapolation, by
-construction, is not bounded on the cell. A limiter that mis-ranks waves or a
-CFL that is too optimistic can overshoot exactly the cell that was already the
-densest or most rarefied, and the full multi-stage update then interpolates
-through a non-physical, negative intermediate.
+Reconstruction extrapolates primitives beyond the cell averages, and
+extrapolation is not bounded on the cell: a limiter that mis-ranks waves or
+an over-optimistic CFL overshoots exactly the densest or most rarefied
+cell, and the multi-stage update then interpolates through a negative
+intermediate. Shocks and near-vacuum states are where discrete schemes slip.
 
-## The two floors that matter first
+## Layer 1: wave-speed ranking (structural)
 
-The scheme clamps rho and p to a small positive floor (about 1e-12) before they
-touch a square root or a division, so a bad guess degrades to a slightly wrong
-but still finite state rather than a NaN that poisons the whole field. That is
-a safety net, not a fix -- the second, structural protection is the time step.
+Walking shock relations in the verification suites, the most common surprise
+was pressure estimated slightly negative by a Davis-style bounding estimate
+while the true Riemann problem was fine. The 2D/3D HLLC flux replaced crude
+contact bounding with the PVRS pressure estimate,
 
-## CFL and positivity
+$$p^* = \max\!\left(0,\; \tfrac{1}{2}(p_L + p_R) - \tfrac{1}{2}(u_N^R - u_N^L)\,\bar\rho\,\bar a\right),$$
 
-The global time step is the product of a CFL number and the fastest wave speed
-in the domain. For a centered scheme with a limiter this is a bona-fide
-positivity constraint: too high a CFL ratio and the local Riemann solution
-coalesces into a state that is no longer a convex combination of the two cell
-averages, and positive preservation is lost. The code keeps the default CFL at
-a conservative 0.5 for the multi-stage update, which is well inside the
-a-priori bound for positivity of the HLLC-family fluxes, and the diagnostics
-layer (`check_physical`) watches for the failure mode anyway, reporting a blow
-up reason instead of propagating garbage.
+whose explicit `max(0, .)` floor removes the systematically wrong ranking
+that manufactured those negatives
+([[numerics/fluxes/hll-vs-hllc|HLL vs HLLC]], hllc2d.rs lines 84-100). The
+floor stays for genuine corner cases; the ranking choice means it is almost
+never reached.
 
-## Where the linearization can mislead
+## Layer 2: state floors (defensive)
 
-Walking the shock relations in the verification suites, the single most common
-surprise was a pressure estimated as slightly negative by an early Davis-style
-wave-speed estimate while the true Riemann problem was perfectly fine. Picking
-the pressure-based (PVRS) wave speeds -- a closed-form estimate of p* from the
-left and right states rather than a crude bounding of the contact -- removed
-the systematically wrong ranking that manufactured those negatives in the first
-place. The floor stays for the corner cases; the wave-speed choice means it is
-almost never reached.
+The flux clamps $\rho$ and $p$ to 1e-12 before they touch a square root or
+a division (`rl = left.rho.max(1e-12)` and friends, hllc2d.rs lines 59-70),
+so a reconstruction overshoot degrades to a slightly wrong but finite state
+rather than a NaN that poisons the field. Sound speeds clamp at the same
+floor.
 
-The practical rule the code follows: preserve positivity structurally where you
-can (wave speeds, CFL, limiting), and keep a floor + diagnostics for the
-corners you cannot see coming.
+One caveat, stated plainly: the reacting lane carries an additional
+internal-energy floor tied to its chemistry closure, and the hypersonic
+lanes deliberately have none (`tests/internal_energy_floor.rs` asserts the
+equilibrium-air lane runs floor-free, because a hypersonic flow's internal
+energy legitimately goes negative against a zero floor).
+
+## Layer 3: CFL sizing (stability)
+
+Too high a Courant number and the local Riemann solution coalesces into a
+state that is no longer a convex combination of the cell averages, losing
+positive preservation. The step is sized from the fastest characteristic
+over the current state ([[numerics/foundations/time-step|CFL control]]);
+shipped cases run cfl 0.4 to 0.5, inside the a-priori band for the HLLC
+family. Cut cells add the volume-fraction bound
+([[numerics/2d/cut-cells|cut cells]]).
+
+## Layer 4: diagnostics (detection)
+
+`check_physical` scans the field for the failure mode anyway and reports a
+blow-up reason instead of propagating garbage
+([[numerics/foundations/diagnostics|diagnostics]]). On drained cells the
+reset policy is a vacuum seed rather than a rescale, because the rescale
+factor overflows once the density underflows.
 
 ## See also
 
 - [[numerics/foundations/eos|Ideal-gas EOS]]
 - [[numerics/fluxes/hll|HLL flux]]
-- [[numerics/foundations/time-step|CFL time-step]]
+- [[numerics/foundations/time-step|CFL time step]]
 - [[numerics/foundations/diagnostics|Diagnostics]]
