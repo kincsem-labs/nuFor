@@ -6,7 +6,7 @@ Every quantitative claim below lives in ONE place: [[research/claim-register|the
 
 ## Aeroshell station sweep
 
-Four trajectory stations at 22.5 degrees angle of attack, equilibrium air, viscous with a 300 K wall, marched to t = 15 ms: the sweep anchoring the hypersonic 2D path. Steps and wall time per station plot on [[numerics/foundations/equilibrium-air|the equilibrium-air page]]; per-station scalars live in [[research/claim-register#Aeroshell station sweep|the register]]. The rebuilt grid carries every station without clamping.
+Four trajectory stations at 22.5 degrees angle of attack, equilibrium air, viscous with a 300 K wall, marched to t = 15 ms: the sweep anchoring the hypersonic 2D path. Steps and wall time per station plot on [[numerics/foundations/equilibrium-air|the equilibrium-air page]]; per-station scalars live in [[research/claim-register|the register]]. The rebuilt grid carries every station without clamping.
 
 Wall heat flux comes from the march's own one-sided quadratic evaluator; run log and heartbeat read the same implementation, so nothing disagrees. Fields for all four shipped stations:
 
@@ -60,7 +60,7 @@ Wall heat flux comes from the march's own one-sided quadratic evaluator; run log
 
 ## Stagnation heating gate
 
-The Fay-Riddell case (`cases/cylinder-stagnation-fay`): Casseau Mach-20 nitrogen on a cylinder nose, 1000 K wall. The coarse grid never settled its conductor band: tangential spacing aliased the ~11 mm Hiemenz layer. A refined wall-clustered grid fixes it; the residual offset against the closed form was that form's transport property, not the solver. Bands: [[numerics/foundations/fay-riddell|Fay-Riddell]] and [[research/claim-register#Stagnation heating gate|the register]].
+The Fay-Riddell case (`cases/cylinder-stagnation-fay`): Casseau Mach-20 nitrogen on a cylinder nose, 1000 K wall. The coarse grid never settled its conductor band: tangential spacing aliased the ~11 mm Hiemenz layer. A refined wall-clustered grid fixes it; the residual offset against the closed form was that form's transport property, not the solver. Bands: [[numerics/foundations/fay-riddell|Fay-Riddell]] and [[research/claim-register|the register]].
 
 ## Cut-cell throat refinement
 
@@ -70,15 +70,15 @@ The chamber throat case walked the cut-cell lane against its own staircase refer
 
 The park5 chemistry gate (`cases/cylinder-m20-park5`): Mach 20 pure-nitrogen cylinder, five-species finite-rate chemistry, slip walls. Two faults used to bury the declared freestream (air energy seeded into a pure-N2 march; inflow putting boundary pressure in the internal-energy slot). Both fixed, and shock-layer scalars moved less than a kilokelvin: the enthalpy was always right.
 
-The reacting peak sits below the frozen ceiling, atomic fraction rising monotonically through the layer; the one-temperature lane dissociates faster than the two-temperature published runs. Standoff stays at the non-reacting value: a slip wall cannot reproduce the published reduction, which is a shock-layer thickening effect. Surface-integrated drag is measurement-limited here, not citable. Values: [[research/claim-register#Dissociating nitrogen cylinder|the register]]; fields: [[numerics/foundations/five-species|five-species]].
+The reacting peak sits below the frozen ceiling, atomic fraction rising monotonically through the layer; the one-temperature lane dissociates faster than the two-temperature published runs. Standoff stays at the non-reacting value: a slip wall cannot reproduce the published reduction, which is a shock-layer thickening effect. Surface-integrated drag is measurement-limited here, not citable. Values: [[research/claim-register|the register]]; fields: [[numerics/foundations/five-species|five-species]].
 
 ## Nozzle cold flow
 
-Liou's CDV nozzle, axisymmetric Euler at three exit pressure ratios, deep-converged. The supersonic leg is the cleanest gate: small centerline L2, negligible mass-flux spread, exit Mach slightly under 1D because the staircase wall pinches the throat. The subsonic leg trails 1D exit Mach with transients in its window. The shock leg captures the shock early: captured, not resolved. Numbers: [[research/claim-register#Nozzle cold flow|register]]; figures: [[numerics/2d/nozzle-cold-flow|nozzle cold flow]].
+Liou's CDV nozzle, axisymmetric Euler at three exit pressure ratios, deep-converged. The supersonic leg is the cleanest gate: small centerline L2, negligible mass-flux spread, exit Mach slightly under 1D because the staircase wall pinches the throat. The subsonic leg trails 1D exit Mach with transients in its window. The shock leg captures the shock early: captured, not resolved. Numbers: [[research/claim-register|register]]; figures: [[numerics/2d/nozzle-cold-flow|nozzle cold flow]].
 
 ## The trim anchor
 
-The trimmed capsule (`cases/aeroshell-capsule-trim`), radiation-equilibrium wall: peak surface pressure stays inside the retired table's ceiling, so the march never needed the rebuilt grid to finish. This is the case the wake visualizations come from, including the repository front-page header render. Numbers: [[research/claim-register#Trim anchor|the register]].
+The trimmed capsule (`cases/aeroshell-capsule-trim`), radiation-equilibrium wall: peak surface pressure stays inside the retired table's ceiling, so the march never needed the rebuilt grid to finish. This is the case the wake visualizations come from, including the repository front-page header render. Numbers: [[research/claim-register|the register]].
 
 ## MPI scaling
 
@@ -96,4 +96,4 @@ The real mechanism shows in the composition fields: atomic nitrogen collapses to
 
 $$q_{cat} = \sum_s h^0_s\, J_{s,wall}$$
 
-carries recombination formation enthalpy into the wall. Series table and figure set: [[numerics/foundations/catalytic-walls|the catalytic walls page]]; claim states: [[research/claim-register#Catalytic wall accommodation|the register]].
+carries recombination formation enthalpy into the wall. Series table and figure set: [[numerics/foundations/catalytic-walls|the catalytic walls page]]; claim states: [[research/claim-register|the register]].
