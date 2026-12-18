@@ -69,6 +69,10 @@ wall duty: 0.8647 MW leaving the gas into a 400 K wall
   film       0.4081 MW
 <!-- END TABLE report-line -->
 
+![the five legs and their measured duties](../../img/engine-wall-bracket-legs.png)
+
+<!-- receipt: cases/engine-wall-bracket/gates.json bracket[i] -->
+
 Radiation dominates conduction about fourfold at these temperatures. A coolant-backed wall floats above its coolant because some temperature difference is what drives heat inward at all; pinning it to the stated 400 K would erase the distinction the last two legs exist to measure.
 
 The gate contracts (`cases/engine-wall-bracket/gates.py`): adiabatic draws no heat; cooled walls draw heat; the coolant legs' duties differ (the liner's series resistance is real); the conjugate inner surface runs hotter than the bare wall's; each cooled leg's mass flow matches the choked relation on the chamber state that leg actually produced. That last contract replaced the fixed-chamber assumption the audit at `WALL_DIVERGENCE_AUDIT.md` withdrew. At fixed total pressure a cooler chamber passes less mass while the throat static pressure barely moves; the wall removes energy, so $p_0$ falls with $t_0$ and the effects partly cancel. Choking remains the sensitive observable, moving roughly as
@@ -278,4 +282,4 @@ The gate's exit code is the bracket's verdict. Plotting needs the system interpr
 
 Viscosity here is constant. A real liner has a boundary layer growing through contraction and bell, and roughness plus film cooling move effective heat transfer far more than bulk wall temperature does. This bracket bounds the wall temperature's effect on the throat state, the first question, not the last.
 
-The certificate rests on the last 0.386 ms of a 1.886 ms march and fourteen saved fields per leg. Against the 400-record trend-free calibration the screen declines 76.5 percent and certifies 94, a rejection rate for that named null. Power: resolves ~0.2 percent whole-record drift at 91 percent detection; inside the horizon, every baseline-certified pair at 0.1 percent or more. Bulk contrasts clear tolerance widely, so the qualitative result stands, but the departure-table margins are cleaner than the method earns. Closing that gap needs a denser march (field every fifty steps); page numbers still come from the coarser campaign until that lands.
+The certificate rests on the declared window of the whole march; its decline rate, resolution and detection sit in the calibration and powers blocks above, under a named null. Bulk contrasts clear tolerance widely, so the qualitative result stands, but the departure-table margins are cleaner than the method earns. Closing that gap needs a denser march (field every fifty steps); page numbers still come from the coarser campaign until that lands.
