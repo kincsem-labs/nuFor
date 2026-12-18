@@ -2,46 +2,48 @@
 title: 3D HLLC solver
 ---
 
-With the 3D state and grid in place, [32] adds the solver that actually moves
-it: the three-wave HLLC flux on all three face families, MUSCL reconstruction,
-and a two-stage time step. The validation confirms the three-dimensional path
-reproduces the known one-dimensional physics.
+The three-dimensional extension of the verified 2D scheme: the same
+three-wave HLLC flux on all three face families, van Leer MUSCL strips, and
+the two-stage Heun step. Validation runs the Sod tube inside a 3D box: if
+the 3D machinery is right, a 1D problem embedded in it must reproduce the
+classic profile exactly.
 
-## The flux
+## The flux across a family
 
-The 3D HLLC is the 2D scheme with a third velocity. Across any axis-aligned
-face the flow is rotated into the face frame (a normal component and two
-passive tangents), the two-wave star state is built the same way, and the extra
-tangent momentum is carried through unchanged. `hllc_flux3` takes an `axis`
-argument (0 = normal x, 1 = y, 2 = z) and returns a five-component flux. On
-uniform flow it reduces to the exact physical flux -- the test checks that
-directly.
+Across any axis-aligned face the flow rotates into the face frame: one normal
+component plus two passive tangents (`hllc_flux3`, axis 0/1/2 for normal
+x/y/z, hllc3d.rs line 27). The star state builds exactly as in 2D
+([[numerics/2d/euler|2D Euler]]); the extra tangent momentum rides through
+unchanged because pressure does no work along the face. On uniform flow the
+flux reduces to the exact physical flux, which the test asserts directly.
 
 ## The step
 
-`advance3d` walks the domain in three perpendicular sweeps -- one per face
-family -- reconstructing each primitive strip with the van Leer limiter,
-computing its HLLC fluxes, and adding the divergence to the conservative
-update. `advance3d_rk2` wraps the two-stage Heun step so MUSCL's second-order
-accuracy is not masked by first-order time integration.
+`advance3d` walks the domain in three perpendicular sweeps, one per face
+family, reconstructing each primitive strip with the van Leer limiter and
+adding the flux divergence conservatively; `advance3d_rk2` wraps the
+predictor-corrector pair so the spatial order is not masked by first-order
+time integration. The time step sizes from the fastest characteristic over
+the cells exactly as in 2D
+([[numerics/foundations/time-step|CFL control]]).
 
-## Verification
+## Results
 
-The Sod tube, a pure 1D problem, is run in a 3D box whose y and z directions
-are uniform. If the three-dimensional machinery is right, the x-profile must be
-exactly the classic Sod tube:
+The Sod tube (left rho 1, u 0, p 1; right rho 0.125, u 0, p 0.1; gamma 1.4)
+run in a box uniform in y and z:
 
-- the star plateau (between the rarefaction tail and the contact) reads 0.425
-  against the known 0.426,
-- the far-left and far-right states hold at rho = 1.0 and 0.125,
-- density stays positive throughout.
+| feature | exact value | assertion | gate |
+|---|---|---|---|
+| star plateau density (between rarefaction tail and contact) | 0.426 | within 0.05 asserted | `crates/nufor-core/tests/3d_flux.rs` line 104 |
+| far-left / far-right states | 1.0 / 0.125 | held | same file |
+| positivity | rho > 0 everywhere | asserted | same |
 
-All three hold, so the 3D step is a faithful extension of the verified 1D and
-2D paths rather than a guess.
+So the 3D step is a faithful extension of the verified 1D and 2D paths, not
+a parallel reimplementation to be trusted on faith.
 
 ## See also
 
 - [[numerics/3d/state-grid|3D foundations]]
+- [[numerics/3d/viscous|3D Navier-Stokes]], the diffusive layer
 - [[numerics/fluxes/hll-vs-hllc|HLL vs HLLC]]
 - [[operations/memory-budget|Memory budget]]
-- [[numerics/1d/sod|Sod verification]]
