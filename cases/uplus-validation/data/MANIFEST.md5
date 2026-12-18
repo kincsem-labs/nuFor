@@ -1,5 +1,11 @@
 b3877a782379c16b9c0c8124f8977664  grid_wallnormals.csv
 29afb43174095e92c0d2b70652474cb8  march_receipts.csv
+a2d3f01c3a1f56386f9aa38a067cebcf  ref_jaxa_zpgtbl1000.dat
+88ac1ac127418ec2b87a919d20fac74b  ref_jaxa_zpgtbl300.dat
+fe9b8efa083139e7f452b8c484b999af  ref_jaxa_zpgtbl600.dat
+e8d4f9c282de1fe19be33c1475567f1b  ref_jaxa_zpgtbl900.dat
+7635e71771363fec452f5bc529a0082b  ref_kth_li_re670_mean.txt
+a797827878d9e64e7794b5e68c8d2c4b  ref_kth_li_re800_mean.txt
 19d15a07ab074a2d16432ec3e3962597  ref_t3a.csv
 afcea138d22e8ac68f3774b1f96e081d  sim_cf_series.csv
 78a70eca15c22755ffeedbfcc38bf3ec  sim_profiles_t6.csv
