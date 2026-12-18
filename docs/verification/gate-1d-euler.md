@@ -2,52 +2,44 @@
 title: Gate A - 1D Euler milestone closed
 ---
 
-The one-dimensional Euler milestone is declared closed on evidence, not
-claims: every line below is either a checked-in regression test or a recorded
-measurement with its receipt path. This page is the sign-off record; the
-evidence lives on the cited pages and tests.
+The one-dimensional Euler milestone is closed on evidence: every line below
+is a checked-in regression test or a recorded measurement with its receipt
+path.
 
 ## What shipped
 
-- Finite-volume solver: HLL flux with Davis wave speeds, CFL step control,
-  reflective and transmissive ghost boundaries, residual and per-step log
-  ([[numerics/1d/euler|1D Euler]], [[numerics/fluxes/hll|HLL]]).
-- Ideal-gas closure with physical-validity rejection
+- FV solver: HLL flux, Davis speeds, CFL control, ghost boundaries, residual
+  log ([[numerics/1d/euler|1D Euler]], [[numerics/fluxes/hll|HLL]]).
+- Ideal-gas closure with validity rejection
   ([[numerics/foundations/eos|EOS]]).
-- Structured output: CSV history, VTK, HDF5, bit-exact binary restart
-  ([[numerics/foundations/output|output]], [[numerics/foundations/hdf5|hdf5]],
-  [[numerics/foundations/restart|restart]]).
-- CLI driver (`nufor run | mesh | inspect | export | history | benchmark |
-  watch`) and the live case console ([[numerics/tools/web-ui|case console]]).
-- Diagnostics: explicit termination reasons, physical-validity scan catching
-  NaN and negative pressure mid-run
+- CSV / VTK / HDF5 output, bit-exact restart
+  ([[numerics/foundations/output|output]], [[numerics/foundations/restart|restart]]).
+- CLI driver and live case console ([[numerics/tools/web-ui|console]]).
+- Diagnostics: termination reasons, mid-run NaN / negative-pressure scan
   ([[numerics/foundations/diagnostics|diagnostics]]).
 
 ## Verification evidence
 
 | claim | receipt | state |
 |---|---|---|
-| exact Riemann solver matches the published Sod star state | `crates/nufor-core/src/exact.rs riemann`, exercised by `tests/sod.rs` | gated |
-| Sod density L1 error shrinks under refinement (first order), positivity holds | `tests/sod.rs`: L1 < 0.03 at the shipped mesh, coarse > fine asserted | gated |
-| Lax strong tube stays positive and converges | `tests/lax.rs`: density positive, L1 < 0.06, coarse > fine | gated |
-| ladder: constant state, uniform advection, stationary shock, isentropic expansion | `tests/ladder.rs` | gated |
-| conservation to machine precision on a closed/reflective run | `tests/euler.rs`: relative mass and energy drift < 1e-10 | gated |
+| exact Riemann solver matches published Sod star state | `src/exact.rs`, exercised by `tests/sod.rs` | gated |
+| Sod L1 shrinks under refinement, positive | `tests/sod.rs`: L1 < 0.03, coarse > fine | gated |
+| Lax tube positive, converging | `tests/lax.rs`: L1 < 0.06 | gated |
+| ladder: constant / advection / stationary shock / expansion | `tests/ladder.rs` | gated |
+| conservation, reflective run | `tests/euler.rs`: drift < 1e-10 | gated |
 
-Numbers above are the tests' own assertion bands; the gates re-measure them
-on every run, so the table cannot drift from the code silently.
+Bands are the tests' own assertions; gates re-measure them every run.
 
-## Performance evidence
+## Performance
 
-Single-core baseline and its working-set characterization live in the
+Baseline and characterization live in the
 [[performance/optimization-ledger|optimization ledger]]; this page carries no
-perf numbers of its own (the roadmap makes the same vow).
+perf numbers.
 
 ## Sign-off
 
-All regression suites pass; `cargo clippy -D warnings` and
-`cargo fmt --check` clean; every change shipped with its docs in the same
-commit. The next milestone extends this state, grid, and solver into two
-dimensions ([[numerics/2d/euler|2D Euler]]).
+Suites pass, clippy and fmt clean, docs shipped with every change. Next:
+[[numerics/2d/euler|2D Euler]].
 
 ## See also
 
