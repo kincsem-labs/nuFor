@@ -2,16 +2,11 @@
 title: 2D boundary conditions
 ---
 
-The 2D solver exposes one condition per domain side. A ghost layer is filled
-per side before reconstruction, so the flux step itself never branches on
-boundary type; what changes is only the values the ghosts carry. This page
-is the condition vocabulary with each ghost rule stated as an equation.
+One condition/side; ghost filled before reconstruction → flux step never branches on BC type (only ghost values differ). Condition vocabulary w/ ghost rules as equations.
 
 ## Ghost-fill rules
 
-Let the interior cell adjacent to the face hold primitives $(\rho, u, v, p)$
-and let $n$ be the face normal direction. Every rule below is a map from the
-interior state (plus case constants) to the ghost state:
+Interior cell holds $(\rho, u, v, p)$; $n$ = face normal. Rule = map interior (+case constants) → ghost:
 
 | condition | ghost rule |
 |---|---|
@@ -27,77 +22,43 @@ interior state (plus case constants) to the ghost state:
 
 <!-- src-note: crates/nufor-core/src/solver2d.rs ghost_value lines 281-302 (slip/no-slip/supersonic arms); reservoir arm lines 303-330 -->
 
-A closed slip box therefore conserves mass exactly and a uniform stream runs
-over a slip wall undisturbed; both are asserted (`tests/2d_bc.rs`).
+Closed slip box → exact mass conservation; uniform stream over slip wall undisturbed (asserted `tests/2d_bc.rs`).
 
 ## Reservoir inflow: the isentropic expansion
 
-The subsonic inflow is not a fixed state. The ghost expands the reservoir to
-the pressure the face actually sees, so an upstream-traveling compression
-meets a denser, slower ghost: acoustic feedback a pinned inflow cannot give.
-With $c_p = \gamma R/(\gamma-1)$ and $p_r = \max(p_{loc}/p_t,\, 10^{-9})$:
+Subsonic inflow ≠ fixed state: ghost expands reservoir to face-seen p → upstream compression meets denser/slower ghost (acoustic feedback pinned inflow can't give). $c_p = \gamma R/(\gamma-1)$, $p_r = \max(p_{loc}/p_t, 10^{-9})$:
 
 $$T_{loc} = T_t\, p_r^{(\gamma-1)/\gamma}, \qquad \rho_{loc} = \frac{p_{loc}}{R\, T_{loc}}, \qquad u_{loc} = \sqrt{\max\!\left(2 c_p (T_t - T_{loc}),\, 0\right)}$$
 
-directed into the domain; tangential velocity zero.
+(directed inward; tangential vel = 0.)
 
 <!-- src-note: crates/nufor-core/src/solver2d.rs ghost_value lines 318-330; characteristic.rs inflow_ghost is the lane-facing twin -->
 
-The real-gas variant differs where it must: the stagnation state is a
-composition, the ghost takes the interior cell's own pressure and temperature
-(the state the face sees), and the mixture gamma comes from the closure at
-reservoir temperature.
-
-The ghost's temperature is the chamber's, not the reservoir's: gas leaving a
-reservoir has expanded and mixed by the time it reaches the face, and the
-combustion closure's formation offset makes a ghost/chamber temperature
-difference a megajoule-scale enthalpy difference. Matching it wrongly cools
-the first column, drops its pressure, thins the ghost, and runs the feed
-away.
+Real-gas variant: stagnation state = composition; ghost takes interior cell's own p/T (face-seen state); mixture γ from closure at reservoir T. Ghost T = chamber's, not reservoir's: gas expanded+mixed by face; combustion closure's formation offset → ghost/chamber ΔT = MJ-scale enthalpy Δ. Wrong match → cools first col, drops p, thins ghost, runs feed away.
 
 ## Injector area
 
-A chamber is fed through an injector at its head, not across its whole face,
-so ReservoirInflow takes an optional `injector_area` (m^2). The injector is a
-converging nozzle: the mass flux between tank state and chamber pressure
-follows the isentropic relation, with exit Mach
+Chamber fed via injector (not full face) → `injector_area` (m²). Converging nozzle; flux from tank→chamber p follows isentropic relation, exit Mach
 
 $$M_e^2 = \frac{2}{\gamma - 1}\left[\left(\frac{p_c}{p_t}\right)^{(\gamma-1)/\gamma} - 1\right]$$
 
-and the flux chokes at $M_e = 1$, past which the flow follows the tank state
-and injector area alone. Choked mass flux of the tank state:
+choke at $M_e = 1$; past that flux = f(tank state, A_inj) only. Choked mass flux:
 
 $$\dot{m}_{choke} = \rho_t \sqrt{\gamma R T_t} \left(\frac{2}{\gamma+1}\right)^{\frac{\gamma+1}{2(\gamma-1)}} A_{inj}$$
 
-Below the critical ratio the injector runs unchoked and the flux follows the
-chamber pressure. The face's flow area counts fluid rows only: wall-covered
-rows carry no flow, and spreading the injector's flow over them starves the
-chamber. Nothing about the geometry is assumed; the critical ratio and choked
-flux come from the mixture's own gamma and tank state.
+Below critical ratio → unchoked (flux ∝ chamber p). Flow area = fluid rows only (wall rows carry no flow; spreading over them starves chamber). No geometry assumed; critical ratio + choked flux from mixture γ + tank state.
 
 <!-- src-note: crates/nufor-core/src/axi.rs injector_mass_flow lines 237-275; feed_system.rs injector_flux mirrors it (tank blowdown seam) -->
 
-The injector sets the mass flow and leaves the ghost's state alone: a ghost
-carrying the injector's own exit state would sit at sound speed against a
-slow chamber, and the cells next to the face would pile up mass while draining
-energy to match it. Settled contract receipts for the shipped chamber run:
-[[research/claim-register|the claim register]].
+Injector sets mass flow, leaves ghost state alone (ghost at injector exit state → sound-speed vs slow chamber → cells pile mass, drain energy). Receipts: [[research/claim-register|register]].
 
 ## Profile inflow caveats
 
-ProfileInflow prescribes the entering flow (Blasius layer anchored at a
-virtual leading edge, or a loaded y/u/v table) evaluated at each row's true
-height, so clustered meshes get the profile at the right station and the
-viscous pass sees the shear the incoming layer carries. It is an inflow-plane
-prescription, not a far-field Riemann condition: the corner where the profile
-meets a wall or outflow side always carries a small compatibility transient,
-and validation assertions treat those stations accordingly.
+ProfileInflow: Blasius (anchored at virtual LE) or loaded y/u/v table, at each row's true height → clustered meshes get right station; viscous pass sees incoming shear. Inflow-plane prescription ≠ far-field Riemann: profile/wall/outflow corner carries small compatibility transient (validation accounts for it).
 
 ## Lane coverage
 
-The two engine conditions (ReservoirInflowRealGas, injector) live on the rust
-lanes (axisymmetric and planar marches); the MPI Fortran core carries them as
-transmissive until its boundary vocabulary grows.
+Engine conditions (ReservoirInflowRealGas, injector): rust lanes only; MPI Fortran core = transmissive until vocabulary grows.
 
 ## Results
 
