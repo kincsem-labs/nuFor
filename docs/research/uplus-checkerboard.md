@@ -230,3 +230,93 @@ schema locks included), clippy and fmt -D warnings clean, tools/case_gates.sh
 exit 0, and the default-off bit-exactness checkpoint comparison above. The
 mode-specific acceptance criterion (band-score gain with zero gate
 regressions) is met by the numbers in this section.
+
+## Follow-up: the experimental cross-check
+
+The merge left one question open: is the filtered cf closer to a real
+flat-plate measurement than the unfiltered one? I answered it against the
+staged reference sets and the analytic friction lines, analysis-only, no
+solver change and no rerun. Everything below derives from the archived
+t = 6.0 dumps of the ablation pair, frozen into `cases/uplus-validation/`
+with md5 receipts; `analyze.py` there regenerates every table offline and
+`gates.py` pins the results bitwise.
+
+### Coverage map first
+
+Both arms sit on the identical grid, identical schedule, virtual leading
+edge at x = -0.2 (the inflow profile's anchor), so Reynolds numbers count
+from there: Re_x = 1.82e5 / 3.32e5 / 5.35e5 at the three stations. At
+t = 6.0 the filtered arm occupies Re_theta 303 to 821, H 1.33 to 1.42.
+delta* and theta come from trapezoid integrals of the banked wall-normal
+u columns with the no-slip wall point prepended; the solver-reported cf
+recomputes from those same columns to 1.4e-7 relative, so the estimator
+is identical for both arms by construction.
+
+What the staged experiments cover:
+
+| source | Re_theta span | regime | overlap with the sim band |
+|--------|--------------|--------|---------------------------|
+| ERCOFTAC T3A (Rolls-Royce hot wire) | 219 to 1192 | transitional throughout | numeric only: 10 of 16 stations inside 303..821, but in-band shape factors stay >= 2.5 and cf tracks the laminar Blasius line within ~6% there |
+| Princeton Smith & Smits (Pitot surveys) | 4601 to 13189 | fully turbulent ZPG | none: starts 5.6x above the band ceiling |
+| ITTC-57 / Schoenhauer / Prandtl 1/7 lines | formula | turbulent correlations | evaluated at the sim's Re_x, ~2 decades below their classical ranges |
+
+So the honest statement before any comparison: no staged experiment is a
+fully turbulent zero-pressure-gradient plate inside the sim's Re_theta
+band. T3A overlaps numerically and nothing else; its transitional layers
+carry laminar-scale friction (cf/Blasius 0.94 to 0.99 across the whole
+overlapping stretch), which is exactly the quantity this comparison
+cannot resolve. The usable yardsticks are therefore the analytic lines
+plus internal-consistency adjudication between the arms.
+
+### The table
+
+At t = 6.0, cf local from the solver's own wall-derivative route:
+
+| x | Re_x | cf off | cf on | on/off | ITTC-57 | off/ITTC | on/ITTC | u+ band off | u+ band on | profile valid (off / on) |
+|---|------|--------|-------|--------|---------|----------|---------|-------------|------------|--------------------------|
+| 0.236 | 1.82e5 | 7.154e-3 | 7.861e-3 | +9.9% | 7.059e-3 | 1.01 | 1.11 | 11.3% | 4.8% | yes / yes |
+| 0.596 | 3.32e5 | 5.403e-3 | 6.864e-3 | +27.0% | 6.050e-3 | 0.89 | 1.13 | 20.8% | 2.6% | NO (max u/U = 1.046) / yes |
+| 1.084 | 5.35e5 | 7.405e-3 | 6.588e-3 | -11.0% | 5.396e-3 | 1.37 | 1.22 | 28.0% | 6.0% | NO (max u/U = 1.30, theta < 0) / yes |
+
+The settle behavior separates the arms further. Over the last half of the
+march the unfiltered mid-station cf slides monotonically downward (-16.9%
+from t = 3 to t = 6) while the unfiltered downstream station swings 23.5%
+peak-to-trough with 2 sign flips. Every filtered station is quiet by
+comparison: the upstream settles inside 0.1% peak-to-trough, while the
+mid and downstream stations decay monotonically through the whole window
+(-7.6% and -12.1%, never one rise), without a single sign flip. What
+remains is a weak coherent residual: at t = 6 the mid-station band score
+still reads 2.6%, against 20.8% unfiltered.
+
+![Skin friction at t=6.0: both arms against the analytic lines](../img/uplus-validation-cf.png)
+
+### Verdict on the ~20% cf-split question
+
+Filtering moves cf away from artifact-driven scatter, not toward a proved
+experiment. Concretely:
+
+1. At the downstream station the choice is forced without any experiment.
+   The unfiltered column overshoots the freestream by 30% and its
+   momentum integral comes out negative (theta = -1.0e-3); a profile that
+   disagrees with its own momentum budget cannot support a wall-shear
+   claim. The saturated mode corrupted the resolved layer, not just the
+   diagnostic. The filtered reading is the defensible one by internal
+   consistency alone.
+2. Elsewhere the filtered arm clusters: +11% / +13% / +22% over the
+   ITTC-57 line at the three stations, a tight family, while the
+   unfiltered arm straddles the same line from 0.89x to 1.37x with the
+   scatter tracking its band score (worst station, worst deviation). With
+   both lines extrapolated ~2 decades below their classical range, that
+   clustering is consistency evidence, not accuracy proof.
+3. The split magnitude brackets the earlier "~20%" estimate: +9.9% /
+   +27.0% / -11.0%, sign set by whether the mode pushed the local layer
+   toward collapse (mid) or overshot it (downstream).
+
+Remaining caveat, stated plainly: the absolute level is not
+experimentally closed. Both arms sit 11 to 22% above an extrapolated
+correlation, and no staged fully turbulent reference reaches down into
+Re_theta 303..821 to arbitrate. Closing it takes a run, not an analysis:
+a lower-mu or longer-plate march that lands inside the Smith survey band
+(Re_theta ~5k-13k), or a low-Reynolds turbulent reference set staged here.
+Until then the claim register carries the bounded result above, and the
+open row is the higher-Re march, not the filter.
