@@ -124,7 +124,7 @@ The kinds join the existing set (`wall`, `inflow`, `outflow`,
 | `supersonic_inflow` | Fixed supersonic inflow state; see `[boundaries.inflow_state]` below. |
 | `supersonic_outflow` | Supersonic outflow: the ghost copies the interior state, waves leave freely. |
 | `subsonic_outflow` | Subsonic outflow at a fixed back pressure; see `[boundaries.outflow_state]` below. |
-| `reservoir_inflow` | Ghost = isentropic expansion of a (pt, tt) reservoir to local pressure; the chamber injector treatment. |
+| `reservoir_inflow` | Ghost = isentropic expansion of (pt, tt) reservoir to local pressure; chamber injector treatment. |
 | `characteristic_inflow` | Linearized-Euler characteristic decomposition: incoming acoustic waves are imposed, not reflected. Reservoir state from `[boundaries.inflow_state]`. |
 | `characteristic_outflow` | Characteristic decomposition: outgoing acoustic waves leave instead of reflecting. Back pressure from `[boundaries.outflow_state]`. |
 
