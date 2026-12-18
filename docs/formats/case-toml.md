@@ -2,11 +2,11 @@
 title: case.toml
 ---
 
-The case file is the reproducibility root of a run: every number that defines a run lives here, so a case can be archived, diffed, and re-run from scratch. A case directory holds `case.toml` plus, once solved, `mesh/`, `results/`, `logs/`, `research/`. The schema is versioned (`schema_version = 1`); newer versions are rejected, never mis-parsed. Validation lives in `crates/nufor-config` (Rust), which exercises the example below as its canonical fixture.
+`case.toml` = reproducibility root: every defining number lives here → archive/diff/re-run. Dir holds toml + solved outputs (`mesh/`,`results/`,`logs/`,`research/`). Schema versioned (=1; newer rejected). Validation: `nufor-config`.
 
 ## Full example
 
-The tutorial case, `cases/tutorial/case.toml` (Sod shock tube):
+Tutorial: `cases/tutorial/case.toml` (Sod):
 
 ```toml
 schema_version = 1
@@ -56,7 +56,7 @@ fields = ["rho", "u", "p"]
 
 ## Field reference
 
-Unlisted keys are rejected: a misspelled setting fails loudly, never silently changes a run. Cells state values and constraints; behavior links go to the owning page.
+Unlisted keys rejected (misspelling = loud failure). Behavior links → owning page.
 
 | Key | Type | Required | Constraint | Meaning |
 |-----|------|----------|------------|---------|
@@ -125,7 +125,7 @@ Enumerated value lists:
 
 ## Validation rules
 
-Parse errors (bad TOML, unknown keys, wrong types) reject immediately; after parse, value rules check and report every violation at once:
+Parse errors (bad TOML/unknown keys/wrong types) → immediate reject. Post-parse value rules report all violations at once:
 
 - name non-empty; case_revision >= 1
 - gamma > 1; gas_constant > 0; reference rho/p/l > 0 when present
@@ -135,7 +135,7 @@ Parse errors (bad TOML, unknown keys, wrong types) reject immediately; after par
 - at least one termination criterion: final_time > 0, max_steps > 0, or residual_target
 - interval_steps >= 1; formats and fields non-empty
 
-Minimal `rans_2d_sa` case (no-slip channel, SA model):
+Minimal `rans_2d_sa` (no-slip channel):
 
 ```toml
 schema_version = 1
@@ -189,7 +189,7 @@ fields = ["rho", "u", "p"]
 
 ## Termination semantics
 
-Three criteria, any combination: `final_time` (simulated time reached; 0 = none), `max_steps` (budget spent), `residual_target` (early stop after `residual_streak` consecutive steps at/below target; residual = largest absolute per-field conserved change). Time and step cap are hard limits; residual never extends past `final_time`. All three honored by 1D, 2D, axisymmetric, curvilinear, 3D, and MPI 2D. A run carrying a residual target reports:
+Criteria (any combo): `final_time`, `max_steps`, `residual_target` (stop after `residual_streak` steps ≤ target; residual = max |Δfield|). Time/steps = hard limits; residual never past final_time. Honored 1D/2D/axi/curvi/3D/MPI. Residual-target run reports:
 
 ```
 steps: 1948
@@ -200,7 +200,7 @@ converged: true
 
 ## What is not stored here
 
-Solver identity (binary version, code revision) is stamped at run time into result/log provenance, not hand-edited. HDF5 holds large datasets; `case.toml` holds the interpretable description: units, reference state, mesh source, boundaries, initial condition, termination, output fields.
+Solver identity stamped at run time (not hand-edited). HDF5 = data; `case.toml` = interpretable desc (units/ref/mesh/BC/IC/termination/output).
 
 ## See also
 
