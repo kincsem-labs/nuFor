@@ -9,7 +9,7 @@ values are drafts held out of publication; published reference = external paper.
 
 ## Aeroshell station sweep
 
-Published in `research/results.md` and the equilibrium-air page.
+Figures and narrative: `research/results.md`, `numerics/foundations/equilibrium-air`. Numbers live here.
 
 | claim | value | source | state |
 |---|---|---|---|
@@ -31,7 +31,7 @@ the reference regenerates from a fresh sweep, never hand-edited.
 
 ## Trim anchor
 
-Published in `research/results.md`.
+Narrative: `research/results.md`.
 
 | claim | value | source | state |
 |---|---|---|---|
@@ -44,7 +44,7 @@ Published in `research/results.md`.
 
 ## Catalytic wall accommodation
 
-Published in `research/results.md` and the catalytic-walls page. Peak flux is
+Series table and figures: `numerics/foundations/catalytic-walls`. Peak flux is
 withheld at every setting. The wall flow is out of the continuum range
 (gradient-length Kn peaks 937 fine / 134 coarse; >10% of cells above
 breakdown). Halving the cell drops the peak sevenfold in Kn and from 4.89 to
@@ -70,7 +70,7 @@ own peak, do not cite.
 
 ## Stagnation heating gate
 
-Published in `research/results.md` and the Fay-Riddell page.
+Narrative: `research/results.md`; bands: `numerics/foundations/fay-riddell`.
 
 | claim | value | source | state |
 |---|---|---|---|
@@ -85,7 +85,7 @@ cross-checks the committed series against the run's chunk table.
 
 ## Dissociating nitrogen cylinder
 
-Published in `research/results.md` and the five-species page.
+Narrative: `research/results.md`; fields: `numerics/foundations/five-species`.
 
 | claim | value | source | state |
 |---|---|---|---|
@@ -105,7 +105,7 @@ without re-marching.
 
 ## Nozzle cold flow
 
-Published in `research/results.md` and the nozzle-cold-flow page.
+Narrative: `research/results.md`; figures: `numerics/2d/nozzle-cold-flow`.
 
 | claim | value | source | state |
 |---|---|---|---|
