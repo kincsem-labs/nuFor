@@ -40,7 +40,7 @@ $$Y = \log_{10}(\rho / 1.292), \qquad Z = \log_{10}(e / 78408.4)$$
 
 with rho in kg/m^3 and e in m^2/s^2.
 
-three density regions (Y <= -4.5, -4.5 < Y <= -0.5, Y > -0.5), each
+There are three density regions (Y <= -4.5, -4.5 < Y <= -0.5, Y > -0.5), each
 cut in Z, with a Grabau-type sigmoid blending the high-temperature
 transition in each block. The fits reproduce the underlying
 equilibrium-air tables to a stated 7.6 percent worst-case in pressure
@@ -101,10 +101,10 @@ perfect-gas capsule at the same Mach, the equilibrium-air run shows
 the two real-gas signatures: the bow shock stands closer to the body
 (the colder, denser shock layer is thinner), and the density jump
 across the shock reaches 10.7x on the 320x160 grid, where the perfect
-gas is capped at 6x. the jump is the ratio between the two cells that
+gas is capped at 6x. The jump is the ratio between the two cells that
 straddle the shock, and the local gate in
 `crates/nufor-cli/tests/capsule_eqair_artifact.rs` reads the snapshot
-the case writes and holds it inside the measured band. the gate needs
+the case writes and holds it inside the measured band. The gate needs
 that snapshot, so it runs on my desktop with the case's own output in
 place.
 
@@ -144,12 +144,12 @@ the next steps past equilibrium.
 
 ![March steps and wall time per trajectory station](station-sweep.png)
 
-![Capsule reentry under the eqair closure, 640x320: density with the detached bow shock](img/capsule-eqair-fine-rho.png)
+![Capsule reentry under the eqair closure, 640x320: density with the detached bow shock](../../img/capsule-eqair-fine-rho.png)
 
-![Same run, temperature: the heated shock layer wrapped around the nose](img/capsule-eqair-fine-t.png)
+![Same run, temperature: the heated shock layer wrapped around the nose](../../img/capsule-eqair-fine-t.png)
 
-![Same run, Mach number: subsonic pocket behind the bow shock, supersonic shoulders](img/capsule-eqair-fine-mach.png)
+![Same run, Mach number: subsonic pocket behind the bow shock, supersonic shoulders](../../img/capsule-eqair-fine-mach.png)
 The same run in its other fields:
 
-![Pressure field, same run](img/capsule-eqair-fine-p.png)
+![Pressure field, same run](../../img/capsule-eqair-fine-p.png)
 
