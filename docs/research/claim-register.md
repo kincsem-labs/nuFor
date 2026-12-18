@@ -265,6 +265,8 @@ README cut-cell section. `plans/` campaign trees gitignored; receipts frozen in 
 | unfiltered cf vs ITTC-57 line | straddles 0.89 .. 1.37x, scatter tracking band score | comparison_t6.csv | gated |
 | settle contrast, t >= 3 window | unfiltered mid -16.9% monotonic; downstream +/-23.5%, 2 flips; filtered holds 0.1/8.1/12.9% pk-pk | settle_summary.csv | gated |
 | staged reference coverage | T3A: numeric overlap only (H>=2.5, transitional); Smith&Smits from Re_theta 4601 > sim ceiling | ref_t3a.csv, t3a_overlap.csv | measured |
-| absolute level | both arms 11..22% above extrapolated correlation; no fully turbulent ZPG experiment reaches this band | comparison_t6.csv, t3a_overlap.csv | stated limitation |
+| absolute level vs extrapolated correlation | both arms 11..22% above ITTC-57; superseded below by in-band refs | comparison_t6.csv | superseded |
+| in-band low-Re DNS refs staged | JAXA Abe Re_theta 300-1000 + KTH Li 2009 Re_theta 670/800; refs agree within 3% | MANIFEST.md5, inband_summary.csv | gated |
+| cf vs in-band DNS at matched Re_theta | filtered +36..+49%; unfiltered +7..+68%; both above refs at all stations | inband_comparison.csv | gated |
 
-Gate pins direction/bands, not accuracy. Row open until lower-mu/longer march lands in Smith survey band (Re_theta ~5k-13k) or low-Re turbulent reference staged.
+Gate pins direction/bands, not accuracy. Row settled per second disjunct: low-Re turbulent reference staged in-band 2026-12-18 (closes row). First disjunct (lower-mu march into Smith band 5k-13k) stays available, unneeded for closure. Residual cf-vs-DNS gap now attributed to solver lane, not missing reference.
