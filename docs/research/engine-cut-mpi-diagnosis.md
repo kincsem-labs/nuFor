@@ -1,5 +1,5 @@
 ---
-title: Diagnosis: engine-cycle cut-cell cases under mpirun (rank-invariant fallback)
+title: "Diagnosis: engine-cycle cut-cell cases under mpirun (rank-invariant fallback)"
 ---
 
 Scope: MPI multi-rank for combustion-class body cases (chamber-throat cut, eos=combustion), extending PR #24's windowed-slab lane. 2026-12-17, branch `engine-cut-mpi` (base fe6fe77). Stacks conceptually on #24, no code dep. Follow-up corrections kept as part of record.
