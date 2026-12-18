@@ -48,31 +48,15 @@ The CFD profile-integrated C_A comes out 0.257 at 640 and 0.256 at
 sampling bias is systematic, not a resolution artifact. It is
 localized: 97 percent of the Newtonian axial force comes from the
 outer band of the spherical cap, and the staircase mask's sampled
-cells sit a full cell off the true surface exactly there, reading
-the already-expanded pressure instead of the wall pressure (the sim
+cells sit a full cell off the true surface there, reading
+already-expanded pressure instead of wall pressure (the sim
 reads Cp near 0.19 across that band where Newtonian expects 1.1 to
-1.7). The density field itself shows the shock layer hugging the
-body.
+1.7). The density field shows the shock layer hugging the body.
 
-Cut cells were built and tried (embedded-boundary fractions from the
-signed distance field, corner-interpolation apertures, an exact
-slip-wall flux, Berger-Giuliani state redistribution for the small
-cells). The verdict from the mach-22 re-run: the machinery reads
-true stagnation states at moderate mach (the mach-2 sphere recovers
-the full isentropic stagnation compression the staircase cannot
-see), but at hypersonic walls the reflected-ghost wall Riemann
-problem pumps the surface cells to roughly twice the stagnation
-pressure, and the redistribution neighborhoods average across a
-shock layer that is one to two cells thick at practical resolutions.
-At 160 cells the run completes but over-reads the surface; at 640 it
-destroys the field within 700 steps. The pure pressure-force wall
-flux (the exact inviscid layout) rings and collapses the timestep in
-every stabilization scheme tried. So the C_A gap does not close
-through this cut-cell implementation: the failure is documented with
-the mechanism identified (wall pump plus pool straddle), and the
-next solver step is a wall-local redistribution that keeps the shock
-layer out of the average (multi-level flux redistribution or
-h-box), not a configuration change.
+Cut cells were built and tried on this case; the wall-pump and
+pool-straddle failures, their mechanism trace, and the shipped
+fixes (supersonic-wall exact slip flux, h-box donor cap) are
+documented in [[numerics/2d/cut-cells|cut cells]].
 
 ## Figures
 
@@ -95,9 +79,8 @@ The Cp(x) cross-check plot with the divergence annotated is in the case director
 
 ## Honesty boundaries
 
-Perfect gas only. No chemistry, no heat flux, no temperature claims,
-alpha 0. The heating numbers for the capsule come from the trajectory
-tooling behind the panel method. Every figure states perfect gas.
+Perfect gas only, alpha 0; heating numbers come from the trajectory
+tooling behind the panel method.
 
 ## See also
 
