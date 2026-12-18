@@ -50,7 +50,7 @@ Bartz = industry lumped shortcut: geometry + coolant props → effective h ref'd
 | metal temperature profile | impossible | surface temperature from the balance |
 | own calibration data | yes, from chamber designs | none; resistances are measured quantities |
 
-Not competitors: correlation cheaper + industry-calibrated. Can't answer 'where does heat GO': answer depends on reference surface; shift reference → shift by liner drop. Industrial codes: Fluent/CFX solve wall conduction on conjugate mesh iterated with fluid; Chimera/CoQT resolve discrete holes/splash-on; DyM conservatively couples fluid↔solid. Common defence: cold wall + thin BLayer + explicit flux → negative near-wall gas; they treat coupling implicitly / operator-split Robin. NuFor: limiter in `combustion_viscous_axi.rs` admits only withdrawals (never gains), scaling proportionally across conduction/radiation/film.
+Not competitors: correlation cheaper + industry-calibrated, but can't say where heat GOES (answer depends on reference surface). Industrial codes solve wall conduction on a conjugate mesh iterated with the fluid; NuFor's limiter in `combustion_viscous_axi.rs` admits only withdrawals (never gains), scaling proportionally across conduction/radiation/film.
 
 ## The bracket
 
@@ -85,7 +85,7 @@ conjugate:       duty 0.6249 MW, conduction 0.0738 MW, radiation 0.5124 MW, film
 <!-- END TABLE duties -->
 ```
 
-Rad ≫ cond on radiating/film legs (~4×): T⁴ vs linear at 3700→400 K. Margin vs film narrower (rad leads ~⅓: 0.5448 vs 0.4081 MW). Coolant-backed legs: gas faces coolant-warmed surface; most heat → coolant, not sky. Gate: rad-dom-cond only on radiating legs; coolant legs held to own contract (each draws heat; liner = real resistance; inner surface hotter than bare coolant wall). Prior defect: old report used wall STATED T for film law → regen+conj printed identical duty, liner vanished. One routine now serves solver+diagnostic; log carries solved surface T.
+Rad ≫ cond on radiating/film legs (~4×): T⁴ vs linear at 3700→400 K. Margin vs film narrower (rad leads by ~⅓). Coolant-backed legs: gas faces coolant-warmed surface; most heat → coolant, not sky. Gate: rad-dom-cond only on radiating legs; coolant legs held to own contract (each draws heat; liner = real resistance; inner surface hotter than bare coolant wall).
 
 ![the bracket's stations](../../img/engine-wall-bracket-stations.png)
 

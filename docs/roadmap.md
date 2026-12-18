@@ -2,11 +2,7 @@
 title: Roadmap
 ---
 
-Each milestone is a validated solver capability with its analytic gates,
-landing when its gates pass. Focus is 2D.planar and axisymmetric. No dates.
-
-Every quantitative value lives in the [claim register](research/claim-register.md)
-and the research pages; this file tracks sequence, not numbers.
+Each milestone is a validated solver capability with its analytic gates, landing when its gates pass. Focus is 2D.planar and axisymmetric. No dates. Every quantitative value lives in the [claim register](research/claim-register.md); this file tracks sequence, not numbers.
 
 ## Where we are
 
@@ -72,14 +68,7 @@ flowchart LR
 | 11 | cut cells | closed | wall-pump ratio exactly 1.0 at every Mach; M22 capsule stagnation ratio ~2 -> ~1.3 |
 | 12 | MPI Fortran core | phases 1-3 landed | see phase notes below |
 
-Phase notes for rung 12, as bullets:
-
-- bitwise parity required pinning `-ffp-contract=off` and seeding closures in calm regimes;
-- carrying the SA turbulence plane in restart was load-bearing (rank-seam drift without it);
-- the launcher probe originally tested rank count instead of launcher presence, silently mixing Rust and Fortran lanes in comparisons;
-- the combustion-lane mx discrepancy at the Sod column is reconstruction across the discontinuity itself, documented rather than fitted away.
-
-Receipt paths for every rung number live in [[research/claim-register|the claim register]].
+Rung-12 phase notes (parity pinning, restart planes, launcher probe, combustion mx discrepancy) live in the [[numerics/parallel/mpi|MPI]] defect ledger. Receipt paths for every rung number live in [[research/claim-register|the claim register]].
 
 ## What we deliberately do not borrow
 

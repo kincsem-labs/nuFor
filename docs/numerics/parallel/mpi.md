@@ -35,7 +35,7 @@ Separate kernels forced by closure: eqair reconstructs e→p(fitted T); PG recon
 
 ## Defect ledger
 
-All rows = parity bugs caught by gates (not physics choices). Narratives in git history; fixes in cited files.
+All rows = parity bugs caught by gates (not physics choices). Fixes in cited files.
 
 | defect | symptom | fix | proof |
 |---|---|---|---|
@@ -103,7 +103,7 @@ Worst per-field rel diff/lane (same every np unless noted):
 | split restart, conserved + SA | max abs diff 0 | 1-5 | `mpi_split_restart_reproduces_continuous` |
 | split restart, 2T plane | max abs diff 0 | 1-5 | `mpi_split_restart_2t_reproduces_continuous` |
 
-Outside artefact: park5 axi/visc/body gates (bit-exact np=1..4, ci.yml), CLI ladder (`tests/mpi_cli_parity.rs`), seam-body gate (`tests/mpi_cli_body_seam.rs`: 48×32, body @ col 24 straddles np=2 seam; revert gradient override → fail).
+Outside artefact: park5 axi/visc/body gates (bit-exact np=1..4, ci.yml), CLI ladder (`tests/mpi_cli_parity.rs`), seam-body gate (`tests/mpi_cli_body_seam.rs`: 48×32, body @ col 24 straddles np=2 seam).
 
 Contracts by side:
 - Fortran internal: byte-identical (same kernel both sides)

@@ -21,13 +21,13 @@ third term added not multiplied; widened by Blanchard-Roscoe with $w_0 = \log_{1
 
 $$c_c = -0.4 - 0.67 w_0, \quad n_n = 0.75 - 1.27 w_0, \quad f_1 = \frac{l_{pr}+c_c}{n_n - 0.14(l_{pr}+c_c)}, \quad F = 10^{w_0/(1+f_1^2)}$$
 
-then $k = k_\infty \frac{p_r}{1+p_r} F$ with $p_r = [M] k_0 / k_\infty$. Cantera's floors on both logarithms are honoured, so agreement holds across the whole range, not just near crossover. Short parameter lists drop unused terms; no-broadening reactions fall back to plain Lindemann.
+then $k = k_\infty \frac{p_r}{1+p_r} F$ with $p_r = [M] k_0 / k_\infty$. Cantera's floors on both logarithms are honoured, so agreement holds across the whole range. No-broadening reactions fall back to plain Lindemann.
 
-Reversibility comes from the equilibrium constant built from the same NASA-7 Gibbs functions as enthalpy (no second fit): $K_p = \exp(-\Delta G^\circ/RT)$, $K_c = K_p (p^\circ/RT)^{\Delta\nu}$. Unit care: Cantera's mole/litre concentration basis equals kmol/m³ numerically, so the constant transfers without a factor; the mol/m³ shift is $\Delta\nu \ln 1000$, carried as a separate named function. Colliders are excluded from stoichiometry: they cancel from both sides, so counting them would bias every $K_c$ the reaction touches.
+Reversibility comes from the equilibrium constant built from the same NASA-7 Gibbs functions as enthalpy (no second fit): $K_p = \exp(-\Delta G^\circ/RT)$, $K_c = K_p (p^\circ/RT)^{\Delta\nu}$. Cantera's mole/litre concentration basis equals kmol/m³ numerically, so the constant transfers without a factor; the mol/m³ shift is $\Delta\nu \ln 1000$, carried as a separate named function. Colliders are excluded from stoichiometry: counting them would bias every $K_c$ the reaction touches.
 
 ## Third bodies
 
-Generic `'M'`: every species contributes its concentration times an efficiency (default one if unlisted); named collider: only that species, efficiency one, everyone else zero. Both branches share one bath — required, because a colliderless reverse would move the collider instead of conserving it and break detailed balance for every three-body reaction. Generated tables carry per-reaction efficiency lists plus a default (one generic, zero named), so both cases fall out of the same summation without a special case. Example pair coexisting in one mechanism: `H + O2 + AR <=> HO2 + AR` vs `H + O2 + M <=> HO2 + M`.
+Generic `'M'`: every species contributes its concentration times an efficiency (default one if unlisted); named collider: only that species, efficiency one, everyone else zero. Both branches share one bath; a colliderless reverse would move the collider instead of conserving it, breaking detailed balance for every three-body reaction. Generated tables carry per-reaction efficiency lists plus a default (one generic, zero named), so both cases fall out of the same summation. Example pair coexisting in one mechanism: `H + O2 + AR <=> HO2 + AR` vs `H + O2 + M <=> HO2 + M`.
 
 ## Verification
 

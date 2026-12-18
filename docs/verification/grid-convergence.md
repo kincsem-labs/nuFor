@@ -63,11 +63,9 @@ mesh.
 
 ## Verdict
 
-The turbulent plate result is mesh-converged: halving every cell moves the
-mid-band skin friction by about four percent on average, and both grids
-tell the same story against the correlation (10 to 25 percent high,
-worst downstream). The correlation gap and the u+ checkerboard are the two
-real findings to chase next; neither is a resolution problem.
+The turbulent plate result is mesh-converged; the correlation gap and
+the u+ checkerboard are the two open findings, and neither is a
+resolution problem.
 
 ## See also
 

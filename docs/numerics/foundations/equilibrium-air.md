@@ -21,7 +21,7 @@ Functions from the Srinivasan-Tannehill-Weilmuenster fits of NASA RP-1181 (1987)
 
 $$Y = \log_{10}(\rho / 1.292), \qquad Z = \log_{10}(e / 78408.4)$$
 
-rho in kg/m^3, e in m^2/s^2. Three density regions (Y <= -4.5, -4.5 < Y <= -0.5, Y > -0.5), each cut in Z, with a Grabau-type sigmoid blending the high-temperature transition per block. Fits reproduce the equilibrium-air tables to a stated 7.6% worst-case in pressure over 250-15000 K. Coefficients in `nufor-core/src/eqair.rs` transcribed from the CR-181245 listing; every block audited against the listing's own derivative identities (it prints both fits and partials, so each coefficient cross-checks algebraically). Two acceptance gates pin the implementation:
+rho in kg/m^3, e in m^2/s^2. Three density regions (Y <= -4.5, -4.5 < Y <= -0.5, Y > -0.5), each cut in Z, with a Grabau-type sigmoid blending the high-temperature transition per block. Fits reproduce the equilibrium-air tables to a stated 7.6% worst-case in pressure over 250-15000 K. Coefficients in `nufor-core/src/eqair.rs` transcribed from the CR-181245 listing, every block audited against its derivative identities. Two acceptance gates pin the implementation:
 
 - cold air at sea level returns p within 0.31 percent of 101325 Pa
   (the gate measures 0.3008 percent) and a ~ 340 m/s
