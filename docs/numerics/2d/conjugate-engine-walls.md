@@ -2,7 +2,7 @@
 title: Conjugate engine walls
 ---
 
-A rocket chamber's wall is not a boundary condition from a menu: it is a thick steel tube with hydrogen or kerosene running through milled channels, and the gas next to that metal depends on the whole thermal circuit between them. This page: the conjugate treatment — three series resistances, the liner's temperature profile, and the benchmark against the engine wall bracket. Receipts: `cases/engine-wall-bracket/gates.json`; the pages' table regions are tool-written (`publish_bracket_results.py`) and carry every measured number.
+A chamber wall = thick steel tube with coolant in milled channels; gas sees the whole thermal circuit. Page: conjugate treatment (3 series resistances, liner T profile, benchmark vs wall bracket). Receipts: `cases/engine-wall-bracket/gates.json`; tables tool-written (`publish_bracket_results.py`).
 
 ```mermaid
 flowchart LR
@@ -20,7 +20,7 @@ R_total = 1/h_gas + delta/k_liner + 1/(m_dot cp)
 q       = (T_gas - T_coolant) / R_total
 ```
 
-A thick liner and a weak coolant starve the gas of cooling; a large gas-side coefficient lets the gas's own temperature stand in for the metal's. No liner reduces the model to the two-resistance regenerative wall; no coolant substitutes the wall's stated temperature for the coolant's. Case-file exposure:
+Thick liner / weak coolant starves gas of cooling; large gas-side h ≈ gas T stands in for metal T. No liner → 2-resistance regenerative; no coolant → wall stated T replaces coolant T. Exposure:
 
 ```toml
 [physics]
@@ -33,13 +33,13 @@ wall_liner_thickness = 0.005
 wall_liner_conductivity = 45.0
 ```
 
-Where the resistances meet matters. Heat arrives at the surface two ways at once (gas convection + gap radiation) and leaves by radiation AND one series path into metal + coolant. The surface temperature solves that balance — it is not a junction in a linear chain. With no backing it takes the wall's stated temperature, reproducing the plain wall exactly. Consequence: a coolant-backed wall does not sit at its nominal temperature. It floats above its coolant because some difference drives heat inward at all, running warmer than a plain isothermal wall at the same nominal figure. Its reported duty comes from solving that balance — why the bracket's duty split and the surrogate's used to disagree.
+Resistances aren't a linear chain: heat arrives as convection + gap radiation, leaves via radiation AND one series path (metal+coolant). Surface T solves that balance — no backing → stated T reproduces plain wall. Coolant-backed wall floats ABOVE nominal T (driving Δ needed for inward heat), warmer than plain isothermal at same nominal. Duty comes from solving that balance — why bracket split and surrogate disagreed.
 
-Capacity rate arithmetic: `m_dot cp` is W/m²/K. Hydrogen at 2 kg/m²/s x 14.3 kJ/kg/K gives 28.6 kW/m²/K, resistance 3.5e-5 m²K/W. Against a 2000 W/m²/K gas film (resistance 5e-4) the coolant resistance is small: at this operating point the gas-side film dominates and the liner barely shifts the result — a property of the point, not the model, which is why the bracket reports resistances alongside duty.
+Arithmetic: H2 at 2 kg/m²/s × 14.3 kJ/kg/K = 28.6 kW/m²/K → R = 3.5e-5 m²K/W vs 2000 W/m²/K gas film (R = 5e-4). Gas film dominates here; liner barely shifts result — a property of THIS point, not model. Bracket reports resistances alongside duty for that reason.
 
 ## What the correlations say
 
-Bartz's correlation is the industry's lumped shortcut: chamber geometry + coolant properties -> effective heat-transfer coefficient referred to the OUTER structural skin. Two consequences for a code predicting metal temperature rather than quoting a coefficient: the coefficient refers to the outer skin, not the gas (cannot drop into a gas-side film value without stating its reference side); it lumps liner conduction and coolant warming into one number, so it cannot produce a liner temperature profile. Modern formulations (Prasad, Kuznetsov, Larsen & Lisbjerg) refine by separating wall conduction from coolant heating and using faithful coolant temperature rise; Bazynski & Prasad extend to manned cryogenic stages where margins beat accuracy.
+Bartz = industry lumped shortcut: geometry + coolant props → effective h ref'd to OUTER skin. For a code predicting metal T (not quoting h): coefficient ref'd to outer skin (can't drop into gas-side film w/o stating reference); lumps liner conduction + coolant warming into one number → cannot give liner T profile. Modern (Prasad, Kuznetsov, Larsen & Lisbjerg) separate conduction from coolant heating; Bazynski & Prasad extend to manned cryogenic stages.
 
 | | Bartz's correlation | nuFor's series resistance |
 | --- | --- | --- |
@@ -50,7 +50,7 @@ Bartz's correlation is the industry's lumped shortcut: chamber geometry + coolan
 | metal temperature profile | impossible | surface temperature from the balance |
 | own calibration data | yes, from chamber designs | none; resistances are measured quantities |
 
-Not competitors. A correlation is cheaper and carries accumulated industry calibration, which is why nobody throws it away. But it cannot answer this bracket's question (where the gas's heat GOES once it arrives at the metal): the correlation's answer depends on its reference surface, and shifting that reference shifts the answer by whatever the liner dropped. Commercial codes differ at the plant end: Fluent/CFX solve wall conduction on a conjugate mesh beside the fluid, iterated between domains (STAR CCM+ similar); NASA Chimera/CoQT tailor to discrete holes and splash-on cooling where injector geometry must be resolved; hyStrath DyM couples chamber fluid to a solid wall with a conservative interface scheme balancing energy across the coupling. Their common defence against instability is worth recording: a cold wall strips heat from a thin boundary layer aggressively, and explicit flux treatment drives near-wall gas negative — industrial codes treat the coupling implicitly or with an operator-split Robin boundary condition, solving flux as part of the update instead of imposing it on the finished one. NuFor's bracket needed the same care: the limiter in `combustion_viscous_axi.rs` admits only the wall's withdrawals, never gains, scaling them together so conduction, radiation and film duties keep their proportions.
+Not competitors: correlation cheaper + industry-calibrated. Can't answer 'where does heat GO': answer depends on reference surface; shift reference → shift by liner drop. Industrial codes: Fluent/CFX solve wall conduction on conjugate mesh iterated with fluid; Chimera/CoQT resolve discrete holes/splash-on; DyM conservatively couples fluid↔solid. Common defence: cold wall + thin BLayer + explicit flux → negative near-wall gas; they treat coupling implicitly / operator-split Robin. NuFor: limiter in `combustion_viscous_axi.rs` admits only withdrawals (never gains), scaling proportionally across conduction/radiation/film.
 
 ## The bracket
 
@@ -68,7 +68,7 @@ All five marches share mesh and clock.
 
 ![the bracket's steadiness](../../img/engine-wall-bracket-steadiness.png)
 
-Every limb holds flat residual across the march; cooled limbs pass comfortably the steps where the older solver diverged (practical result of the energy-bookkeeping repair on [[numerics/2d/engine-wall-bracket|the wall bracket page]]). Density creeps in every limb because the chamber itself charges, so settlement is judged per limb's departure from the adiabatic leg, not absolute level — criterion and evidence on that page.
+Every limb holds flat residual; cooled limbs pass where older solver diverged ([[numerics/2d/engine-wall-bracket|wall bracket]] energy-bookkeeping repair). Density creeps (chamber charging), so settlement judged per limb vs adiabatic, not absolute — criterion/evidence there.
 
 ![how the bracket settles on each wall's own effect](../../img/engine-wall-bracket-settlement.png)
 
@@ -85,7 +85,7 @@ conjugate:       duty 0.6249 MW, conduction 0.0738 MW, radiation 0.5124 MW, film
 <!-- END TABLE duties -->
 ```
 
-Radiation dominates conduction ~fourfold on the radiating/film legs (0.5624 vs 0.1430; 0.5448 vs 0.1400 MW), exactly as expected for 3700 K gas facing a 400 K wall: radiation scales as T⁴, conduction linearly. Against the film's own exchange the margin is narrower — radiation leads by about a third (0.5448 vs 0.4081 MW). Coolant-backed legs are different animals: their gas faces a surface the coolant itself warms, so most heat leaves INTO the coolant, not into the sky. The gate therefore applies radiation-dominates-conduction only to the radiating legs and holds coolant legs to their own contracts: each draws heat; the two differ because the liner's resistance is real; the liner leaves the gas facing a hotter inner surface than the bare coolant wall. Getting this wrong once cost a real finding: the old report measured the raw film law against the wall's STATED temperature rather than the surface the solver used, so regenerative and conjugate printed identical duties and the liner vanished from results. One routine now serves solver and diagnostic alike; the log carries the surface temperature the gas saw beside the nominal one.
+Rad ≫ cond on radiating/film legs (~4×): T⁴ vs linear at 3700→400 K. Margin vs film narrower (rad leads ~⅓: 0.5448 vs 0.4081 MW). Coolant-backed legs: gas faces coolant-warmed surface; most heat → coolant, not sky. Gate: rad-dom-cond only on radiating legs; coolant legs held to own contract (each draws heat; liner = real resistance; inner surface hotter than bare coolant wall). Prior defect: old report used wall STATED T for film law → regen+conj printed identical duty, liner vanished. One routine now serves solver+diagnostic; log carries solved surface T.
 
 ![the bracket's stations](../../img/engine-wall-bracket-stations.png)
 
@@ -102,8 +102,8 @@ conjugate:       duty 0.6249 MW into a 400 K wall, surface 1957.0 K, settled 192
 <!-- END TABLE surfaces -->
 ```
 
-Plain radiating/film walls sit where the case puts them (400 K: that IS the boundary condition). Coolant-backed walls float above nominal; conjugate floats higher than bare regenerative — the liner's resistance showing up as a temperature the gas can feel. Duty is not spread evenly: contraction and bell carry most of it, chamber shoulder hardly contributes, because wall area and gas temperature vary together along the axis.
+Radiating/film walls sit at BC (400 K IS the BC). Coolant-backed float above nominal; conjugate > regen (liner resistance → felt T). Duty concentrated in contraction+bell (wall area × gas T co-vary); shoulder negligible.
 
 ## What this does not settle
 
-Wall conductance here is steady. A real liner develops a boundary layer thinning the film coefficient along the axis; regeneration tubes bring roughness. This treatment bounds the effect of the wall's thermal circuit on the gas — the first question an engine report asks, not the last. Reported duty and the gas's own response stay deliberately separate: the gate measures the wall's claim from marched fields and asks the near-wall gas whether it agrees, because a diagnostic repeating the solver's own assumption cannot falsify it.
+Conductance assumed steady; real liner grows BLayer (thins h along axis); regen tubes add roughness. Treatment bounds wall-circuit effect — first question, not last. Duty and gas response kept separate: gate measures wall claim from marched fields, checks near-wall gas agrees (a diagnostic repeating solver assumption can't falsify).
