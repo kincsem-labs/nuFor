@@ -2,7 +2,7 @@
 title: Chamber to throat
 ---
 
-The axisymmetric combustion lane's verification case: burned gas behind an injector, converging section, throat, bell, exit back pressure. The throat must choke and land on the equilibrium throat state for the chamber.
+Axiym combustion verification: injector → converging → throat → bell → exit p_back. Throat must choke at eqilibrium state.
 
 ```mermaid
 flowchart LR
@@ -17,17 +17,13 @@ flowchart LR
 
 ## The case
 
-`cases/chamber-throat/case.toml`: 110x40 grid over 0.165 x 0.1 m, chamber radius 0.1 m necking to 0.0206 m at x = 0.14925 m into a bell. `euler_axi`, `eos = "combustion"`, nine species on `li2004-h2`, chemistry on; chamber 7.0 MPa, 3676.53 K; reservoir 12.0 MPa, 6.191 kg/m3 through the 7.0146e-4 m2 injector; back pressure 542900 Pa; 0.0005 s in 4223 steps, hllc + muscl, cfl 0.3, four threads.
+`case.toml`: 110×40 (0.165×0.1 m), R=0.1→0.0206@x=0.14925. euler_axi, combustion eos, li2004-h2 (9sp), chem on; chamber 7 MPa/3676.53 K; reservoir 12 MPa/6.191 kg/m³ → 7.0146e-4 m² injector; p_back=542900 Pa; 4223 steps, HLLC+MUSCL, CFL 0.3, 4 threads.
 
-The injector area is sized against the GRID's throat, not the contour's. The grid throat is a staircase plateau nine cells wide whose area sits 5.8 percent under the contour's; a contour-sized feed over-drives it by four percent and the throat never settles.
-
-The seed rides the grid too. Built on the grid's per-column flow area, mass flux is uniform from step one and the choked capacity is the grid's. A contour-built seed put a one-column-wide sonic point on a nine-column mesh; the marched mass flux wandered 23 percent along the duct and settling never fixed it.
+Injector sized vs GRID throat (staircase plateau 9 cells, 5.8% < contour): contour-sized feed over-drives 4%, throat never settles. Seed built on grid's per-col area → uniform flux from step 1; contour-built seed → 1-col sonic point on 9-col mesh, mass flux ±23%, never settles.
 
 ## The settled state
 
-On this mesh the sonic point is not the narrowest column. The throat is a nine-cell plateau, sound speed is reached at its upstream edge, and pressure keeps falling across the plateau. Measuring at the narrowest column reads 3.3 percent low, which is how this case once claimed an eleven percent gap to CEA.
-
-The sonic point is found with the FLUX mach (mass-weighted, monotone through the throat, one crossing per run, interpolated between straddling columns). The mixed mach squares speeds and divides by reciprocals inside mixed cells; across neighbouring throat columns it swings 0.53, 0.32, 0.90, 1.09 and once selected a column past the throat. Every number here comes from the flux mach. Values are means over the last eight samples with their spread:
+Sonic point ≠ narrowest col: 9-cell plateau, sonic at upstream edge, p falls across. Narrowest-col measurement reads 3.3% low (old 11% CEA gap claim). Sonic located via FLUX mach (mass-weighted, monotone, 1 crossing, interpolated). Mixed-mach swings 0.53-1.09 across throat cols → unreliable. All numbers = flux mach, mean±spread over last 8:
 
 | quantity | measured | band | CEA equilibrium | gap |
 | --- | --- | --- | --- | --- |
@@ -38,7 +34,7 @@ The sonic point is found with the FLUX mach (mass-weighted, monotone through the
 | chamber temperature | 3688.6 K | 2.0 K | 3676.53 K | +0.3 percent |
 | exit flux mach | 1.6769 | | 1 | |
 
-Mass flow and temperature land on CEA almost exactly; pressure does not, and the next section says why.
+mdot/T match CEA; p doesn't (next section).
 
 ![the throat chokes and the flows balance](chamber-throat-settling.png)
 
@@ -46,7 +42,7 @@ Mass flow and temperature land on CEA almost exactly; pressure does not, and the
 
 ## What the gap is made of
 
-The injector's gas is frozen by the duct inlet: mass-flux-weighted composition holds across the converging section (0.77 H2O, 0.11 OH, 0.07 O2), adiabatic wall. Gas properties come from the crate's nasa-7 polynomials: mean molar mass 18.559 g/mol, R 448.0 J/(kg K), cp 3262 J/(kg K) at 3688.6 K, gamma 1.159. Walking that gas's own frozen isentrope from chamber stagnation puts the sonic pressure at 4.0422 MPa, 0.28 percent from CEA's 4.0535. The gas, the chemistry, and the reference are all excluded:
+Inlet gas frozen (H2O/OH/O2 hold across converging; adiabatic). NASA-7 props: M̄=18.559, R=448, cp=3262 @3688.6 K, γ=1.159. Frozen isentrope from chamber stag → p_sonic 4.0422 MPa (0.28% off CEA 4.0535). Gas/chem/ref all excluded:
 
 | reference | throat pressure |
 | --- | --- |
@@ -54,17 +50,17 @@ The injector's gas is frozen by the duct inlet: mass-flux-weighted composition h
 | cea's equilibrium throat | 4.0535 MPa |
 | the march | 3.7483 MPa |
 
-What is left is the march itself. Audited from the last subsonic station (x = 135.8 mm, flux mach 0.61), the section runs nine percent short of its own thermodynamics, and the shortage grows on the way in (`settled/isentrope.csv` carries the full curve): -2.8 percent at 137.25 mm, -5.9 at 140.25, -10.4 at 141.75, -11.6 at 147.75. Nothing physical takes the pressure out: chemistry finished, wall non-conducting, isentrope says it should still be there. It is numerical dissipation: mach 0.6 to 1 across thirteen columns and a sudden area step, mostly where the area steps into the plateau near 141 mm.
+Left = march itself. Audit from last subsonic station (x=135.8 mm, M=0.61): −9% vs own thermo, growing inward (`isentrope.csv`): −2.8% @137.25, −5.9 @140.25, −10.4 @141.75, −11.6 @147.75 mm. Not physical (chem done, wall adiabatic). = numerical dissipation (M 0.6→1 across 13 cols + sudden area step near 141 mm).
 
 ![the marched pressure against the gas's own isentrope](chamber-throat-isentrope-loss.png)
 
-So the throat pressure is not low because chemistry is late or the closure is wrong. It is low because the geometry the flow marches on is wrong; the cure is geometry, not gas.
+p_throat low ≠ late chem / wrong closure. Low because marched GEOMETRY wrong; cure = geometry, not gas.
 
 ## Why the wall's representation is the loss
 
-The wall is a polygon marched as a staircase (fluid cell iff centre outside the body). The throat is narrower than a grid row is tall: polygon neck at r = 20.605 mm, rows 2.5 mm thick, nearest boundary 20.000 mm. Staircase throat area 1.256637e-3 m2 vs contour 1.333814e-3, a 5.79 percent shortfall the flow pays in total pressure (stagnation decays 1.0018 to 0.955 across the throat). The same shortfall falls out on 165x60 and 220x80 because the neck divides identically; refinement does not fix it. Where the wall lands against the grid DOES matter (scans found grids within 0.13 percent of the contour by alignment luck, one 2.2 percent over), which is the trap: picking such a grid posts a number depending on wall phase, not physics. Area STEPS matter too: largest neighbouring-column jump 26.6 percent on the 110x40 staircase, 11.8 / 8.9 / 6.5 percent cut-cell on 110x40 / 165x60 / 220x80, so the step falls with refinement instead of being permanent.
+Wall = polygon → staircase (fluid iff centre outside body). Neck r=20.605 mm, rows 2.5 mm, boundary 20.000. Staircase area 1.2566e-3 vs contour 1.3338e-3 (−5.79%); flow pays in p₀ (stag decay 1.0018→0.955). Same shortfall on 165×60/220×80 (neck divides identically). Grid-wall alignment matters (scans: 0.13% by luck, one +2.2%) — trap: phase-dependent result. Area steps: max col-jump 26.6% stair vs 11.8/8.9/6.5% cut-cell (falls w/ refinement).
 
-Refining axially with radial spacing fixed buys almost nothing; doubling radial spacing buys two to four points of deficit. That fingerprint settled the fix direction (`settled/resolution.csv`):
+Axial refine (radial fixed) ≈ no gain; 2× radial → 2-4 pts recovery. Fingerprint → fix direction (`resolution.csv`):
 
 | grid | radial spacing | sonic pressure | isentrope | deficit |
 | --- | --- | --- | --- | --- |
@@ -73,15 +69,15 @@ Refining axially with radial spacing fixed buys almost nothing; doubling radial 
 | 165x60 | 1.67 mm | 3.7972 MPa | 4.0364 MPa | -5.93 percent |
 | 110x80 | 1.25 mm | 3.8189 MPa | 4.0253 MPa | -5.14 percent |
 
-Paired runs make the point: same radial spacing differs 0.33 points of deficit (110x40 vs 220x40); same axial spacing differs 2.13 points (110x40 vs 110x80). An earlier table reporting 3.7110/3.7745/3.8397 MPa is withdrawn: those came from the mixed-Mach detector. Halving CFL changes nothing (0.15 gives 3.6839 MPa, deficit widens to 8.68 percent: not time-integration error). Seeding from the contour's smooth areas instead of the annular ones moves the deficit 0.1 percent (-7.27 to -7.36): the march relaxes onto whatever geometry it discretises, so inception washes out.
+Pairs: same radial ≠ only 0.33 pts (110v220×40); same axial ≠ 2.13 pts (110×40 v 110×80). Old table (3.7110/3.7745/3.8397) WITHDRAWN (mixed-Mach artifact). CFL 0.15 → 3.6839 (worse; ≠ time error). Contour seed → −0.1% shift (march relaxes to discretised geom; inception washes).
 
 ![the resolution sweep: the deficit follows radial spacing, not axial refinement](chamber-throat-resolution.png)
 
 ## Cutting the cells instead of stepping them
 
-The repo already carries the machinery: a cell cut against the body's signed distance function carries fluid volume fraction and per-face apertures; weighting face flux by aperture and dividing increments by fluid volume leaves no whole-row quantum. Adding it to the reacting axisymmetric lane was this section's work. Cut-cell and staircase marches share flux assembly, reconstruction, limiter and HLLC solve; they differ in geometry only. Species transport is aperture-weighted too, so composition obeys the same wall momentum does.
+Machinery existed: SDF-cut cell → fluid vol frac + face apertures; flux×aperture / vol = no whole-row quantum. Added to reacting axi lane. Share flux/recon/limiter/HLLC w/ staircase; differ only geometry. Species aperture-weighted (same wall rule as momentum).
 
-Geometry comes out right, bounded rather than trending (`cut` measure = ray integral through the contour):
+Geometry correct, bounded not trending (ray integral through contour):
 
 | grid | staircase area | cut-cell area | vs contour |
 | --- | --- | --- | --- |
@@ -89,13 +85,13 @@ Geometry comes out right, bounded rather than trending (`cut` measure = ray inte
 | 165x60 | 1.256637e-3 m2 | 1.336404e-3 m2 | +0.19 percent |
 | 220x80 | 1.256637e-3 m2 | 1.336404e-3 m2 | +0.19 percent |
 
-The staircase misses by 5.79 percent on every grid; the cut-cell figure is the same fourteen digits on all three because the wall falls INSIDE a cell, not on its boundary. An independent Python computation of the same integral reproduces both figures, so this is a property of the measure, not a cached constant. The +0.19 percent bias is the ray integral crossing the curved wall instead of following it.
+Staircase −5.79% every grid; cut identical 14 digits (wall inside cell, not on boundary). Independent Python repros both (measure property, not cached). +0.19% bias = ray crosses curved wall vs follows it.
 
-The cut-cell march survives the cut band to the full horizon (final_time at step 4582, density minimum 0.53 kg/m3, T band 2980-3710 K, peak p 7.04 MPa, no floored cells), using state redistribution over ring-grown neighborhoods, the scheme the perfect-gas march uses. `wall_representation = "cut"` in the case's physics section selects it; the shipped staircase numbers did not move underfoot.
+Cut march survives full horizon (step 4582, ρ_min 0.53, T 2980-3710 K, p_max 7.04 MPa, no floors); state redistribution over ring-grown hoods (PG march scheme). `wall_representation = "cut"` selects; staircase numbers unchanged.
 
 ## The gate
 
-`crates/nufor-cli/tests/chamber_throat_thermo.rs` reads the recorded state, walks the gas's own isentrope with the crate's heats, and checks record against recomputation. `cases/chamber-throat/gates.py` holds the contracts and verifies this page publishes the record's numbers (CI runs both; the thirty-minute marching gate stays local):
+Gate: `chamber_throat_thermo.rs` (walks gas isentrope, checks record); `gates.py` (contracts + page-vs-record). CI runs both; 30-min march gate local:
 
 ```bash
 cargo test -p nufor-cli --test chamber_throat_thermo
@@ -116,7 +112,7 @@ cargo test -p nufor-cli --test chamber_throat_gate --release -- --ignored --noca
 | the deficit shrinks radially | a finer radial spacing improves it | it does |
 | the reference does not drift | the gas stays within 1 percent of CEA on every level | 0.93 percent |
 
-The load-bearing contracts: gas-vs-CEA ties the comparison to the gas the march actually runs (a closure change cannot quietly redefine the measurement); march-vs-gas bounds the march's own error; deficit-shrinks-radially holds the picture the measurements showed. The sonic column is reported where the flow chokes, with the geometric throat column beside it, so the gap stays visible. Shipped record = the 110x40 march; finer grids live in `settled/resolution.csv`.
+Key contracts: gas-vs-CEA (closure change can't redefine measurement); march-vs-gas (bounds march error); deficit-shrinks-radially (holds picture). Sonic col at choke point (geometric col beside → gap visible). Record = 110×40; finer in `resolution.csv`.
 
 ## Running it
 
@@ -128,7 +124,7 @@ python3 cases/chamber-throat/resolution.py --write \
   cases/chamber-throat/settled/resolution.csv <record dirs>   # cross-grid summary
 ```
 
-The rust audit adds `thermo_result.csv` and `isentrope.csv`. The walked field stays out of the repository; the gate re-checks the record against it whenever a local march leaves it on disk. Resolution studies write outside the case dir (`distill.py --case ... --out ...`) so a finer grid cannot overwrite the shipped record.
+Rust audit adds `thermo_result.csv`/`isentrope.csv`; walked field out of repo (gate rechecks if present locally). Resolution studies write outside case dir (can't overwrite record).
 
 ## Picking the mechanism
 
@@ -139,11 +135,11 @@ chemistry = "on"
 mechanism = "li2004-h2"   # or "gri30"; gri30 without combustion eos is a config error
 ```
 
-The lane travels with the gas, not the file: composition state holds one row per mechanism species and marcher, face fluxes, inlet pressure and snapshot writer read that width (nine rows on li2004-h2, fifty-three on the methane lane). `cases/chamber-throat-gri30` runs the same duct on stoichiometric methane-air; water and CO2 form while methane burns off; spreads in `cases/chamber-throat-gri30/recorded-run.json`.
+Lane width = mechanism species count (not file-fixed): composition/flux/inlet/snapshot all read that width (9 on li2004, 53 on CH4). `cases/chamber-throat-gri30`: same duct, stoich CH4-air; H2O+CO2 form; `recorded-run.json`.
 
 ## More than one core
 
-The chemistry substep splits cells across threads; each shard owns a disjoint window of every species row, so the split changes queue position, never arithmetic. Forty-step outputs hash identically at 1, 4, and 8 threads and match the pre-migration record (`cases/chamber-throat/bit-identity.json`):
+Chem substep shards cells (disjoint windows per species row): split changes position, not arithmetic. 40-step hashes identical @ 1/4/8T, match pre-migration (`bit-identity.json`):
 
 | threads | wall seconds |
 | --- | --- |
@@ -151,8 +147,8 @@ The chemistry substep splits cells across threads; each shard owns a disjoint wi
 | 4 | 19.5 |
 | 8 | 16.9 |
 
-Four threads buy 2.5x, eight 2.9x; the margin narrows because shards wait on the slowest sibling.
+4T = 2.5×, 8T = 2.9× (margin narrows: slowest-sibling waits).
 
 ## What is not settled
 
-The converging-section loss is the open problem. Seven percent is what the 110x40 staircase earns, and it measures wall REPRESENTATION, not fineness: axial refinement does not move it. Cut cells answer it; contract eight says whether it worked. Grid throat quantization (1.2566e-3 m2 on 55x20 through 220x80, all within one percent, neck on the same fractional row) is removed by the cut representation. Reacting-lane local states carry a few percent of noise (stiff finite-rate relaxation, wandering wall-adjacent states), so sonic pressure moves 0.7 percent over the settled window; the gate bands cover that noise rather than pretending it away.
+Open: converging-section loss (7% from staircase = wall REPRESENTATION, not fineness). Cut cells answer; contract 8 verifies. Quantization (1.2566e-3 across 55×20..220×80, neck same frac row) removed by cut. Reacting noise: stiff finite-rate → p_sonic ±0.7% settled; gate bands cover (don't pretend away).
