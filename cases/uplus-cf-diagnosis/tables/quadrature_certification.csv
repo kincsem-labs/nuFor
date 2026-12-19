@@ -1,0 +1,5 @@
+test,quantity,exact,published_rule_rel_err_pct,true_trap_rel_err_pct,hermite_rel_err_pct
+power_law_1_7_delta_0.05,theta,4.861111111e-03,-5.426142406e+01,8.263936408e-02,-1.440033032e-01
+power_law_1_7_delta_0.05,dstar,6.250000000e-03,-5.435392717e+01,2.926865053e-01,1.710126111e-01
+exp_mean_a_0.05,theta,2.494981400e-02,-5.193510467e+01,-3.143318043e-02,2.133603328e-04
+exp_mean_a_0.05,dstar,4.994978879e-02,-5.290328531e+01,1.578893844e-01,8.309643143e-04

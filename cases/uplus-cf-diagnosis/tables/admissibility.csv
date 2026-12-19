@@ -1,0 +1,7 @@
+arm,x,max_u_over_uinf,theta_sign_published,theta_sign_true_trap,theta_sign_hermite,verdict_overshoot_rule
+off,2.362500000e-01,9.994720000e-01,pos,pos,pos,admissible
+off,5.962500000e-01,1.046081000e+00,pos,pos,pos,INADMISSIBLE
+off,1.083750000e+00,1.303216500e+00,neg,neg,pos,INADMISSIBLE
+on,2.362500000e-01,1.001182000e+00,pos,pos,pos,admissible
+on,5.962500000e-01,1.002029500e+00,pos,pos,pos,admissible
+on,1.083750000e+00,9.992765000e-01,pos,pos,pos,admissible

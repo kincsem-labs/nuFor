@@ -77,7 +77,7 @@ Filtered: mode peaks ~5%, never saturates; x=1.08 (<55% unfiltered) stays <5%. W
 
 Q: is filtered cf closer to real measurement? Analysis-only vs staged refs; all from frozen t=6 dumps (`cases/uplus-validation/`, md5, `analyze.py`, `gates.py`).
 
-Coverage: both arms VLE x=−0.2 → Re_x 1.82e5/3.32e5/5.35e5. Filtered: Re_θ 303-821, H 1.33-1.42. Staged: T3A (Re_θ 219-1192, transitional, H≥2.5 in-band = numerical overlap only); Smith&Smits (fully turb ZPG, starts 5.6× above ceiling); ITTC-57 etc (~2 dec below range). Yardsticks = analytic lines + internal consistency; in-band DNS refs added below.
+Coverage: both arms VLE x=−0.2 → Re_x 1.82e5/3.32e5/5.35e5. Filtered: Re_θ 303-821 as published (certified -52..-54% low; corrected 666-1788; cases/uplus-cf-diagnosis), H 1.33-1.42. Staged: T3A (Re_θ 219-1192, transitional, H≥2.5 in-band = numerical overlap only); Smith&Smits (fully turb ZPG, starts 5.6× above ceiling); ITTC-57 etc (~2 dec below range). Yardsticks = analytic lines + internal consistency; in-band DNS refs added below.
 
 At t = 6.0, cf from the solver's own wall-derivative route (`tables/comparison_t6.csv`):
 
@@ -100,7 +100,7 @@ Absolute level now has an in-band yardstick: staged low-Re DNS refs close the re
 
 ## In-band DNS references
 
-Staged verbatim 2026-12-18; md5 + citations in `cases/uplus-validation/PROVENANCE.md`. Refs: JAXA ZPG-TBL DNS (H. Abe; Re_θ 300/600/900/1000, source-provided Cf), KTH Li et al. 2009 (Re_θ 670/800). Fully turbulent ZPG inside the envelope; the datasets agree ±0.9% with each other, −1..−3% vs the Schlatter fit cf = 0.024·Re_θ^(−1/4) (Phys. Fluids 21, 051702, 2009, fits through Re_θ 2500). Matched on filtered-arm Re_θ; JAXA linear in Re_θ (`tables/inband_comparison.csv`):
+Staged verbatim 2026-12-18; md5 + citations in `cases/uplus-validation/PROVENANCE.md`. Refs: JAXA ZPG-TBL DNS (H. Abe; Re_θ 300/600/900/1000, source-provided Cf), KTH Li et al. 2009 (Re_θ 670/800). Fully turbulent ZPG inside the envelope; the datasets agree ±0.9% with each other, −1..−3% vs the Schlatter fit cf = 0.024·Re_θ^(−1/4) (Phys. Fluids 21, 051702, 2009, fits through Re_θ 2500). Matched on filtered-arm Re_θ (published basis); JAXA linear in Re_θ (`tables/inband_comparison.csv`):
 
 | x | Re_θ | cf off | cf on | JAXA | off err | on err | Schlatter | off err | on err |
 |---|---|---|---|---|---|---|---|---|---|
@@ -113,3 +113,18 @@ Findings (`gates.py` check 4, bands mapped to these numbers):
 2. Upstream, both arms admissible: filtered +40%, unfiltered +28% vs DNS.
 3. Mid-station unfiltered near-match (+7.5%) is coincidence: that profile is inadmissible (U∞ overshoot). Downstream unfiltered error peaks +68% where the mode collapses cf.
 4. Residual = solver lane, not reference choice. Register row settled via its second disjunct; higher-Re march disjunct stays available but unneeded.
+
+## What the absolute-cf gap is made of
+
+Diagnosis case `cases/uplus-cf-diagnosis/` (committed gate, frozen inputs only, zero new marches). Receipts: PROVENANCE.md + 11 tables.
+
+| question | measurement | verdict |
+|---|---|---|
+| extraction route? | cf replica matches receipts to 1.4e-7 rel | exonerated |
+| wall resolution? | first-cell y+ 0.56-0.68, sublayer linear within 0.2% | exonerated |
+| thickness quadrature? | published rule runs -52..-54% low vs analytic integrals | defect found, analysis-side |
+| corrected Re_theta? | 666 / 1134 / 1788 vs published 303 / 516 / 821 | gap widens to +59..+68% |
+| momentum budget? | grad/integral cf 1.00-1.28 on filtered arm | closes internally |
+| layer structure? | matched-y+ u+ 18-33% below ref mean everywhere | structure deficit, not bookkeeping |
+
+What stands after elimination: the filtered layer carries H 1.33-1.44 vs DNS 1.47-1.51, delta* 3-9% thin, while its own von Karman budget closes. Attribution: SA model form at Re_theta ~700-1800; honestly closed, no constant tuned. The quadrature defect sits in the sibling analyze.py; corrected values ride in this case's tables, frozen ones untouched. Caution: fixed-constant log fits are not shape-neutral on these refs (slope ratios 1.03..1.40 x 1/kappa), so log-implied u* splits need the calibration table beside them.
