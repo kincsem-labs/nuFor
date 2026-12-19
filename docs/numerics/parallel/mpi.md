@@ -167,6 +167,8 @@ Annular: `march_park5_2d_mpi_geom(geom=1)` (`ffi_mpi.rs:2338`); radial div weigh
 
 Viscous (`visc=1`): shares `park5_viscous_update` (`nuforprops.f90:415`) w/ serial (Wilke μ/k/D, p≥1 Pa, diffusion-gated dt). Stencil reaches 1 col past slab → halo refreshed post-transport + neighbour edge width sent (seam sees same global col as serial).
 
+Axiym engine-cut lane (Rust, #31/#33): chemistry replication makes np>=2 net-negative; decomposition design study: `cases/engine-chem-design/`.
+
 9-sp combustion (`nuforcombmpi.f90`): 4 conserved + 9 Li2004 species; Heun RK2, MUSCL-HLLC, annular radial, donor-cell transport, split chem. Known-divergent characterization gate (non-blocking ci.yml). Pinned residual:
 - Worst `mx` rel diff ~4 at shock-crossing col (oracle mx=0 → degenerate denominator)
 - Probes (`COMB_FLAT/CALM/NOREACT`) localize: i=15,j=0, ref 0.0, mpi 4.046902; calm shrinks to i=2, doesn't remove
