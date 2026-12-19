@@ -1022,6 +1022,66 @@ mod tests {
         );
     }
 
+    /// the rank-local chemistry bands (candidate A) must tile the field:
+    /// pairwise disjoint, exhaustively covering every cell exactly once,
+    /// for every rank-count/geometry pair the engine lane can meet --
+    /// including more ranks than columns (zero-width slabs) and uneven
+    /// splits. pure integer set arithmetic; no floats involved. the slab
+    /// offsets mirror fortran/api/nufor_mpi.f90 make_decomp (the
+    /// decomposition case_init serves and the merge collectives already
+    /// assume); the byte gate remains the end-to-end detector.
+    #[test]
+    fn chem_bands_are_disjoint_and_cover_every_cell() {
+        // the x-slab decomposition as make_decomp states it, in 0-based
+        // rust form: (offset, width) for rank r of np over nx columns.
+        let slab = |nx: usize, np: usize, r: usize| -> (usize, usize) {
+            if nx < np {
+                if r < nx {
+                    (r, 1)
+                } else {
+                    (0, 0)
+                }
+            } else {
+                let base = nx / np;
+                let rem = nx % np;
+                if r < rem {
+                    (r * (base + 1), base + 1)
+                } else {
+                    (rem * (base + 1) + (r - rem) * base, base)
+                }
+            }
+        };
+        for &(nx, np) in &[
+            (110usize, 1usize),
+            (110, 2),
+            (110, 3),
+            (110, 4),
+            (110, 8),
+            (7, 3),
+            (1, 4),
+            (5, 5),
+            (4, 9),
+            (256, 16),
+        ] {
+            for ny in [1usize, 7, 40] {
+                let n = nx * ny;
+                let mut seen = vec![0usize; n];
+                for r in 0..np {
+                    let (i0, w) = slab(nx, np, r);
+                    let cells = super::chem_band_indices(nx, ny, i0, w);
+                    assert_eq!(cells.len(), w * ny, "band cell count, nx={nx} np={np}");
+                    for k in cells {
+                        assert!(k < n, "band escaped the field");
+                        seen[k] += 1;
+                    }
+                }
+                for (k, &c) in seen.iter().enumerate() {
+                    assert_eq!(c, 1, "cell {k} covered {c} times, nx={nx} np={np}");
+                }
+            }
+        }
+    }
+
     /// an inflow face keeps injecting the case fill after the near
     /// cells burn: the species ghost carries the stored fill, not the
     /// burned edge cell.
