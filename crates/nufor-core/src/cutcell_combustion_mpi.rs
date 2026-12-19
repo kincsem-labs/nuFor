@@ -39,8 +39,10 @@
 //!
 //! the rk2 wrapper mirrors the serial one exactly: two kernel calls on
 //! clones, the element-wise average, the composition renormalization,
-//! the post-step dt probe and the chemistry substep, all full-state on
-//! every rank (identical by induction).
+//! the post-step dt probe -- all full-state on every rank (identical by
+//! induction). the chemistry substep is the single exception: it runs
+//! rank-local bands and merges bytes (candidate A), so the merged
+//! composition stays bitwise identical across ranks.
 //!
 //! # why the pooling needs no halo
 //!
@@ -95,14 +97,17 @@
 //! kernel hardcodes the flux closure's lane; this lane mirrors that
 //! verbatim, parity being the contract). the species width is carried
 //! generically, so a fifty-three-species field rides the same
-//! collectives without a change here. the chemistry substep, the dt
-//! probe and the stop decision all read the replicated full state, so
-//! they agree across ranks bit for bit and every rank marches the same
-//! number of steps.
+//! collectives without a change here. the chemistry substep integrates
+//! only each rank's own column band (candidate A of the engine-cut
+//! design study), its species planes ride the same plane collectives,
+//! and its stiffness report reduces by max (exact, order-free); every
+//! other stage -- the dt probe and the stop decision included -- reads
+//! the replicated full state, so they agree across ranks bit for bit
+//! and every rank marches the same number of steps.
 
 use crate::axi::SpeciesField;
 use crate::combustion_closure as closure9;
-use crate::combustion_march::{chemistry_substep9, CombustionState};
+use crate::combustion_march::CombustionState;
 use crate::combustion_thermo as ct;
 use crate::cutcell_axi_geom::AxiCutGeom;
 use crate::cutcell_combustion::{
@@ -636,9 +641,91 @@ pub fn engine_cut_step_merged_rk2(
     };
     let mut oversub = 0.0f64;
     if react {
-        oversub = chemistry_substep9(state, species, g, dt, nthreads)?;
+        // candidate A: each rank integrates only its own column band,
+        // the merged species planes ride the byte-only collectives, and
+        // the oversub reduces by MAX (exact, order-free) -- see the
+        // helper's comment. the serial twin's full-pass substep is
+        // untouched; this call site is the ONLY consumer change.
+        oversub = chemistry_band_merge(state, species, g, dt)?;
     }
     Ok((dt, oversub))
+}
+
+/// the rank-local chemistry band step under mpi (candidate A): integrate
+/// the mechanism for THIS rank's owned columns through
+/// [`crate::combustion_march::chemistry_substep9_band`] -- the same
+/// advance_cell dispatch the full pass uses, zero reorder of
+/// floating-point ops -- then hand the ranked local species planes to
+/// the EXISTING byte-only collectives: [`gather_fields_mpi`] rebuilds
+/// each plane full-field on rank 0 in the same row-major layout MERGE 1
+/// and MERGE 2 use, and [`mpi_bcast_field`] gives every rank the same
+/// bytes. each rank's slot receives its own band's values, so the merged
+/// composition is exactly the full-pass composition by per-cell purity
+/// (the band partition changes only WHICH rank evaluates a cell).
+///
+/// the stiffness report rides one extra gathered plane holding this
+/// rank's per-band maximum; the global reduce is the plain f64 max over
+/// the merged plane. max is exact and order-free in f64, so the
+/// reduction carries no wire arithmetic and never becomes a sum (a sum
+/// would be order-dependent -- the design study names this trap; a
+/// future consumer must keep the packed-max shape).
+fn chemistry_band_merge(
+    state: &ConservedState2d,
+    species: &mut CombustionState,
+    g: &Grid2d,
+    dt: f64,
+) -> Result<f64, Error> {
+    let (nx, ny) = (g.nx, g.ny);
+    let n_full = nx * ny;
+    // the canonical x-slab decomposition: case_init is the same source
+    // of (i0, nx_local) the kernel call above used, so the chemistry
+    // bands tile the field EXACTLY as the gather/bcast planes do.
+    MpiSession::new()?;
+    let (_, i0_i, nx_local_i) = MpiSession::case_init(nx, ny)?;
+    let (i0, nx_local) = (i0_i as usize, nx_local_i as usize);
+    let cells = crate::combustion_march::chem_band_indices(nx, ny, i0, nx_local);
+    let local_worst =
+        crate::combustion_march::chemistry_substep9_band(state, species, g, dt, &cells)?;
+    // pack: the species planes in the MERGE 2 local layout plus one
+    // oversub plane carrying the rank's local maximum, repeated over the
+    // band's slots. a zero-width slab still participates with a live
+    // dummy pointer so the world's collective count matches (the MERGE 1
+    // pattern verbatim).
+    let ns = species.y.len();
+    let nloc = nx_local * ny;
+    let nf = ns + 1;
+    let mut buf = vec![0.0f64; nf * nloc];
+    for s in 0..ns {
+        for j in 0..ny {
+            for io in 0..nx_local {
+                buf[s * nloc + j * nx_local + io] = species.y[s][j * nx + i0 + io];
+            }
+        }
+    }
+    for v in buf[ns * nloc..].iter_mut() {
+        *v = local_worst;
+    }
+    let dummy = [0.0f64; 1];
+    let src: &[f64] = if nx_local > 0 { &buf } else { &dummy };
+    let mut merged = gather_fields_mpi(src, nf, nloc, nx, ny)?;
+    mpi_bcast_field(&mut merged)?;
+    // unpack the WHOLE field back, the MERGE 2 shape verbatim: every
+    // column's post-chemistry bytes came from its owning rank through
+    // the broadcast, and the state is replicated, so every rank must
+    // land on the same full composition -- not just its own columns.
+    for s in 0..ns {
+        for k in 0..n_full {
+            species.y[s][k] = merged[s * n_full + k];
+        }
+    }
+    // the global stiffness report: the max over the merged plane, exact
+    // and order-free. empty slots (zero-width slabs, none in this
+    // geometry) hold 0.0, which no positive violation can outrank.
+    let mut global = 0.0f64;
+    for &v in &merged[ns * n_full..] {
+        global = global.max(v);
+    }
+    Ok(global)
 }
 
 #[cfg(test)]

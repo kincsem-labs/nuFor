@@ -732,14 +732,10 @@ pub fn chemistry_substep9_band(
         for (slot, row) in parcel.iter_mut().zip(species.y.iter()) {
             *slot = row[k];
         }
-        match crate::chem_kernel::advance_cell(lane, e_int, state.rho[k], &mut parcel, dt) {
-            Ok(oversub) => {
-                worst = worst.max(oversub);
-                for (row, val) in species.y.iter_mut().zip(parcel.iter()) {
-                    row[k] = *val;
-                }
-            }
-            Err(err) => return Err(err),
+        let oversub = crate::chem_kernel::advance_cell(lane, e_int, state.rho[k], &mut parcel, dt)?;
+        worst = worst.max(oversub);
+        for (row, val) in species.y.iter_mut().zip(parcel.iter()) {
+            row[k] = *val;
         }
     }
     Ok(worst)
