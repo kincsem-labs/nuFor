@@ -19,6 +19,12 @@
 //!
 //! env knobs (ablation switches, all default to the study configuration):
 //!   UP_MUSCL=0        first-order reconstruction (no muscl, no limiter)
+//!   UP_MUFAC=S        scale the working viscosity mu by S (S<1 pushes the
+//!                     march to higher Re on the identical grid; default 1.0
+//!                     is bit-identical to the canonical study setup, and
+//!                     the checkpoint header records the factor so a stale
+//!                     ckpt from another factor starts fresh instead of
+//!                     resuming under the wrong fluid)
 //!   UP_FIRSTCELL=S    scale first_cell by S
 //!   UP_GROWTH=G       override the growth ratio
 //!   UP_NT0=1          seed nu_tilde at zero: laminar control through the
@@ -47,7 +53,12 @@ use nufor_core::{
 
 const GAMMA: f64 = 1.4;
 const U_INF: f64 = 0.2;
-const MU: f64 = 4.8e-7;
+const MU_BASE: f64 = 4.8e-7;
+/// UP_MUFAC scales the working viscosity; 1.0 (the default) is the
+/// canonical study fluid and multiplies out bit-exactly.
+fn mu() -> f64 {
+    MU_BASE * env_f("UP_MUFAC", 1.0)
+}
 const RHO: f64 = 1.0;
 const P_INF: f64 = 1.0;
 const Y_TOP: f64 = 0.35;
@@ -100,7 +111,7 @@ fn make_grid(cfg: &ProbeCfg) -> nufor_core::Grid2d {
 }
 
 fn make_bc() -> Boundaries2d {
-    let nu = MU / RHO;
+    let nu = mu() / RHO;
     let p = BlasiusProfile::new(U_INF, nu, -0.2)
         .unwrap()
         .anchored_at(0.0)
@@ -119,7 +130,7 @@ fn make_bc() -> Boundaries2d {
 
 fn make_initial(g: &nufor_core::Grid2d) -> (ConservedState2d, TurbState) {
     let n = g.nx * g.ny;
-    let nu = MU / RHO;
+    let nu = mu() / RHO;
     let et = vec![P_INF / (GAMMA - 1.0) + 0.5 * U_INF * U_INF; n];
     let (mx, my, e) = prim_to_cons2d(&vec![RHO; n], &vec![U_INF; n], &vec![0.0; n], &et).unwrap();
     let st = ConservedState2d {
@@ -143,7 +154,7 @@ fn make_initial(g: &nufor_core::Grid2d) -> (ConservedState2d, TurbState) {
         nu_tilde: vec![nt_seed; n],
         d: wall_distance2d(g, &bc, Y_TOP),
         params: SaParams {
-            mu: MU,
+            mu: mu(),
             pr: 0.72,
             pr_t: 0.9,
             nu_tilde_inf: 3.0 * nu,
@@ -318,9 +329,9 @@ fn station_profile(
 ) -> StationDump {
     let (u, v, _et) = cons_to_prim2d(&st.rho, &st.mx, &st.my, &st.e).unwrap();
     let du = wall_du(g, &u, i);
-    let cf = 2.0 * MU * du / (RHO * U_INF * U_INF);
-    let u_star = (MU * du / RHO).max(1e-30).sqrt();
-    let nu = MU / RHO;
+    let cf = 2.0 * mu() * du / (RHO * U_INF * U_INF);
+    let u_star = (mu() * du / RHO).max(1e-30).sqrt();
+    let nu = mu() / RHO;
     // band rows from the mid-domain u_star so the window is grid-wide
     // consistent (the canonical score itself is scale-invariant).
     let mut jb0 = 0usize;
@@ -396,7 +407,7 @@ fn station_profile(
         let destr = C_W1 * nufor_core::fw(r) * nt * nt / (d * d).max(1e-24);
         cols_u[j] = u[c];
         cols_nt[j] = nt;
-        cols_mut[j] = eddy_viscosity(rho, nt, nu) / MU;
+        cols_mut[j] = eddy_viscosity(rho, nt, nu) / mu();
         cols_prod[j] = src + destr; // production alone
         cols_destr[j] = -destr;
     }
@@ -419,7 +430,7 @@ fn band_cf(dumps: &[(usize, StationDump)], g: &nufor_core::Grid2d) -> f64 {
     let mut sum = 0.0;
     let mut n = 0usize;
     for &(i, ref d) in dumps {
-        let re_x = RHO * U_INF * g.centers_x[i] / MU;
+        let re_x = RHO * U_INF * g.centers_x[i] / mu();
         let corr = 0.0592 * re_x.powf(-0.2);
         sum += d.cf / corr;
         n += 1;
@@ -452,6 +463,9 @@ fn save_ckpt(
     buf.extend_from_slice(&t.to_le_bytes());
     buf.extend_from_slice(&cfg.first_cell.to_le_bytes());
     buf.extend_from_slice(&cfg.growth.to_le_bytes());
+    // the working viscosity rides in the header: a checkpoint taken under
+    // one UP_MUFAC must never resume under another.
+    buf.extend_from_slice(&mu().to_le_bytes());
     for arr in [&st.rho, &st.mx, &st.my, &st.e, &turb.nu_tilde] {
         for x in arr {
             buf.extend_from_slice(&x.to_le_bytes());
@@ -467,24 +481,28 @@ fn load_ckpt(
 ) -> Option<(f64, u64, ConservedState2d, TurbState)> {
     let buf = std::fs::read(Path::new(&ckpt_path(outdir))).ok()?;
     let n = cfg.nx * cfg.ny;
-    if buf.len() < 56 + 40 * n || &buf[0..8] != b"UPPRKPT1" {
+    // header carries the working viscosity since UP_MUFAC landed; older
+    // 56-byte-header checkpoints fall out on the length check below.
+    if buf.len() < 64 + 40 * n || &buf[0..8] != b"UPPRKPT1" {
         return None;
     }
     let nx = u64::from_le_bytes(buf[8..16].try_into().unwrap()) as usize;
     let ny = u64::from_le_bytes(buf[16..24].try_into().unwrap()) as usize;
     let fc = f64::from_le_bytes(buf[40..48].try_into().unwrap());
     let gr = f64::from_le_bytes(buf[48..56].try_into().unwrap());
+    let mu_ckpt = f64::from_le_bytes(buf[56..64].try_into().unwrap());
     if nx != cfg.nx
         || ny != cfg.ny
         || (fc - cfg.first_cell).abs() > 1e-15
         || (gr - cfg.growth).abs() > 1e-12
+        || (mu_ckpt - mu()).abs() > 1e-18
     {
-        eprintln!("PROBE ckpt geometry/clustering mismatch ({nx}x{ny} fc={fc} gr={gr} vs {}x{} fc={} gr={}), starting fresh", cfg.nx, cfg.ny, cfg.first_cell, cfg.growth);
+        eprintln!("PROBE ckpt geometry/clustering/mu mismatch ({nx}x{ny} fc={fc} gr={gr} mu={mu_ckpt:.3e} vs {}x{} fc={} gr={} mu={:.3e}), starting fresh", cfg.nx, cfg.ny, cfg.first_cell, cfg.growth, mu());
         return None;
     }
     let steps = u64::from_le_bytes(buf[24..32].try_into().unwrap());
     let t = f64::from_le_bytes(buf[32..40].try_into().unwrap());
-    let mut off = 56usize;
+    let mut off = 64usize;
     let mut take = |count: usize| -> Vec<f64> {
         let mut v = Vec::with_capacity(count);
         for _ in 0..count {
@@ -504,10 +522,10 @@ fn load_ckpt(
         nu_tilde: nt,
         d: wall_distance2d(g, &bc, Y_TOP),
         params: SaParams {
-            mu: MU,
+            mu: mu(),
             pr: 0.72,
             pr_t: 0.9,
-            nu_tilde_inf: 3.0 * MU / RHO,
+            nu_tilde_inf: 3.0 * mu() / RHO,
             production_filter: env_production_filter(),
         },
     };
@@ -550,7 +568,7 @@ fn dump(
     // mid-domain u_star sets the band window consistently across dumps.
     let (u_all, _, _) = cons_to_prim2d(&st.rho, &st.mx, &st.my, &st.e).unwrap();
     let du_mid = wall_du(g, &u_all, g.nx / 2);
-    let u_star_mid = (MU * du_mid / RHO).max(1e-30).sqrt();
+    let u_star_mid = (mu() * du_mid / RHO).max(1e-30).sqrt();
     let dumps: Vec<(usize, StationDump)> = idx
         .iter()
         .map(|&i| (i, station_profile(g, st, turb, i, u_star_mid)))
@@ -582,10 +600,10 @@ fn dump(
         meta.push_str(&format!(
             "{{\"j\":{j},\"y\":{:.6e},\"dy\":{:.6e},\"yp\":{:.4},\"d_wall\":{:.6e},\"dy_over_nu_star\":{:.4}}}",
             g.centers_y[c], g.dys[j],
-            g.centers_y[c] * u_star_mid / (MU / RHO),
+            g.centers_y[c] * u_star_mid / (mu() / RHO),
             turb.d[c],
             // cell height in viscous lengths: dy / (nu/u*)
-            g.dys[j] * u_star_mid / (MU / RHO)
+            g.dys[j] * u_star_mid / (mu() / RHO)
         ));
     }
     meta.push_str("]}");
@@ -614,7 +632,7 @@ fn inject_perturbation(
     u_star: f64,
     eps: f64,
 ) -> usize {
-    let nu = MU / RHO;
+    let nu = mu() / RHO;
     let (lo, hi) = SCORE_YPLUS;
     let mut touched = 0usize;
     for j in 0..g.ny {
@@ -725,7 +743,7 @@ fn main() {
         if perturb && !injected && t >= inject_at {
             let (u, _, _) = cons_to_prim2d(&st.rho, &st.mx, &st.my, &st.e).unwrap();
             let du = wall_du(&g, &u, g.nx / 2);
-            let u_star = (MU * du / RHO).max(1e-30).sqrt();
+            let u_star = (mu() * du / RHO).max(1e-30).sqrt();
             let rows = inject_perturbation(&g, &mut st, u_star, 0.02);
             println!("PROBE perturb injected t={t:.4} rows={rows} eps=0.02 u_star={u_star:.4e}");
             injected = true;

@@ -1,0 +1,7 @@
+x,re_theta_baseline_corrected,scaling_p,mu_factor_needed_for_span_low,below_measured_dead_0_25,note
+2.362500000e-01,6.656315683e+02,8.000000000e-01,8.922305651e-02,1,window bounded below by measured saturation at 0.25
+2.362500000e-01,6.656315683e+02,8.570000000e-01,1.047808709e-01,1,window bounded below by measured saturation at 0.25
+5.962500000e-01,1.140124430e+03,8.000000000e-01,1.748336494e-01,1,window bounded below by measured saturation at 0.25
+5.962500000e-01,1.140124430e+03,8.570000000e-01,1.963355098e-01,1,window bounded below by measured saturation at 0.25
+1.083750000e+00,1.785705228e+03,8.000000000e-01,3.063352127e-01,0,window bounded below by measured saturation at 0.25
+1.083750000e+00,1.785705228e+03,8.570000000e-01,3.314137489e-01,0,window bounded below by measured saturation at 0.25

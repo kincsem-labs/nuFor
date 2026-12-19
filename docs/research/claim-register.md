@@ -253,21 +253,25 @@ README cut-cell section. `plans/` campaign trees gitignored; receipts frozen in 
 
 ## u+ checkerboard filter, skin-friction cross-check
 
-`research/uplus-checkerboard.md`: analysis-only on PR #30 ablation pair. Frozen t=6.0 dumps in `cases/uplus-validation/` (md5 receipts); all numbers re-measure from CSVs via `analyze.py`, pinned bitwise by gates.py.
+Narrative: `research/uplus-checkerboard.md`. Frozen t=6.0 dumps in `cases/uplus-validation/`; CSVs gated via `analyze.py`.
 
 | claim | value | source | state |
 |---|---|---|---|
-| sim Re_theta envelope at t = 6.0 | 302.7, 515.8, 820.9 filtered, virtual LE x=-0.2 (published-rule basis; certified -52..-54% low, corrected 666/1134/1788) | coverage_envelope.csv; uplus-cf-diagnosis/tables/quadrature_certification.csv | measured; basis superseded |
-| profile admissibility split | filtered 3/3 admissible; unfiltered 1/3 (downstream overshoots U_inf 30%, theta < 0) | coverage_envelope.csv | gated |
-| u+ band score, mid-station | 0.2078 unfiltered vs 0.0260 filtered (8x reduction) | sim_stations_t6.csv | gated |
-| local cf ratio on/off at t = 6.0 | +9.9% / +27.0% / -11.0% at the three stations | comparison_t6.csv | gated |
-| filtered cf vs ITTC-57 line | 1.11 / 1.13 / 1.22x — tight cluster above the line | comparison_t6.csv | gated |
-| unfiltered cf vs ITTC-57 line | straddles 0.89 .. 1.37x, scatter tracking band score | comparison_t6.csv | gated |
-| settle contrast, t >= 3 window | unfiltered mid -16.9% monotonic; downstream +/-23.5%, 2 flips; filtered holds 0.1/8.1/12.9% pk-pk | settle_summary.csv | gated |
-| staged reference coverage | T3A: numeric overlap only (H>=2.5, transitional); Smith&Smits from Re_theta 4601 > sim ceiling | ref_t3a.csv, t3a_overlap.csv | measured |
-| absolute level vs extrapolated correlation | both arms 11..22% above ITTC-57; superseded below by in-band refs | comparison_t6.csv | superseded |
-| in-band low-Re DNS refs staged | JAXA Abe Re_theta 300-1000 + KTH Li 2009 Re_theta 670/800; refs agree within 3% | MANIFEST.md5, inband_summary.csv | gated |
-| cf vs in-band DNS at matched Re_theta | filtered +36..+49%; unfiltered +7..+68%; both above refs at all stations | inband_comparison.csv | gated |
-| absolute-cf gap mechanism | extraction, wall resolution, quadrature all exonerated; model-form layer deficit stands | uplus-cf-diagnosis tables | gated |
+| sim Re_theta envelope t = 6.0 | filtered 302.7/515.8/820.9 (corrected 666/1134/1788), VLE x=-0.2 | coverage_envelope.csv; quadrature_certification.csv | measured; basis superseded |
+| profile admissibility split | filtered 3/3; unfiltered 1/3 (U_inf +30%, theta < 0) | coverage_envelope.csv | gated |
+| u+ band score, mid-station | 0.2078 unfiltered vs 0.0260 filtered | sim_stations_t6.csv | gated |
+| local cf ratio on/off at t = 6.0 | +9.9% / +27.0% / -11.0% | comparison_t6.csv | gated |
+| filtered cf vs ITTC-57 line | 1.11 / 1.13 / 1.22x, cluster above line | comparison_t6.csv | gated |
+| unfiltered cf vs ITTC-57 line | straddles 0.89..1.37x, scatter tracks band score | comparison_t6.csv | gated |
+| settle contrast t >= 3 | unfiltered mid -16.9%, downstream ±23.5%/2 flips; filtered ≤12.9% pk-pk | settle_summary.csv | gated |
+| staged reference coverage | T3A numeric overlap only (transitional); Smith from Re_theta 4601 > sim ceiling | ref_t3a.csv, t3a_overlap.csv | measured |
+| absolute level vs extrapolated correlation | both arms 11..22% above ITTC-57; superseded by in-band refs | comparison_t6.csv | superseded |
+| in-band low-Re DNS refs staged | JAXA 300-1000 + KTH 670/800; agree within 3% | MANIFEST.md5, inband_summary.csv | gated |
+| cf vs in-band DNS at matched Re_theta | filtered +36..+49%; unfiltered +7..+68%; both above refs | inband_comparison.csv | gated |
+| absolute-cf gap mechanism | extraction/resolution/quadrature exonerated; model-form layer deficit stands | uplus-cf-diagnosis tables | gated |
+| high-Re bridge factors | 0.10 diverged (cf<0, u* floored); 0.25 parity-saturated; zero admissible cells | uplus-smith-band/tables/band_comparison.csv | gated |
+| crossing envelope (corrected) | Re_theta 4601 needs factor <= 0.306-0.331; sliver pinned by saturation at 0.25 | uplus-smith-band/tables/crossing_envelope.csv | gated |
+| bridge cpu spend | 2.00 of 8 core-h; arms killed pre-settle | uplus-smith-band/tables/runs_inventory.csv | gated |
+| bridge blocker | filter holds 0.026 at baseline mu thru t=6 but saturates as mu drops; retry prerequisite: staggered production sampling (#30) | uplus-smith-band/PROVENANCE.md | measured |
 
-Gate pins direction/bands, not accuracy. Row settled per second disjunct: low-Re turbulent reference staged in-band 2026-12-18 (closes row). First disjunct (lower-mu march into Smith band 5k-13k) stays available, unneeded for closure. Mechanism diagnosed 2026-12-18 (cases/uplus-cf-diagnosis/, gated): cf route replicates from frozen columns to 1e-7, wall resolution clean (first-cell y+ 0.56-0.68), and fixing the sibling quadrature defect (-52..-54% low) widens the matched-Re_theta gap to +59..+68%. Residual is layer structure, not bookkeeping: filtered H 1.33-1.44 vs DNS 1.47-1.51, delta* 3-9% thin, matched-y+ u+ 18-33% below refs, internal gradient/integral budget 1.00-1.28. Attribution: SA model form at Re_theta ~700-1800; honestly closed, no constant tuned.
+Gate pins direction/bands, not accuracy. Row settled per second disjunct: low-Re ref staged in-band (closes row). First disjunct (lower-mu march into Smith band) ACTIVATED and BLOCKED: both factors failed pre-settle (`cases/uplus-smith-band/`). Mechanism per `uplus-cf-diagnosis`: cf route/wall-resolution/quadrature exonerated, residual is layer structure, corrected gap widens to +59..+68%. Attribution stands: SA model form at Re_theta ~700-1800, no constant tuned. Nothing earned above 1788; verdict regime-local until bridge lands.

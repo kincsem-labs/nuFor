@@ -31,6 +31,7 @@ case_gates=(
   "cases/spatial-chemistry committed"
   "cases/uplus-validation committed"
   "cases/uplus-cf-diagnosis committed"
+  "cases/uplus-smith-band committed"
 )
 
 fails=0
