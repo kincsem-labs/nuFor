@@ -41,7 +41,7 @@ Pinning observations:
 
 Mechanism: collocated FV admits parity-selective mode in log-region shear; centered production sampling regenerates it in phase; refinement keeps collocation, signature survives.
 
-Verdict: discretization artifact forced by own production sampling. NOT model/limiter/diffusion/wall-treatment. Fixes (staggered prod, even-odd filter) change numerics; diagnosis ships alone, fix deferred.
+Verdict: discretization artifact forced by own production sampling. NOT model/limiter/diffusion/wall-treatment. Filter mitigates, shifts numerics; staggered fix failed (below); blocker open.
 
 Reproduction:
 
@@ -87,8 +87,6 @@ At t = 6.0, cf from the solver's own wall-derivative route (`tables/comparison_t
 | 0.596 | 3.32e5 | 5.403e-3 | 6.864e-3 | 6.050e-3 | 0.89 | 1.13 | 20.8%/2.6% | NO/yes |
 | 1.084 | 5.35e5 | 7.405e-3 | 6.588e-3 | 5.396e-3 | 1.37 | 1.22 | 28.0%/6.0% | NO/yes |
 
-Admissibility/settle detail: claim register (gated rows over `cases/uplus-validation/` CSVs).
-
 ![Skin friction at t=6.0: both arms against the analytic lines](../img/uplus-validation-cf.png)
 
 Verdict on cf split: filtering moves cf away from artifact scatter, not toward proved experiment.
@@ -113,14 +111,17 @@ Findings (`gates.py` check 4, bands mapped to these numbers):
 
 ## High-Re bridge attempt
 
-Two mu-factor arms toward Re_theta >= 4601, identical scenario (`UP_MUFAC` knob). Both failed before any admissible settled state; this case ships void tables, no invented cf cells (receipts: `cases/uplus-smith-band/`).
+Four mu-factor arms, two production samplers. All failed pre-settle; void tables only.
 
-| factor | terminal state | steps at kill | cpu-h |
-|---|---|---|---|
-| 0.10 | diverged: cf<0 all stations, u* floored 1e-15 | 177871 | 0.76 |
-| 0.25 | parity-saturated despite even_odd: band 1.03 at t=1.0 | 93758 | 0.49 |
+| factor | sampler | terminal state | steps | cpu-h |
+|---|---|---|---|---|
+| 0.10 | even_odd | diverged: cf<0 all stations, u* floored 1e-15 | 177871 | 0.76 |
+| 0.25 | even_odd | parity-saturated: band 1.03 at t=1.0 | 93758 | 0.49 |
+| 0.10 | even_odd_stagger | inverted pre-dump: cf -3.9e-3, umax/U 8.66 | 23828 | 0.97 |
+| 0.25 | even_odd_stagger | parity lock: band 0.99, alt 1.00 @ t=0.5; umax/U 1.84 | 46169 | 0.49 |
 
-Crossing envelope (corrected basis, p in {0.8, 0.857}): downstream enters span [4601, 13189] only at factor <= 0.306-0.331; mid <= 0.175-0.196 and upstream <= 0.089-0.105 sit inside the measured dead zone. Factor 0.25 saturates hard, pinning the sliver (0.25, 0.33]. Blocker is the #30 parity mode, not Re: the same filter holds band 0.026 at baseline mu thru t=6. Prerequisite for retry: staggered production sampling. The #37 verdict stays local-to-low-Re, untested above it.
+<!-- receipts: cases/uplus-smith-band/, cases/uplus-smith-band-stagger-retry/tables/runs_inventory.csv -->
+Envelope (corrected, p in {0.8, 0.857}): downstream crosses 4601 only at factor <= 0.306-0.331; both attempted factors sit in dead zones. Blocker is the #30 parity mode, not Re: filter holds 0.026 at baseline mu thru t=6, saturates as mu drops. Stagger phase-splitting left the lock intact; code reverted. #37 verdict stays local-to-low-Re.
 
 ## What the absolute-cf gap is made of
 
