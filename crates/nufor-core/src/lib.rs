@@ -94,6 +94,7 @@ mod rectilinear;
 mod render2d;
 mod restart;
 mod sa;
+pub mod settle;
 mod solver;
 mod solver2d;
 mod solver3d;

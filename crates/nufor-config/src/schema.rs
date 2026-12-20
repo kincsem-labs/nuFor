@@ -756,6 +756,14 @@ fn default_residual_streak() -> usize {
     1
 }
 
+fn skip_if_false(v: &bool) -> bool {
+    !*v
+}
+
+fn skip_if_zero_u64(v: &u64) -> bool {
+    *v == 0
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TimeControl {
@@ -780,6 +788,26 @@ pub struct TimeControl {
     /// write a 2d restart file to this path when the run ends.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub restart_out: Option<String>,
+    /// run the in-loop settle detector: watch the sonic station's mass
+    /// flow and stop early once its window qualifies. off unless set.
+    #[serde(default, skip_serializing_if = "skip_if_false")]
+    pub settle_enabled: bool,
+    /// steps excluded from the verdict before judging starts, the
+    /// analogue of the bracket's warm-up.
+    #[serde(default, skip_serializing_if = "skip_if_zero_u64")]
+    pub settle_warmup_steps: u64,
+    /// the judged window in samples; zero disables the detector even
+    /// when settle_enabled is true.
+    #[serde(default, skip_serializing_if = "skip_if_zero_u64")]
+    pub settle_window: u64,
+    /// how many standard errors the fitted slope may stand from flat
+    /// before the window counts as trending; unset judges the window's
+    /// drift against its noise alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub settle_slope_tolerance: Option<f64>,
+    /// whether a qualified window may end the march; false reports only.
+    #[serde(default, skip_serializing_if = "skip_if_false")]
+    pub settle_decision: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
