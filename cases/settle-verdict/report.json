@@ -1,0 +1,193 @@
+{
+  "tool": "settle_verdict.py",
+  "version": 1,
+  "source": "committed records + stationarity.py + settled_observables.py",
+  "case_directories": [
+    "cases/engine-wall-bracket/record/",
+    "cases/chamber-throat/settled/"
+  ],
+  "bracket": {
+    "case": "engine-wall-bracket",
+    "committed": {
+      "qualified": true,
+      "reason": "",
+      "slope_tolerance": 3.527352025,
+      "comparisons": 12,
+      "window_start": 49,
+      "window_end": 63,
+      "window_length": 14,
+      "window_fields": [
+        12500,
+        12750,
+        13000,
+        13250,
+        13500,
+        13750,
+        14000,
+        14250,
+        14500,
+        14750,
+        15000,
+        15250,
+        15500,
+        15750
+      ],
+      "core_keys": [
+        "mass_flow",
+        "chamber_p0",
+        "chamber_t0"
+      ],
+      "secondary_keys": [
+        "near_wall_t"
+      ],
+      "secondary_unsettled": [
+        "wall-filmcooled/near_wall_t: the drift biases the mean by 0.140%, more than the 0.128% noise around it",
+        "wall-regenerative/near_wall_t: the drift biases the mean by 0.196%, more than the 0.085% noise around it; the trend stands 6.6 standard errors from flat (tolerance 3.5)"
+      ]
+    },
+    "reproduced": {
+      "qualified": true,
+      "reason": "",
+      "slope_tolerance": 3.5273520248040313,
+      "comparisons": 12,
+      "window_start": 49,
+      "window_end": 63,
+      "window_length": 14,
+      "window_fields": [
+        12500,
+        12750,
+        13000,
+        13250,
+        13500,
+        13750,
+        14000,
+        14250,
+        14500,
+        14750,
+        15000,
+        15250,
+        15500,
+        15750
+      ],
+      "core_keys": [
+        "mass_flow",
+        "chamber_p0",
+        "chamber_t0"
+      ],
+      "secondary_keys": [
+        "near_wall_t"
+      ],
+      "secondary_unsettled": [
+        "wall-filmcooled/near_wall_t: the drift biases the mean by 0.140%, more than the 0.128% noise around it",
+        "wall-regenerative/near_wall_t: the drift biases the mean by 0.196%, more than the 0.085% noise around it; the trend stands 6.6 standard errors from flat (tolerance 3.5)"
+      ]
+    },
+    "qualified_match": true,
+    "slope_tolerance_match": true,
+    "window_length_match": true,
+    "window_fields_match": true
+  },
+  "chamber_throat": {
+    "case": "chamber-throat",
+    "status": "OK",
+    "path": "/home/ebarleb/Bots/nuFor-cinder/cases/chamber-throat/settled/history.csv",
+    "windows": {
+      "sonic_mdot_kg_s": [
+        {
+          "window": "tail8",
+          "n": 8,
+          "qualifies": true,
+          "drift_fraction": 0.00029656541160564376,
+          "noise_fraction": 0.007556455988572337,
+          "slope_sigma": 0.22498102641503312,
+          "reason": ""
+        },
+        {
+          "window": "first_half_8",
+          "n": 8,
+          "qualifies": false,
+          "drift_fraction": 0.007923096596953083,
+          "noise_fraction": 0.00927630854179047,
+          "slope_sigma": 4.023741032332825,
+          "reason": "the drift biases the mean by 3.169%, more than the 0.928% noise around it; the trend stands 4.0 standard errors from flat (tolerance 2.0)"
+        },
+        {
+          "window": "full",
+          "n": 17,
+          "qualifies": false,
+          "drift_fraction": 0.001977757514388829,
+          "noise_fraction": 0.013017897519804682,
+          "slope_sigma": 1.4517202097742377,
+          "reason": "the drift biases the mean by 1.681%, more than the 1.302% noise around it"
+        }
+      ],
+      "chamber_p_pa": [
+        {
+          "window": "tail8",
+          "n": 8,
+          "qualifies": false,
+          "drift_fraction": 0.00030387654184023014,
+          "noise_fraction": 0.0005772757427014749,
+          "slope_sigma": 3.2681832495378056,
+          "reason": "the drift biases the mean by 0.122%, more than the 0.058% noise around it; the trend stands 3.3 standard errors from flat (tolerance 2.0)"
+        },
+        {
+          "window": "first_half_8",
+          "n": 8,
+          "qualifies": false,
+          "drift_fraction": 0.00033605969189691323,
+          "noise_fraction": 0.0010265599683350083,
+          "slope_sigma": 2.0412234817037715,
+          "reason": "the drift biases the mean by 0.134%, more than the 0.103% noise around it; the trend stands 2.0 standard errors from flat (tolerance 2.0)"
+        },
+        {
+          "window": "full",
+          "n": 17,
+          "qualifies": false,
+          "drift_fraction": 0.00038744768289340813,
+          "noise_fraction": 0.0008253114643098091,
+          "slope_sigma": 9.259396515578636,
+          "reason": "the drift biases the mean by 0.329%, more than the 0.083% noise around it; the trend stands 9.3 standard errors from flat (tolerance 2.0)"
+        }
+      ],
+      "chamber_T_k": [
+        {
+          "window": "tail8",
+          "n": 8,
+          "qualifies": true,
+          "drift_fraction": -4.585057868956519e-05,
+          "noise_fraction": 0.0005977771309625661,
+          "slope_sigma": 0.40367962281009107,
+          "reason": ""
+        },
+        {
+          "window": "first_half_8",
+          "n": 8,
+          "qualifies": true,
+          "drift_fraction": -3.999233832743369e-06,
+          "noise_fraction": 0.0004132402511553058,
+          "slope_sigma": 0.07585495056332527,
+          "reason": ""
+        },
+        {
+          "window": "full",
+          "n": 17,
+          "qualifies": true,
+          "drift_fraction": -2.4528447331944124e-05,
+          "noise_fraction": 0.000474346948684042,
+          "slope_sigma": 1.0467297107411702,
+          "reason": ""
+        }
+      ]
+    },
+    "committed_tail8_sonic_qualifies": true,
+    "tail8_sonic_qualifies": true,
+    "reproduced_tail8_sonic": true,
+    "truncated_window_sonic_qualifies": false,
+    "truncated_window_reports_unsettled": true
+  },
+  "non_assertions": [
+    "this tool reports what the committed records say; it does not re-run any march",
+    "it does not judge which observable should be the detector in P3 \u2014 that is the sequencing doc's decision"
+  ]
+}
