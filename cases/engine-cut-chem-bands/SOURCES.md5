@@ -2,3 +2,6 @@
 # regenerated check: for f in $(git diff --name-only d687038..HEAD -- crates/); do git show 5e56979:$f | md5sum; done
 1d19fb6414094d5a62d8112259b9735f  crates/nufor-core/src/combustion_march.rs
 fd198611452062c41169287de9555f34  crates/nufor-core/src/cutcell_combustion_mpi.rs
+# rung-2 bench receipts (committed on worker/trawler/chem-bands-bench)
+68dfb7123082c2c8f32b36871f3efd4f  cases/engine-cut-chem-bands/bench-results.csv
+36fabffe7ade6ffcc9f1b2be16ccec67  cases/engine-cut-chem-bands/BENCH-PROVENANCE.md

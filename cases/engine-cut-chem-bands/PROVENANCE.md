@@ -82,11 +82,7 @@ recorded in the delivery report.
 
 ## benchmark
 
-NOT RUN. Explicitly confirmed: no #33-protocol wall-clock benchmark executed
-this phase — measurement comes only on manager signal, per brief. Timings
-visible in test logs (e.g. the gate's 244 s harness duration) are parity-test
-wall times on a loaded shared box, not speedup measurements, and must not be
-read as such. Receipt dir therefore carries NO bench CSV.
+Measured (rung 2): see BENCH-PROVENANCE.md + bench-results.csv — np>=2 win (~1.27x np=2, ~2.9x np=4), np=1 loss (~2.9x); gates green.
 
 ## honest notes
 
