@@ -1,0 +1,13 @@
+# byte-parity gate PASS excerpt (zero-edit detector, post-change)
+# invocation: LD_LIBRARY_PATH=/usr/lib64/openmpi/lib cargo +1.100.0 test -p nufor-cli --test mpi_cli_engine_cut
+# test: engine_cut_merges_notice_free_and_reproduces_the_serial_bytes
+# covers serial vs np=2,3,4 restart-byte bitwise equality (includes commissioned np=2 and np=4)
+# second identical PASS inside `cargo +1.100.0 test -p nufor-cli` (CLI_RC=0)
+# fixture: #25 chamber-throat case embedded in the test source (engine_case()): 110x40, h2o2 Li2004, mu=6e-5
+   Compiling nufor-cli v2.0.0 (/home/ebarleb/Bots/nuFor-trawler/crates/nufor-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.05s
+     Running tests/mpi_cli_engine_cut.rs (target/debug/build/nufor-cli/412ee4e9bc81784a/out/mpi_cli_engine_cut-412ee4e9bc81784a)
+running 1 test
+test engine_cut_merges_notice_free_and_reproduces_the_serial_bytes has been running for over 60 seconds
+test engine_cut_merges_notice_free_and_reproduces_the_serial_bytes ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 244.59s

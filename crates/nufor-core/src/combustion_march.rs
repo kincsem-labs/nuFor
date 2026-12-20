@@ -678,6 +678,69 @@ pub fn chemistry_substep9(
     Ok(worst)
 }
 
+/// the cell indices of a rank-local chemistry band (candidate A of the
+/// engine-cut design study): columns `[i0, i0 + width)` of an `nx` x
+/// `ny` grid in the field's own row-major order, each exactly once. pure
+/// integer arithmetic -- the band invariant (pairwise disjoint, exhaustive
+/// cover) is unit-testable without floats. a zero width (more ranks than
+/// columns) yields the empty band.
+pub fn chem_band_indices(nx: usize, ny: usize, i0: usize, width: usize) -> Vec<usize> {
+    let mut out = Vec::with_capacity(width * ny);
+    for j in 0..ny {
+        for iw in 0..width {
+            out.push(j * nx + i0 + iw);
+        }
+    }
+    out
+}
+
+/// chemistry substep restricted to a rank-local band of cells: the same
+/// operator-split integrator as [`chemistry_substep9`], the same per-cell
+/// dispatch (`chem_kernel::advance_cell`) over the same inputs, applied
+/// to the given index set instead of every cell. each cell's step is a
+/// pure function of that cell's own state (see the slab-split comment on
+/// [`chemistry_substep9`]), so the band partition changes no number: the
+/// merged band results reproduce the full-pass field bitwise. returns
+/// the largest timescale violation over the band (the stiffness report),
+/// 0.0 for the empty band.
+///
+/// single-threaded by design: under mpi the rank's band IS the unit of
+/// parallelism, and stacked intra-rank threads would oversubscribe the
+/// cores the ranks already occupy (design failure mode 2: threads per
+/// rank x ranks <= physical cores). the balance knob (contiguous vs
+/// interleaved bands) is a bench-phase decision per the design study.
+pub fn chemistry_substep9_band(
+    state: &ConservedState2d,
+    species: &mut CombustionState,
+    g: &Grid2d,
+    dt: f64,
+    cells: &[usize],
+) -> Result<f64, Error> {
+    let n = g.nx * g.ny;
+    if cells.iter().any(|&k| k >= n) {
+        return Err(Error::InvalidArgs);
+    }
+    let (u, v, et) = cons_to_prim2d(&state.rho, &state.mx, &state.my, &state.e)?;
+    let lane = species.lane;
+    let mut worst = 0.0f64;
+    let mut parcel = vec![0.0f64; lane.n_species()];
+    for &k in cells {
+        // the full pass's internal-energy expression, character for
+        // character: the band must feed advance_cell the same numbers
+        // the full pass feeds it.
+        let e_int = et[k] - 0.5 * (u[k] * u[k] + v[k] * v[k]);
+        for (slot, row) in parcel.iter_mut().zip(species.y.iter()) {
+            *slot = row[k];
+        }
+        let oversub = crate::chem_kernel::advance_cell(lane, e_int, state.rho[k], &mut parcel, dt)?;
+        worst = worst.max(oversub);
+        for (row, val) in species.y.iter_mut().zip(parcel.iter()) {
+            row[k] = *val;
+        }
+    }
+    Ok(worst)
+}
+
 /// advance one cell's composition over dt at fixed total energy.
 /// returns the chemistry timescale violation, the march's stiffness
 /// report.
@@ -1020,6 +1083,66 @@ mod tests {
             "water must appear: {}",
             sp.y[ct::IH2O][0]
         );
+    }
+
+    /// the rank-local chemistry bands (candidate A) must tile the field:
+    /// pairwise disjoint, exhaustively covering every cell exactly once,
+    /// for every rank-count/geometry pair the engine lane can meet --
+    /// including more ranks than columns (zero-width slabs) and uneven
+    /// splits. pure integer set arithmetic; no floats involved. the slab
+    /// offsets mirror fortran/api/nufor_mpi.f90 make_decomp (the
+    /// decomposition case_init serves and the merge collectives already
+    /// assume); the byte gate remains the end-to-end detector.
+    #[test]
+    fn chem_bands_are_disjoint_and_cover_every_cell() {
+        // the x-slab decomposition as make_decomp states it, in 0-based
+        // rust form: (offset, width) for rank r of np over nx columns.
+        let slab = |nx: usize, np: usize, r: usize| -> (usize, usize) {
+            if nx < np {
+                if r < nx {
+                    (r, 1)
+                } else {
+                    (0, 0)
+                }
+            } else {
+                let base = nx / np;
+                let rem = nx % np;
+                if r < rem {
+                    (r * (base + 1), base + 1)
+                } else {
+                    (rem * (base + 1) + (r - rem) * base, base)
+                }
+            }
+        };
+        for &(nx, np) in &[
+            (110usize, 1usize),
+            (110, 2),
+            (110, 3),
+            (110, 4),
+            (110, 8),
+            (7, 3),
+            (1, 4),
+            (5, 5),
+            (4, 9),
+            (256, 16),
+        ] {
+            for ny in [1usize, 7, 40] {
+                let n = nx * ny;
+                let mut seen = vec![0usize; n];
+                for r in 0..np {
+                    let (i0, w) = slab(nx, np, r);
+                    let cells = super::chem_band_indices(nx, ny, i0, w);
+                    assert_eq!(cells.len(), w * ny, "band cell count, nx={nx} np={np}");
+                    for k in cells {
+                        assert!(k < n, "band escaped the field");
+                        seen[k] += 1;
+                    }
+                }
+                for (k, &c) in seen.iter().enumerate() {
+                    assert_eq!(c, 1, "cell {k} covered {c} times, nx={nx} np={np}");
+                }
+            }
+        }
     }
 
     /// an inflow face keeps injecting the case fill after the near

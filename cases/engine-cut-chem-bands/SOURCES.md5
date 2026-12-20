@@ -1,0 +1,4 @@
+# md5 manifest of touched sources at wiring commit 5e56979 (git show <sha>:<path> | md5sum)
+# regenerated check: for f in $(git diff --name-only d687038..HEAD -- crates/); do git show 5e56979:$f | md5sum; done
+1d19fb6414094d5a62d8112259b9735f  crates/nufor-core/src/combustion_march.rs
+fd198611452062c41169287de9555f34  crates/nufor-core/src/cutcell_combustion_mpi.rs
