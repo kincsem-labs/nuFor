@@ -393,7 +393,7 @@ impl AxiCutGeom {
                         colour(x, y) <= 1.0e-9
                     });
                     if all_solid && j > 0 {
-                        let area = 2.0 * std::f64::consts::PI * rm * g.dx;
+                        let area = 2.0 * std::f64::consts::PI * rm * g.dxs[i];
                         closed_face.push(ClosedFace {
                             cell: k,
                             col: i,
@@ -414,7 +414,7 @@ impl AxiCutGeom {
                         colour(x, y) <= 1.0e-9
                     });
                     if all_solid && j + 1 < ny {
-                        let area = 2.0 * std::f64::consts::PI * rp * g.dx;
+                        let area = 2.0 * std::f64::consts::PI * rp * g.dxs[i];
                         closed_face.push(ClosedFace {
                             cell: k,
                             col: i,

@@ -650,7 +650,7 @@ pub(crate) fn cut_cell_flow_increments(
                 // 1e-14 is an amplification of 1e14 and tears the
                 // boundary cell apart on the first step.
                 let area = cut.eb_area[k];
-                let v_fluid = beta * std::f64::consts::PI * (rp * rp - rm * rm) * g.dx;
+                let v_fluid = beta * std::f64::consts::PI * (rp * rp - rm * rm) * g.dxs[i];
                 let v_fluid = v_fluid.max(1.0e-12);
                 // the wall's flux-times-area-times-dt, over the cell's
                 // own fluid volume, matching the face terms' shape.
@@ -726,9 +726,14 @@ pub(crate) fn srd_redistribute(
     let n = nx * ny;
     let mut resid = 0.0f64;
     // the planar fluid volume used for pooling and weighing, the
-    // same measure the march lane's SRD uses.
-    let vfull_cell = g.dx * g.dy;
-    let vcell = |m: usize| -> f64 { cut.vol[m] * vfull_cell };
+    // same measure the march lane's SRD uses: per-cell, so clustered
+    // backgrounds are read honestly.
+    let vfull_cell = |m: usize| -> f64 {
+        let i = m % nx;
+        let j = m / nx;
+        g.dxs[i] * g.dys[j]
+    };
+    let vcell = |m: usize| -> f64 { cut.vol[m] * vfull_cell(m) };
 
     // land the full update on every fluid cell.
     for k in 0..n {
@@ -760,7 +765,7 @@ pub(crate) fn srd_redistribute(
                 }
                 continue;
             }
-            let vtarg = vfull_cell;
+            let vtarg = vfull_cell(k);
             let mut member = vec![k];
             let mut vol = vcell(k);
             let (mut r0, mut r1, mut c0, mut c1) = (i, i, j, j);

@@ -327,7 +327,11 @@ pub fn advance2d_axi_cut(
         // volume reaches a full cell's worth.
         let mut nbrs: Vec<Vec<usize>> = vec![Vec::new(); nx * ny];
         let fluid = |k: usize| cut.cells[k].vol > 0.0;
-        let vfull = g.dx * g.dy;
+        let vfull = |m: usize| -> f64 {
+            let i = m % nx;
+            let j = m / nx;
+            g.dxs[i] * g.dys[j]
+        };
         for j in 0..ny {
             for i in 0..nx {
                 let k = idx(i, j);
@@ -339,9 +343,9 @@ pub fn advance2d_axi_cut(
                     continue;
                 }
                 let mut member = vec![k];
-                let mut vol = alpha * vfull;
+                let mut vol = alpha * vfull(k);
                 let (mut r0, mut r1, mut c0, mut c1) = (i, i, j, j);
-                while vol < vfull && (r0 > 0 || r1 + 1 < nx || c0 > 0 || c1 + 1 < ny) {
+                while vol < vfull(k) && (r0 > 0 || r1 + 1 < nx || c0 > 0 || c1 + 1 < ny) {
                     let (pr0, pr1, pc0, pc1) = (r0, r1, c0, c1);
                     r0 = r0.saturating_sub(1);
                     r1 = (r1 + 1).min(nx - 1);
@@ -359,7 +363,7 @@ pub fn advance2d_axi_cut(
                             let k2 = idx(ii, jj);
                             if fluid(k2) && !member.contains(&k2) {
                                 member.push(k2);
-                                vol += cut.cells[k2].vol * vfull;
+                                vol += cut.cells[k2].vol * vfull(k2);
                             }
                         }
                     }
@@ -392,7 +396,7 @@ pub fn advance2d_axi_cut(
             let mut wv = 0.0f64;
             let mut acc = [0.0f64; 4];
             for &m in &nbrs[k] {
-                let w = cut.cells[m].vol * vfull / cover[m].max(1) as f64;
+                let w = cut.cells[m].vol * vfull(m) / cover[m].max(1) as f64;
                 wv += w;
                 acc[0] += w * state.rho[m];
                 acc[1] += w * state.mx[m];
