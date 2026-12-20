@@ -1694,8 +1694,25 @@ fn run_case_axi(cfg: &CaseConfig, path: &str) -> i32 {
     // the stop conditions the case asked for: the stop time, the step
     // cap, and the residual target.
     let mut term = termination::Termination2d::from_case(cfg, max_steps);
+    // the in-loop settle detector, off unless the case's [time] section
+    // names it. the verdict reads the replicated full state alone -- no
+    // collective feeds it and no rank-local fragment does -- so every
+    // rank holds identical samples and reaches the same stop step under
+    // the induction contract.
+    let settle_spec = nufor_core::settle::SettleSpec::from_time(&cfg.time);
+    let mut settle_watch = nufor_core::settle::SettleWatch::new(settle_spec);
+    // the wall mask for a staircase lane's settle sample: built once,
+    // like the cut geometry above. on the cut lane the geometry's own
+    // volume fractions answer the same question per cell, so the mask
+    // is built only where the sampler will actually consult it.
+    let settle_solid = if settle_watch.active() && cut_geom.is_none() {
+        body.as_ref()
+            .map(|b| nufor_core::solid_mask(&g, b.0.as_ref() as &dyn Fn(f64, f64) -> f64))
+    } else {
+        None
+    };
     loop {
-        if !term.keep_going(t, steps) {
+        if !term.keep_going(t, steps) || settle_watch.should_break() {
             break;
         }
         term.snapshot(&st);
@@ -1928,6 +1945,21 @@ fn run_case_axi(cfg: &CaseConfig, path: &str) -> i32 {
         // after the wall restore, so it covers everything the step wrote.
         term.measure(&st);
         steps += 1;
+        // the settle sample rides the post-step replicated state: one
+        // observable, the sonic station's mass flow, judged against the
+        // window the case set. the residual screen gates the latch when
+        // the case also asked for a residual. inert unless active.
+        if settle_watch.active() {
+            let sample = nufor_core::settle::sonic_station_mass_flow(
+                &g,
+                &st,
+                model,
+                combustion_state.as_ref(),
+                cut_geom.as_ref(),
+                settle_solid.as_ref().map(|arc| arc.as_slice()),
+            );
+            settle_watch.observe(steps, sample, !term.wanted() || term.converged());
+        }
         if let Some(p) = prog.as_mut() {
             let dt_last = match stepped_axi {
                 Ok((dt, _)) => dt,
@@ -2052,8 +2084,11 @@ fn run_case_axi(cfg: &CaseConfig, path: &str) -> i32 {
         } else {
             "axisymmetric"
         };
+        // the settle verdict rides the summary only when the case named
+        // the detector, so an ordinary run's output stays as it was.
+        let settle_lines = settle_watch.summary();
         println!(
-            "case {} ({})\nthink: {lane_marker}, {}x{}\nsteps: {}\ntime: {:.4}\nwall: {:.3}s{}{}",
+            "case {} ({})\nthink: {lane_marker}, {}x{}\nsteps: {}\ntime: {:.4}\nwall: {:.3}s{}{}{}",
             cfg.metadata.name,
             path,
             g.nx,
@@ -2069,7 +2104,8 @@ fn run_case_axi(cfg: &CaseConfig, path: &str) -> i32 {
                     tk.pressure(),
                     feed_draw_total
                 ))
-                .unwrap_or_default()
+                .unwrap_or_default(),
+            settle_lines
         );
         let rc = write_case_vtk2d_model(
             path,

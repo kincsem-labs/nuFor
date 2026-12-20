@@ -110,6 +110,11 @@ Unlisted keys rejected (misspelling = loud failure). Behavior links → owning p
 | `time.residual_target` | float | no | > 0 | Early stop below target; residual = largest per-field change. See Termination. |
 | `time.residual_streak` | int | no (default 1) | >= 1 | Consecutive steps meeting target before stop. |
 | `time.restart_in` / `restart_out` | string | no | | Seed from restart (mesh matches; resumes at file time) / write at end. |
+| `time.settle_enabled` | bool | no (default false) | | Run the in-loop settle detector. Off = no behaviour change. See Termination. |
+| `time.settle_warmup_steps` | int | no (default 0) | >= 0 | Steps excluded from the verdict before judging starts. |
+| `time.settle_window` | int | no (default 0) | >= 0 | Judged window in samples; 0 disables the detector even when enabled. |
+| `time.settle_slope_tolerance` | float | no | | Standard errors the fitted slope may stand from flat before the window counts as trending; unset judges drift against noise only. A small value only ever refuses qualification. |
+| `time.settle_decision` | bool | no (default false) | | Whether a qualified window may end the march; false reports only. |
 | `body` | table | no | | Immersed body; shapes + keys in [[formats/case-body]]. |
 | `output.interval_steps` | int | yes | >= 1 | Write cadence, steps. |
 | `output.formats` | string list | yes | non-empty csv/vtk/hdf5 | Writers. |
