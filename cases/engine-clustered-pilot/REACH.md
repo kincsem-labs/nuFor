@@ -87,7 +87,7 @@ Reading of the shift, stated as measurement not taste:
 ## Reproduction
 
 Probes were run from this worktree at commit base f9e18c0 with toolchain
-1.100.0 (fmt/clippy/test green on the same tree; see PR body). Full stdout of
-both probe runs lives in the PR description; the throat-zone slices are
-committed as `throat_profile_uniform.csv` and `throat_profile_clustered.csv`.
+1.100.0 (fmt/clippy/test green on the same tree; see PR body). The full
+probe stdout above; the throat-zone column slices are additionally committed
+as `throat_profile_uniform.csv` and `throat_profile_clustered.csv`.
 No engine march was run; no bench claims are made or implied.
