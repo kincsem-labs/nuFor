@@ -1,0 +1,22 @@
+{
+  "case": "engine-integrated",
+  "steps": 52,
+  "sonic_col": 79,
+  "sonic_x_m": 0.15129928882380353,
+  "sonic_mdot_kg_s": 4.37598439247,
+  "sonic_area_m2": 0.0013582884305459405,
+  "chamber_flux_mach": 0.02569504654508975,
+  "exit_flux_mach": 2.3363255803943153,
+  "p_max_pa": 7032506.0,
+  "chamber_p_pa": 7000000.0,
+  "reservoir_p_pa": 12000000.0,
+  "back_p_pa": 542900.0,
+  "injector_area_m2": 0.0006982337,
+  "settle_keys": {
+    "enabled": true,
+    "warmup_steps": 40,
+    "window": 12,
+    "slope_tolerance": 2.0,
+    "decision": true
+  }
+}

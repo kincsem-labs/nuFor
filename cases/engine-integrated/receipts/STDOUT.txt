@@ -1,0 +1,11 @@
+viewer: http://127.0.0.1:8062/  (live case console)
+case engine-integrated (case.toml)
+think: axisymmetric, 110x60
+steps: 52
+time: 0.0000
+wall: 9.379s
+settle: qualified window, march stopped at step 52 (window 12, warmup 40, tolerance 2.0 sigma)
+wrote: ./engine-integrated.vtk
+wrote: run-log.txt
+report: engine-integrated-report.html
+viewer closed with the run; reopen: nufor watch case.toml
