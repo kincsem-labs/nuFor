@@ -179,3 +179,4 @@ Axiym engine-cut lane (Rust, #31/#33): chemistry replication makes np>=2 net-neg
 
 - PG body-viscous stencil: residual on 1 fluid-fluid face beside body (rank-invariant = cross-language stencil diff, not seam). Suspects: solid-fill/momentum-restore conventions differ. 1e-7 tolerance stands until matched term-for-term.
 - SA body transport: report-only (Fortran reads body mask, Rust `advance_turb` doesn't → band cells diverge legitimately). Bands in gates.json (off-body 35.4, far-field 0.0776); no bound until transport gap understood. Rule: report before bound.
+- O-grid (`sphere-cone-o-grid`): no MPI lane. The runner guard stands non-root ranks down with a loud notice (one writer; np field byte-identical to serial, gate `mpi_cli_ogrid_guard.rs`). Future MPI work validates against the curv-axi-twin record (`cases/curv-axi-twin`).
