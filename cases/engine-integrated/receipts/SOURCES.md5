@@ -1,0 +1,14 @@
+c3aac7b25efaa0e964d5d0f6837f122f  cases/engine-integrated/case.toml
+0af7bb49dd01bf581932fb5ac72e3f96  cases/engine-integrated/README.md
+fee5b265bcc7743ba0400037f039ec46  cases/engine-integrated/PROVENANCE.md
+8218ed1b99b9ab552d00fdd62c5f22a3  cases/engine-integrated/extract.py
+42931f7f41b4fbe8be776d2cfbe64e68  cases/engine-integrated/figures.py
+ae93a490a16a0ce9c5089aed9a00a819  cases/engine-integrated/gates.py
+f189fbd9dfec78b6147385f33a816fc7  cases/engine-integrated/receipts/history.csv
+a68c7a91c83012c28796ea8a1f8e6833  cases/engine-integrated/receipts/profile.csv
+8ae51c32027fe671d409d809b332f7b9  cases/engine-integrated/receipts/settled.json
+2bcd1079a5b4e4c7f4741b0c65609d1d  cases/engine-integrated/receipts/STDOUT.txt
+9dc7ef984ca47d3edbf2ab0b6a4902c9  cases/engine-integrated/receipts/SEED_SCAN.md
+a6050207c7c94712f821cb7592198484  docs/numerics/2d/engine-integrated.md
+c327ef362184d437ffa8a18450958f98  docs/numerics/2d/engine-integrated-settle.png
+c08ea17891d3000d560cacf33ba764e1  docs/numerics/2d/engine-integrated-profile.png

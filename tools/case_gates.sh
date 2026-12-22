@@ -33,6 +33,7 @@ case_gates=(
   "cases/uplus-cf-diagnosis committed"
   "cases/uplus-smith-band committed"
   "cases/uplus-smith-band-stagger-retry committed"
+  "cases/engine-integrated committed"
 )
 
 fails=0

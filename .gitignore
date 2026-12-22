@@ -124,3 +124,7 @@ cases/*/runs/
 # the settlement studies ship their results, not their run logs
 cases/engine-wall-bracket/studies/*.log
 chkbin/
+
+# case-directory restart binaries (binary run products; the committed text
+# receipts and their md5 anchor carry reproducibility instead).
+cases/**/*.nuf2
