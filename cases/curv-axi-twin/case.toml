@@ -1,0 +1,82 @@
+# the curvilinear axisymmetric serial twin: the sphere-cone capsule O-grid
+# marched with the equilibrium-air closure, capped at a fixed step count.
+# this is the committed fixture of the serial-twin byte gate
+# (crates/nufor-cli/tests/curv_axi_twin_gate.rs): the march it defines is
+# the reference the gate re-runs and compares byte for byte against
+# receipts/reference.vtk. the geometry is the established capsule of the
+# curvilinear unit tests (crates/nufor-core/tests/curvilinear.rs).
+#
+# notes on the sections the runner reads:
+# - [mesh] source = "sphere-cone-o-grid" selects run_case_axi_curv; nx is
+#   the streamwise column count and ny the wall-normal cell count. the
+#   x0/x1/y0/y1 extents exist for the case validator only: the O-grid
+#   geometry comes from the body meridian offset by the hardcoded
+#   far/beta factors (crates/nufor-core/src/curvilinear.rs).
+# - [physics] eos = "eqair" rides the CEA-table closure; gas_constant is
+#   its r_gas. gamma is what the kernel's HLLC face states use for the
+#   eqair closure.
+# - [boundaries] the O-grid kernel carries its own face treatments (the
+#   i=0 seam is a symmetry plane, i=nx an outflow mirror, j=0 the wall);
+#   the section is required by the schema and mirrors the sibling
+#   capsule-reentry-eqair case.
+# - [numerics] the kernel is first-order in space and calls the HLLC
+#   flux directly; flux/reconstruction name what the kernel does, not
+#   knobs it reads. the runner reads cfl only.
+# - [time] the far-off final time keeps the stop decision on the step cap
+#   alone (the engine-cut gate fixture's convention), so the record is a
+#   fixed-step march.
+
+schema_version = 1
+
+[metadata]
+name = "curv-axi-twin"
+description = "sphere-cone capsule O-grid, mach 22 eqair, fixed-step serial twin for the byte gate"
+case_revision = 1
+
+[physics]
+equations = "euler_axi"
+eos = "eqair"
+gamma = 1.4
+gas_constant = 287
+
+[mesh]
+nx = 96
+ny = 48
+x0 = 0
+x1 = 9.5
+y0 = 0
+y1 = 4
+source = "sphere-cone-o-grid"
+
+[initial_condition]
+type = "uniform"
+rho = 0.004
+u = 6960.0
+p = 287.0
+
+[boundaries]
+left = "supersonic_inflow"
+right = "supersonic_outflow"
+bottom = "slip_wall"
+top = "slip_wall"
+
+[body]
+type = "sphere_cone"
+rn = 1.9
+delta_deg = 9.5663
+rb = 2.365
+xc = 3.9
+
+[numerics]
+flux = "hllc"
+reconstruction = "first_order"
+cfl = 0.4
+
+[time]
+final_time = 1.0e30
+max_steps = 400
+
+[output]
+interval_steps = 1000
+formats = ["vtk"]
+fields = ["rho"]
