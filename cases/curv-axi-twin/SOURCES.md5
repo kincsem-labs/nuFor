@@ -1,0 +1,8 @@
+# md5 manifest of the curvilinear axiym serial-twin byte-gate record.
+# regenerate check (from the repo root):
+#   for f in $(git ls-files cases/curv-axi-twin); do md5sum "$f"; done
+# the record was produced by the committed case.toml marched with the
+# built nufor CLI; see PROVENANCE.md for the exact invocation, toolchain,
+# determinism repeats and the negative controls.
+7b722a9b4bf47025e7d56e4de0a90c6c  cases/curv-axi-twin/case.toml
+32dccdbf98912b8df9ecffa88c0f1471  cases/curv-axi-twin/receipts/reference.vtk
