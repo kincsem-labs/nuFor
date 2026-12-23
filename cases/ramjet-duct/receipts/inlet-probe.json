@@ -1,0 +1,11 @@
+{
+  "record": "inlet reference state, unburned fill",
+  "measured_at_step": 20,
+  "provenance": "probe measurement by the commissioning child during the 2026-12-23 march window; not re-derivable from committed receipts alone (needs the Fortran closure at fill composition, 1200 K). Cross-check: its p (2.2417e4 Pa) agrees with receipts/run-log.csv step-200 p_peak (2.242e4 Pa) to 4 digits.",
+  "rho_kg_m3": 0.05807,
+  "p_pa": 22417.0,
+  "t_k": 1200.0,
+  "u_m_s": 2083.1,
+  "e_int_j_per_kg": 708083.5,
+  "h0_j_per_kg": 3263823.7
+}
