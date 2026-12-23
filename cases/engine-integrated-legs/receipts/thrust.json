@@ -1,0 +1,17 @@
+{
+  "tag": "engine-integrated-legs-thrust",
+  "chamber_p0_pa": 6988035.985451264,
+  "throat_area_m2": 0.001358288431,
+  "throat_col": 74,
+  "throat_x_m": 0.1427480955,
+  "exit_area_m2": 0.005602400035,
+  "exit_col": 109,
+  "exit_p_pa": 455673.6548,
+  "ambient_p_pa": 542900.0,
+  "exit_velocity_m_s": 2842.499345,
+  "mass_flow_exit_kg_s": 4.318959649,
+  "mass_flow_chamber_kg_s": 4.405911910205128,
+  "thrust_n": 11787.963093962528,
+  "thrust_coefficient": 1.2419143150583414,
+  "specific_impulse_s": 278.3164942900593
+}

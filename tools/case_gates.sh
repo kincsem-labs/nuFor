@@ -34,6 +34,7 @@ case_gates=(
   "cases/uplus-smith-band committed"
   "cases/uplus-smith-band-stagger-retry committed"
   "cases/engine-integrated committed"
+  "cases/engine-integrated-legs committed"
 )
 
 fails=0
