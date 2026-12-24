@@ -300,3 +300,15 @@ Narrative: `research/uplus-checkerboard.md`. Frozen t=6.0 dumps in `cases/uplus-
 | bridge blocker | parity mode survives lowered mu under both samplers; stagger retry inverted pre-dump; code reverted | uplus-smith-band-stagger-retry/tables/band_comparison.csv | gated |
 
 Gate pins direction/bands, not accuracy. Row settled per second disjunct: low-Re ref staged in-band (closes row). First disjunct (lower-mu march into Smith band) ACTIVATED and BLOCKED: both factors failed pre-settle (`cases/uplus-smith-band/`). Mechanism per `uplus-cf-diagnosis`: cf route/wall-resolution/quadrature exonerated, residual is layer structure, corrected gap widens to +59..+68%. Attribution stands: SA model form at Re_theta ~700-1800, no constant tuned. Nothing earned above 1788; bridge dead under both samplers, verdict stays regime-local.
+
+## Liquid injection (Lagrangian droplet lane)
+
+Design and literature anchor: `research/liquid-injection-method`. No march exists yet; rows stay pointer-only until a gate backs them.
+
+| claim | value | source | state |
+|---|---|---|---|
+| d^2-law evaporation | d^2 linear in time, constant slope minus K | Godsave 1953, Spalding 1953 via the method note | published reference |
+| breakup model | TAB, Taylor-analogy oscillator per parcel | O'Rourke and Amsden 1987 via the method note | published reference |
+| d^2-law reference gate | linearity of d^2 vs t, zero-injection control | `research/liquid-injection-method` gate design | provisional |
+| composed engine-injection gate | droplet burn-out plus chamber response | `research/liquid-injection-method` gate design | provisional |
+| two-way coupling surface | mass, energy, species compose; momentum needs new code | `combustion_viscous_axi.rs:1009-1025` | provisional |
