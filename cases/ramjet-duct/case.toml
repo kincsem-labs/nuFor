@@ -1,0 +1,65 @@
+schema_version = 1
+
+[metadata]
+name = "ramjet-duct"
+description = "settled supersonic-inflow reacting duct; research receipt for the planar-lane inflow-ghost energy-coupling defect (see PROVENANCE.md)"
+case_revision = 1
+
+[physics]
+equations = "euler_2d"
+gamma = 1.4
+gas_constant = 287.0
+eos = "combustion"
+mechanism = "li2004-h2"
+chemistry = "on"
+
+[physics.injection]
+H2 = 0.008731
+O2 = 0.230983
+N2 = 0.760286
+
+[mesh]
+nx = 120
+ny = 16
+x0 = 0.0
+x1 = 0.8
+y0 = 0.0
+y1 = 0.1
+source = "uniform"
+
+[initial_condition]
+type = "uniform"
+rho = 0.05807200929152149
+u = 2083.132256963057
+v = 0.0
+p = 20000.0
+t = 1200.0
+
+[boundaries]
+left = "supersonic_inflow"
+right = "supersonic_outflow"
+bottom = "slip_wall"
+top = "slip_wall"
+
+[boundaries.inflow_state]
+rho = 0.05807200929152149
+u = 2083.132256963057
+v = 0.0
+p = 20000.0
+t = 1200.0
+
+[numerics]
+flux = "hllc"
+reconstruction = "muscl"
+cfl = 0.3
+threads = 4
+
+[time]
+final_time = 1.0e30
+max_steps = 8000
+
+[output]
+formats = ["vtk"]
+interval_steps = 20
+keep_interval_fields = true
+fields = ["rho","p","T","mach"]
