@@ -1,0 +1,18 @@
+{
+  "tag": "ramjet-duct-wall-flux",
+  "walls": [
+    "slip_wall",
+    "slip_wall"
+  ],
+  "adiabatic_slip": true,
+  "wall_temperature_set": false,
+  "viscosity_set": false,
+  "q_wall_w_m2": 0.0,
+  "heat_leak_w": 0.0,
+  "h0_inlet_j_per_kg": 3263823.7,
+  "h0_settled_col0_j_per_kg": 3263915.6023207735,
+  "ledger_rel_closure": 2.815786918066094e-05,
+  "ledger_rel_tolerance": 0.001,
+  "ledger_corroborates_zero": true,
+  "note": "adiabatic slip walls pass no heat; the closing ledger (independent of the wall keys) confirms no lateral loss, so the combustion heat stays in the gas and the duct heats"
+}

@@ -1,4 +1,6 @@
-7720e17e455e5b606bff3308eee87d17  STDOUT.txt
+e6c0bf7a37fcd1286a63c1a6dd9530d7  STDOUT.txt
 a68ee39a90675c25430ee4963401d94a  inlet-probe.json
-12a6a279d9f0d3f7887f7542c6bf1a7f  profile.csv
-bac8b3fbd8194d624cf8e5e837f33ae1  run-log.csv
+f55acca48ddce7f87ad0505afc510e3f  profile.csv
+e4ea1ca026383329a805ad35862ce0b5  run-log.csv
+91fa8689a99674795f3ac6bac0145289  thrust.json
+96026012654b6edbba4be2f78deab3de  wall-flux.json

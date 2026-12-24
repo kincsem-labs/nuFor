@@ -1,0 +1,18 @@
+{
+  "tag": "ramjet-duct-thrust",
+  "convention": "momentum thrust; no throat/ambient so no Cf or pressure-thrust term",
+  "duct_height_m": 0.1,
+  "flow_area_m2": 0.1,
+  "inlet_rho_kg_m3": 0.05807200929152149,
+  "inlet_u_m_s": 2083.132256963057,
+  "exit_rho_kg_m3": 0.06276565,
+  "exit_u_m_s": 1926.544,
+  "exit_col": 119,
+  "mass_flow_kg_s": 12.097167578182678,
+  "mass_flow_exit_check_kg_s": 12.092078641360002,
+  "continuity_rel_error": 0.0004206717638476899,
+  "gross_thrust_n": 23305.72561474237,
+  "ram_drag_n": 25200.0,
+  "net_thrust_n": -1894.2743852576314,
+  "note": "net negative: constant-area heating decelerates supersonic flow (Rayleigh); a bare duct carries net drag, thrust needs a nozzle (out of scope)"
+}

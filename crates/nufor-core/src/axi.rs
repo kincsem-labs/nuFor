@@ -1606,6 +1606,9 @@ pub(crate) fn compute_axi_fluxes_with_refs(
     // the row and column sweeps are built by run_jobs below, sharded
     // across threads when nthreads > 1.
 
+    // the composition an inflow face injects: the case fill, so a
+    // burned edge cell cannot feed itself back in through the inflow.
+    let inflow_fill: Option<Vec<f64>> = species.map(|sp| sp.fill());
     // the closure variable's inflow ghosts: under equilibrium air the
     // row carries internal energy, but ghost_value answers the stored
     // pressure for supersonic inflow. invert the inflow state through
@@ -1656,15 +1659,26 @@ pub(crate) fn compute_axi_fluxes_with_refs(
                 },
                 ThermoModel::Combustion { lane, .. },
             ) => {
-                edge_y.map(|yv| {
+                // the ghost describes the same gas the species ghost
+                // injects: the case fill, never the edge cell's
+                // composition. the species ghost carries the fill
+                // outward (a burned edge cell must not feed itself
+                // back in); if this arm evaluated the closure at the
+                // burned edge composition, the face flux would see
+                // unburned species while the ghost energy paid the
+                // burned gas's formation offset, and the combustion
+                // heat would never land in the interior as heat. the
+                // reservoir lane takes the fill itself; this arm now
+                // matches it (ghosts must be composition-coherent).
+                inflow_fill.as_deref().map(|fill| {
                     // a stated inflow temperature wins: the ghost then
                     // arrives as hot as the case says, which is what
                     // lets a premix cross its ignition limit.
                     let t = match t_in {
                         Some(t) => *t,
-                        None => *p / (*rho * lane.mix_gas_constant(yv)),
+                        None => *p / (*rho * lane.mix_gas_constant(fill)),
                     };
-                    lane.internal_energy_at(t, yv)
+                    lane.internal_energy_at(t, fill)
                 })
             }
             // a subsonic outflow pins the ghost pressure to the back
@@ -1707,9 +1721,6 @@ pub(crate) fn compute_axi_fluxes_with_refs(
     };
     let west_flow = injector_mass_flow(&bc.west, model, chamber_pressure(0));
     let east_flow = injector_mass_flow(&bc.east, model, chamber_pressure(nx - 1));
-    // the composition an inflow face injects: the case fill, so a
-    // burned edge cell cannot feed itself back in through the inflow.
-    let inflow_fill: Option<Vec<f64>> = species.map(|sp| sp.fill());
     // the species-lane inflow ghosts need the edge cell's composition,
     // which lives per row (west/east) and per column (south/north);
     // compute the row-boundary energies inside the jobs where the edge
