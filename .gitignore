@@ -141,3 +141,9 @@ chkbin/
 # case-directory restart binaries (binary run products; the committed text
 # receipts and their md5 anchor carry reproducibility instead).
 cases/**/*.nuf2
+
+# sweep runner launch artifacts: the transient systemd unit's wrapper
+# (carries local absolute paths) and the march's exit-code file (the
+# budget signal the runner reads). the receipts beside them are committed.
+cases/**/march.sh
+cases/**/receipts/march.rc

@@ -322,13 +322,15 @@ Design and literature anchor: `research/liquid-injection-method`. No march exist
 
 ## Design-loop seed (rung 4)
 
-Pointer-only rows. No marches exist; every row below is provisional. The
-artifact is `cases/design-loop-seed/`; the runner and the sweep are the next
-rung. Cross-linked, not restated (rubric E2): the gated thrust and wall-duty
-posts this sweep inherits stay in their own case rows above.
+The scoping study is `cases/design-loop-seed/`; the implementation rung landed
+the runner and the first gated sweep. Cross-linked, not restated (rubric E2):
+the gated thrust and wall-duty posts this sweep inherits stay in their own case
+rows above. The measured trend and the two honest settle FAILs ride in the
+sweep's own PROVENANCE; the rows below cite the sweep receipts, not restate
+them.
 
 | claim | value | source | state |
 |---|---|---|---|
-| batch sweep runner shape (manifest variants, per-case receipts, failure isolation, systemd-run budget, MPI awareness) | no code yet, scoped only | `cases/design-loop-seed/10-runner-design.md` | provisional |
-| chosen first trade: Rao bell expansion ratio vs marched Cf and wall duty on engine-integrated-legs | no marches yet, designed only | `cases/design-loop-seed/20-trade-sweep-design.md` | provisional |
-| per-point gate: thrust.py bit-exact re-derivation + gates.py on each variant's receipts | no variant marched yet | `cases/engine-integrated-legs/gates.py:379-380,404-432` | provisional |
+| batch sweep runner shape (manifest variants, per-case receipts, failure isolation, systemd-run budget, MPI awareness) | shipped and exercised: `tools/sweep_runner.py`; 5-variant legs-eps sweep ran under systemd user units, `--self-test` isolates CRASH/FAIL/BUDGET without a march | `tools/sweep_runner.py`, `cases/design-loop-seed/sweep/legs-eps/summary.csv` | measured |
+| chosen first trade: Rao bell expansion ratio vs marched Cf and wall duty on engine-integrated-legs | Cf FALLS with eps (1.3269 at 3.5 to 0.9936 at 10.0, monotonic across all five; the design's expected rise is falsified at this 5.4 atm ambient, over-expansion dominates); wall duty RISES (0.969 to 1.212 MW); eps 6.0/10.0 honest settle FAIL (slope 2.19/2.14 sigma vs 2.0) | `cases/design-loop-seed/sweep/legs-eps/summary.csv`, `.../PROVENANCE.md` | measured |
+| per-point gate: thrust.py bit-exact re-derivation + gates.py on each variant's receipts | bit-exact re-derivation (rel_tol=0.0, abs_tol=0.0) passes on all five; per-point 0.1% tampered-thrust control bites the bit-exact check and restores byte-exact | `cases/engine-integrated-legs/gates.py:379-380,404-432`, sweep `receipts/gate.txt` + `control.txt` | gated |

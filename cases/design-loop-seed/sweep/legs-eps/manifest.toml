@@ -1,0 +1,72 @@
+# the first gated sweep: the legs-eps trade (20-trade-sweep-design.md).
+#
+# the [sweep]/[[variant]] keys are 10-runner-design.md's manifest schema
+# verbatim. three optional [[variant]] keys are the runner's additions,
+# each logged in the sweep PROVENANCE deviation section:
+#
+#   case_overrides  case.toml scalar keys rewritten per variant. the
+#                   receipt chain needs interval_steps = 1: extract.py
+#                   reads the per-step snapshots.csv an interval-1 march
+#                   writes, the same recipe the committed case's PROVENANCE
+#                   section 7 documents (its settled field is
+#                   byte-identical across interval settings). not tuning.
+#   self_check      the committed case directory this variant must
+#                   re-derive bit-exactly. the design requires the eps=4.0
+#                   self-check (thrust 11788 N, Cf 1.2419, wall duty
+#                   1.008 MW); its manifest schema cannot name the anchor.
+#   (mpi_guarded    unused here: the legs lane is serial by construction,
+#                   10-runner-design.md's MPI section.)
+#
+# the generator (cases/engine-clustered-pilot/rao_gen.py) is proven to
+# reproduce the committed eps=4.0 contour byte-identically at this tip;
+# the runner splices its verts AND its declared domain x1 into the
+# per-variant case.toml (the committed x1 = 0.210769 is exactly the
+# eps=4.0 bell-exit extent, so eps != 4.0 domains must follow the bell).
+
+[sweep]
+name        = "legs-eps"
+binary      = "target/release/nufor"
+out_dir     = "cases/design-loop-seed/sweep/legs-eps"
+per_case_cap_s = 120
+total_cap_s    = 900
+
+[[variant]]
+name        = "eps3.5"
+case        = "cases/engine-integrated-legs/case.toml"
+generator   = "cases/engine-clustered-pilot/rao_gen.py"
+overrides   = { eps = 3.5 }
+case_overrides = { interval_steps = 1 }
+launch      = "serial"
+
+[[variant]]
+name        = "eps4.0"
+case        = "cases/engine-integrated-legs/case.toml"
+generator   = "cases/engine-clustered-pilot/rao_gen.py"
+overrides   = { eps = 4.0 }
+case_overrides = { interval_steps = 1 }
+launch      = "serial"
+self_check  = "cases/engine-integrated-legs"
+
+[[variant]]
+name        = "eps6.0"
+case        = "cases/engine-integrated-legs/case.toml"
+generator   = "cases/engine-clustered-pilot/rao_gen.py"
+overrides   = { eps = 6.0 }
+case_overrides = { interval_steps = 1 }
+launch      = "serial"
+
+[[variant]]
+name        = "eps8.0"
+case        = "cases/engine-integrated-legs/case.toml"
+generator   = "cases/engine-clustered-pilot/rao_gen.py"
+overrides   = { eps = 8.0 }
+case_overrides = { interval_steps = 1 }
+launch      = "serial"
+
+[[variant]]
+name        = "eps10.0"
+case        = "cases/engine-integrated-legs/case.toml"
+generator   = "cases/engine-clustered-pilot/rao_gen.py"
+overrides   = { eps = 10.0 }
+case_overrides = { interval_steps = 1 }
+launch      = "serial"

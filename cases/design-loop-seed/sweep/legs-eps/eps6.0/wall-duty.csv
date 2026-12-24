@@ -1,0 +1,2 @@
+case,steps,time,heat_mw,conduction_mw,radiation_mw,film_mw,surface_t_k,perimeter_m,film_area_m2,film_mass_flow_kg_s
+axisym-combustion,50,0.000001,0.985808,0.122520,0.660878,0.467387,400.00,23.126035,0.000000000,0.000000000

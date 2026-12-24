@@ -1,0 +1,25 @@
+{
+  "case": "engine-integrated-legs",
+  "steps": 52,
+  "sonic_col": 82,
+  "sonic_x_m": 0.15115965239303564,
+  "sonic_mdot_kg_s": 4.386133928863037,
+  "sonic_area_m2": 0.0013582884305459405,
+  "chamber_flux_mach": 0.025688786275710227,
+  "exit_flux_mach": 2.329389574594403,
+  "p_max_pa": 7034833.0,
+  "chamber_p_pa": 7000000.0,
+  "reservoir_p_pa": 12000000.0,
+  "back_p_pa": 542900.0,
+  "injector_area_m2": 0.0006982337,
+  "wall_temperature_k": 400.0,
+  "wall_emissivity": 0.9,
+  "wall_film_coefficient": 2000.0,
+  "settle_keys": {
+    "enabled": true,
+    "warmup_steps": 40,
+    "window": 12,
+    "slope_tolerance": 2.0,
+    "decision": true
+  }
+}

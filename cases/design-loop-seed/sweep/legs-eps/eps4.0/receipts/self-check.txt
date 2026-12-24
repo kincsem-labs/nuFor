@@ -1,0 +1,17 @@
+  == chamber_p0_pa: variant 6988035.985451264 vs committed 6988035.985451264
+  == throat_area_m2: variant 0.001358288431 vs committed 0.001358288431
+  == exit_area_m2: variant 0.005602400035 vs committed 0.005602400035
+  == exit_p_pa: variant 455673.6548 vs committed 455673.6548
+  == exit_velocity_m_s: variant 2842.499345 vs committed 2842.499345
+  == mass_flow_exit_kg_s: variant 4.318959649 vs committed 4.318959649
+  == thrust_n: variant 11787.963093962528 vs committed 11787.963093962528
+  == thrust_coefficient: variant 1.2419143150583414 vs committed 1.2419143150583414
+  == specific_impulse_s: variant 278.3164942900593 vs committed 278.3164942900593
+  == duty steps: variant '50' vs committed '50'
+  == duty heat_mw: variant '1.008275' vs committed '1.008275'
+  == duty conduction_mw: variant '0.137013' vs committed '0.137013'
+  == duty radiation_mw: variant '0.662643' vs committed '0.662643'
+  == duty film_mw: variant '0.472979' vs committed '0.472979'
+  == duty surface_t_k: variant '400.00' vs committed '400.00'
+  == duty perimeter_m: variant '24.330793' vs committed '24.330793'
+  committed headline (11788, 1.2419, 1.008) vs the design's named anchor (11788, 1.2419, 1.008): MATCH
