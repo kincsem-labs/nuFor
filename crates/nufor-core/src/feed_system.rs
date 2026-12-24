@@ -144,6 +144,52 @@ impl FeedPair {
     }
 }
 
+/// the harmonic drive factor for a modulated reservoir-inflow face.
+///
+/// the combustion-stability forcing experiment drives the injector face
+/// by oscillating the reservoir's stagnation state, the way a feed system
+/// actually gets driven. the factor multiplies the reservoir's stagnation
+/// pressure (and, at the fixed reservoir temperature, its density) as
+///
+/// ```text
+/// f(t) = 1 + amplitude * sin(2*pi*frequency_hz*t)
+/// ```
+///
+/// while the drive is on -- `start_time <= t`, and `t < stop_time` when a
+/// stop is given -- and is exactly `1.0` otherwise. a zero amplitude, a
+/// non-positive or non-finite frequency, all give exactly `1.0` at every
+/// `t`: the driver then leaves the reservoir state untouched and the march
+/// is bit-identical to the unforced one. that identity is the experiment's
+/// anchor negative control, so the zero-amplitude path returns the literal
+/// `1.0` rather than computing `1 + 0*sin(...)` and relying on the product.
+///
+/// the sine's mean is zero, so the drive leaves the reservoir's mean
+/// stagnation state -- and the settled baseline it perturbs -- undisturbed.
+/// the reservoir temperature is held fixed, so the stagnation density
+/// follows the pressure through the ideal-gas relation the case's own
+/// reservoir state already obeys; that is what makes the choked injector
+/// flux (which scales with the stagnation density) respond to the drive.
+pub fn reservoir_modulation_factor(
+    amplitude: f64,
+    frequency_hz: f64,
+    start_time: f64,
+    stop_time: Option<f64>,
+    t: f64,
+) -> f64 {
+    if amplitude == 0.0 || !frequency_hz.is_finite() || frequency_hz <= 0.0 {
+        return 1.0;
+    }
+    if t < start_time {
+        return 1.0;
+    }
+    if let Some(stop) = stop_time {
+        if t >= stop {
+            return 1.0;
+        }
+    }
+    1.0 + amplitude * (2.0 * std::f64::consts::PI * frequency_hz * t).sin()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -245,5 +291,85 @@ mod tests {
         let mr = fp.stoich_mass_ratio();
         assert!((mr - 2.0 * 32.0 / 16.04).abs() < 1e-12);
         assert!(FeedPair::mixture_ratio(4.0, 1.0) == 4.0);
+    }
+
+    /// the zero-amplitude identity: amplitude 0 gives exactly 1.0 at
+    /// every time, so the driver's reservoir rewrite is a no-op and the
+    /// march stays bit-identical to the unforced one. the identity is
+    /// exact, not approximate: the factor is the literal 1.0.
+    #[test]
+    fn zero_amplitude_is_exactly_the_unforced_factor() {
+        for t in [0.0, 1.0e-7, 3.7e-4, 1.0e-3, 12.5] {
+            let f = reservoir_modulation_factor(0.0, 1.2e3, 0.0, None, t);
+            assert_eq!(f, 1.0, "a=0 must give exactly 1.0 at t={t}");
+        }
+    }
+
+    /// a degenerate frequency also reduces to the unforced factor: the
+    /// validator rejects these, but the core must not panic or produce
+    /// NaN if one reaches it.
+    #[test]
+    fn degenerate_frequency_is_the_unforced_factor() {
+        assert_eq!(
+            reservoir_modulation_factor(0.01, 0.0, 0.0, None, 1.0e-4),
+            1.0
+        );
+        assert_eq!(
+            reservoir_modulation_factor(0.01, -5.0, 0.0, None, 1.0e-4),
+            1.0
+        );
+        assert_eq!(
+            reservoir_modulation_factor(0.01, f64::NAN, 0.0, None, 1.0e-4),
+            1.0
+        );
+    }
+
+    /// the drive follows the sine while on, and the schedule brackets it:
+    /// off before start, on inside [start, stop), off at and after stop.
+    #[test]
+    fn drive_follows_the_sine_inside_the_schedule() {
+        let (a, f) = (0.01, 1.0e3);
+        // off before the drive switches on.
+        assert_eq!(reservoir_modulation_factor(a, f, 2.0e-3, None, 1.0e-3), 1.0);
+        // on at the switch-on instant: sin(2*pi*1e3*2e-3) = sin(4*pi) = 0.
+        let t_on = 2.0e-3;
+        let expected = 1.0 + a * (2.0 * std::f64::consts::PI * f * t_on).sin();
+        let got = reservoir_modulation_factor(a, f, t_on, None, t_on);
+        assert!((got - expected).abs() < 1e-15, "{got} vs {expected}");
+        // a quarter period later the sine is at +1.
+        let t_peak = t_on + 0.25 / f;
+        let got = reservoir_modulation_factor(a, f, t_on, None, t_peak);
+        assert!((got - (1.0 + a)).abs() < 1e-12, "{got}");
+        // off at the stop instant.
+        assert_eq!(
+            reservoir_modulation_factor(a, f, t_on, Some(4.0e-3), 4.0e-3),
+            1.0
+        );
+    }
+
+    /// the mean of the drive is the base state: over whole periods the
+    /// factor averages to one, so the settled baseline is undisturbed.
+    #[test]
+    fn drive_mean_is_one_over_whole_periods() {
+        let (a, f) = (0.01, 1.0e3);
+        let n = 10_000;
+        let period = 1.0 / f;
+        let mut sum = 0.0;
+        for k in 0..n {
+            sum += reservoir_modulation_factor(a, f, 0.0, None, (k as f64 / n as f64) * period);
+        }
+        let mean = sum / n as f64;
+        assert!((mean - 1.0).abs() < 1e-6, "mean {mean}");
+    }
+
+    /// the phase-flipped control: negating the amplitude negates the
+    /// excursion about the base state, which is what makes the response
+    /// flip sign in the linear regime.
+    #[test]
+    fn phase_flip_negates_the_excursion() {
+        let (f, t) = (1.2e3, 3.7e-4);
+        let up = reservoir_modulation_factor(0.01, f, 0.0, None, t);
+        let down = reservoir_modulation_factor(-0.01, f, 0.0, None, t);
+        assert!((up + down - 2.0).abs() < 1e-15, "{up} + {down}");
     }
 }
