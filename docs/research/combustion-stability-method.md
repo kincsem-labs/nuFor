@@ -19,15 +19,23 @@ Three buckets, each with a receipt. "Possible today" means the observable or mac
 | possible today | acoustic feedback through the real-gas inflow face | `solver2d.rs:172-176` |
 | possible today | absorbing sponge band | `SpongeSpec` `schema.rs:634` |
 | possible today | five wall conditions on one chamber | `cases/engine-wall-bracket/` |
-| needs forcing | driven n-tau gain and phase | no harmonic drive on `ReservoirInflowRealGas` `solver2d.rs:177-193` |
-| needs forcing | growth-rate sign under drive | needs the drive, then `settle.rs:218` |
+| built, gain still open | driven n-tau gain and phase | drive ships (`boundaries.modulation`); one period gated at the ring, gain withheld pending the sweep `cases/combustion-stability/PROVENANCE.md` |
+| gated | growth-rate sign under drive | decay at the ring: off-tail qualifies, 1.05 sigma `cases/combustion-stability/gates.py` |
 | needs new physics | transverse modes | lane is 2D axisymmetric, no azimuth `combustion_march.rs:388` |
 | needs new physics | feedline / chug coupling | tank feed is a lumped blowdown, no line lag `main.rs:1563-1568` |
 | needs new physics | a prescribed flame-surface response | distributed finite-rate chemistry, no flame surface `combustion_march.rs:601` |
 
 The wall-bracket campaign ([[numerics/2d/engine-wall-bracket|engine wall bracket]]) found a common-mode ripple on the throat mass flow that the march already carries. The ring is measured, not forced. Period 7085 steps, band 6709 to 7531 at 1 percent fit tolerance (`gates.json:1371-1373`), phase agreement 0.9977 across the five legs, amplitude 0.29 to 0.42 percent of the throat level (`gates.json:1378-1379`).
 
-Stability needs the driven half of the experiment, and nothing in the tree provides it yet. Not validated yet.
+The driven half now exists: `cases/combustion-stability/` drives the
+bracket's adiabatic leg at its re-derived ring frequency and gates the
+drive contract, the bounded response, and the growth-rate sign
+(`cases/combustion-stability/PROVENANCE.md`). The zero-amplitude
+negative control is held bit-identically by
+`crates/nufor-cli/tests/combustion_stability_gate.rs`. The gain and the
+n-tau pair stay withheld: one drive period cannot resolve a resonance
+against the chamber's own broadband ring, so the frequency sweep below
+is the open work.
 
 ## Method: the response-function family
 
@@ -117,11 +125,16 @@ Negative controls, each must bite:
 
 Shape only, per the register's own header and vocabulary ([[research/claim-register|the register]]). No values until a gate exists; rows land in the same commit as their gate, never before.
 
+The driven rung has landed: `cases/combustion-stability/`. The register
+rows that exist now are in [[research/claim-register|the register]]
+(Combustion stability: the driven rung); the ring-frequency and n-tau
+rows below stay withheld until the frequency sweep resolves them.
+
 | claim | value | source | state |
 |---|---|---|---|
-| chamber ring frequency, driven | withheld | the stability case's gates.py | gated |
-| fitted n-tau pair | withheld | the stability case's gates.py | gated |
-| growth-rate sign at the ring | withheld | the stability case's gates.py | gated |
+| chamber ring frequency, driven | withheld: one period cannot resolve a resonance against the chamber's own broadband ring; needs the frequency sweep | the method note's gated experiment | withheld |
+| fitted n-tau pair | withheld: same reason | the method note's gated experiment | withheld |
+| growth-rate sign at the ring | decay: off-tail trailing 12 qualifies, 1.05 sigma vs 2.0 tolerance | `cases/combustion-stability/gates.py` | gated |
 
 ## Citations
 

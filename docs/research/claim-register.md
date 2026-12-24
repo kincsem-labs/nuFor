@@ -213,6 +213,31 @@ Published in `numerics/2d/engine-wall-bracket.md` and
 
 Channels = path magnitudes; net duty = what gas gave up. Cautions: near-wall T drift on film/regen exceeds noise; absolute mass flow inherits ring uncertainty (claims rest on paired contrast); horizon registered this campaign; period = plateau centre.
 
+## Combustion stability: the driven rung
+
+The bracket's adiabatic leg driven at its own ring frequency (1200 Hz,
+re-derived from the 7085-step ring at this record's 1.1864e-7 s/step =
+1189.6 Hz), 1% of pt for one period, then off. The zero-amplitude half
+is a Rust bit-identity gate; the driven half is the case record. Design
+and literature anchor: `research/combustion-stability-method`.
+
+| claim | value | source | state |
+|---|---|---|---|
+| zero-amplitude forcing is the unforced march | a=0 restart bitwise equal to unforced; a=0.01 differs (drive bites); 4399/4400 cells off seed | `crates/nufor-cli/tests/combustion_stability_gate.rs` | gated |
+| drive contract | committed factor matches the solver's modulation rule to 5e-10 inside the on-window, exactly 0 outside; on-window = 1.0000 periods | `cases/combustion-stability/gates.py` | gated |
+| bounded driven response | mdot 0.944..1.003 of the 3.836 kg/s choked baseline over the whole record (low end = startup transient, gated not argued away) | same | gated |
+| growth-rate sign at the ring | decay: off-tail trailing 12 qualifies, noise 0.278%, drift 0.128%, slope 1.05 sigma vs 2.0 | same | gated |
+| settle on the unforced leg | detector fires step 52, twice independently (19.3 s, 19.7 s wall), decision mode | `cases/combustion-stability/receipts/settle/` | measured |
+| lock-in at the drive frequency | 0.887% of the on-window mean, phase -48.9 deg; transient-free late window 0.15..0.34%, at the unforced ring level; one period, not a resonant gain | `cases/combustion-stability/receipts/driven.json` | measured |
+| driven chamber ring frequency | withheld: one period cannot resolve a resonance against the chamber's own broadband ring; needs the frequency sweep | the method note's gated experiment | withheld |
+| fitted n-tau pair | withheld: same reason; R^2 0.069 vs shuffled-drive control 0.068 | same | withheld |
+
+Cautions: the on-window lock-in includes the startup transient and
+overstates the steady response; the off-resonance control is not
+resolvable at one period (Fourier resolution 1/T = 1200 Hz); the ring is
+bulk or feed-coupled, not the fundamental longitudinal mode, and its
+character is not identified here.
+
 ## Scale and momentum
 
 Not published, tracked so the distinction is explicit.
