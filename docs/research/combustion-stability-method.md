@@ -19,7 +19,7 @@ Three buckets, each with a receipt. "Possible today" means the observable or mac
 | possible today | acoustic feedback through the real-gas inflow face | `solver2d.rs:172-176` |
 | possible today | absorbing sponge band | `SpongeSpec` `schema.rs:634` |
 | possible today | five wall conditions on one chamber | `cases/engine-wall-bracket/` |
-| built, gain still open | driven n-tau gain and phase | drive ships (`boundaries.modulation`); one period gated at the ring, gain withheld pending the sweep `cases/combustion-stability/PROVENANCE.md` |
+| swept, gain still open | driven n-tau gain and phase | drive ships (`boundaries.modulation`); three-frequency sweep ran, gain stays withheld: unresolved at a=1% `cases/combustion-stability/PROVENANCE.md` sec 8 |
 | gated | growth-rate sign under drive | decay at the ring: off-tail qualifies, 1.05 sigma `cases/combustion-stability/gates.py` |
 | needs new physics | transverse modes | lane is 2D axisymmetric, no azimuth `combustion_march.rs:388` |
 | needs new physics | feedline / chug coupling | tank feed is a lumped blowdown, no line lag `main.rs:1563-1568` |
@@ -32,10 +32,14 @@ bracket's adiabatic leg at its re-derived ring frequency and gates the
 drive contract, the bounded response, and the growth-rate sign
 (`cases/combustion-stability/PROVENANCE.md`). The zero-amplitude
 negative control is held bit-identically by
-`crates/nufor-cli/tests/combustion_stability_gate.rs`. The gain and the
-n-tau pair stay withheld: one drive period cannot resolve a resonance
-against the chamber's own broadband ring, so the frequency sweep below
-is the open work.
+`crates/nufor-cli/tests/combustion_stability_gate.rs`. The frequency
+sweep below has now run at three frequencies (1200, 2400, 3600 Hz), and
+the gain and the n-tau pair stay withheld: the response sits at the
+chamber's own broadband level at every swept frequency, so nothing
+resolves above the ring at a = 1% drive. That is an honest negative,
+not a stalled rung; resolving the gain needs a separate higher-amplitude
+or longer-record study (`cases/combustion-stability/PROVENANCE.md`
+sec 8).
 
 ## Method: the response-function family
 
@@ -125,15 +129,18 @@ Negative controls, each must bite:
 
 Shape only, per the register's own header and vocabulary ([[research/claim-register|the register]]). No values until a gate exists; rows land in the same commit as their gate, never before.
 
-The driven rung has landed: `cases/combustion-stability/`. The register
-rows that exist now are in [[research/claim-register|the register]]
-(Combustion stability: the driven rung); the ring-frequency and n-tau
-rows below stay withheld until the frequency sweep resolves them.
+The driven rung and the frequency sweep have landed:
+`cases/combustion-stability/`. The register rows that exist now are in
+[[research/claim-register|the register]] (Combustion stability: the
+driven rung); the ring-frequency and n-tau rows below stay withheld, now
+on the sweep's own receipts: the response sits at the chamber's own
+broadband level at every swept frequency, so nothing resolves above the
+ring at a = 1% drive.
 
 | claim | value | source | state |
 |---|---|---|---|
-| chamber ring frequency, driven | withheld: one period cannot resolve a resonance against the chamber's own broadband ring; needs the frequency sweep | the method note's gated experiment | withheld |
-| fitted n-tau pair | withheld: same reason | the method note's gated experiment | withheld |
+| chamber ring frequency, driven | withheld: the sweep ran (1200/2400/3600 Hz), best SNR 0.56 vs the 2.0 threshold; still unresolvable at a=1% drive | `cases/combustion-stability/receipts/sweep/sweep.json` | withheld |
+| fitted n-tau pair | withheld: the sweep found no resonant peak to fit; resolving it needs a separate higher-amplitude or longer-record study | same | withheld |
 | growth-rate sign at the ring | decay: off-tail trailing 12 qualifies, 1.05 sigma vs 2.0 tolerance | `cases/combustion-stability/gates.py` | gated |
 
 ## Citations

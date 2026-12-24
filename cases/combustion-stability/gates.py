@@ -170,6 +170,16 @@ def main():
         f"history.csv equals the receipt's digits",
     )
 
+    # 6. the frequency-sweep gate. the sweep rung adds the multi-frequency
+    # leg (PR #61 withheld the resonant gain + n-tau pair for lack of one);
+    # its full check suite runs here through the same collector so the
+    # case-gate suite holds both legs together. the sweep gate re-derives
+    # from the committed receipts/sweep/ records on the standard library
+    # alone, through the same pure computation the post ran.
+    import sweep_gates  # noqa: F401  (the sweep gate, reused here)
+
+    sweep_gates.run_checks(check)
+
     if failures:
         print("FAILED: " + "; ".join(failures))
         return 1
