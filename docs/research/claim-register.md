@@ -229,14 +229,21 @@ and literature anchor: `research/combustion-stability-method`.
 | growth-rate sign at the ring | decay: off-tail trailing 12 qualifies, noise 0.278%, drift 0.128%, slope 1.05 sigma vs 2.0 | same | gated |
 | settle on the unforced leg | detector fires step 52, twice independently (19.3 s, 19.7 s wall), decision mode | `cases/combustion-stability/receipts/settle/` | measured |
 | lock-in at the drive frequency | 0.887% of the on-window mean, phase -48.9 deg; transient-free late window 0.15..0.34%, at the unforced ring level; one period, not a resonant gain | `cases/combustion-stability/receipts/driven.json` | measured |
-| driven chamber ring frequency | withheld: one period cannot resolve a resonance against the chamber's own broadband ring; needs the frequency sweep | the method note's gated experiment | withheld |
-| fitted n-tau pair | withheld: same reason; R^2 0.069 vs shuffled-drive control 0.068 | same | withheld |
+| driven chamber ring frequency | withheld: the sweep ran (1200/2400/3600 Hz) and the response stays at the chamber's own broadband level at every frequency, best SNR 0.56 vs the 2.0 threshold; still unresolvable at a=1% drive | `cases/combustion-stability/receipts/sweep/sweep.json` | withheld |
+| fitted n-tau pair | withheld: the sweep found no resonant peak to fit (gain flat 0.051..0.087, phases scattered); resolving it needs a separate higher-amplitude or longer-record study | same | withheld |
+| frequency-sweep transfer function | \|G\| = 0.070/0.051/0.087, phase +261/-38/+188 deg at 1200/2400/3600 Hz, a=1% drive, lock-in over >=2 clean periods | same | measured |
+| sweep resolve verdict | unresolved: best SNR 0.56 vs 2.0 threshold, best \|G\| 0.070 vs median 0.070 (1.5x threshold), n-tau withheld | `cases/combustion-stability/sweep_gates.py` | gated |
+| sweep negative controls bite | shuffled drive none of 50 permutations resolves (worst SNR 0.91 < 2); injected resonance recovered 0.0494 vs 0.05 kg/s, phase 32 vs 30 deg; off-resonance floor 1.06x (4x tol); Crocco round-trip exact | same | gated |
+| base equivalence across the PR #62 solver change | 700-step driven restart bit-identical at 60b8635 and ba192e3 (md5 b3061097); the PR #62 diff is outside this case's BC path | `cases/combustion-stability/PROVENANCE.md` sec 8.5 | gated |
 
 Cautions: the on-window lock-in includes the startup transient and
 overstates the steady response; the off-resonance control is not
-resolvable at one period (Fourier resolution 1/T = 1200 Hz); the ring is
+resolvable at one period (Fourier resolution 1/T = 1200 Hz). The sweep's
+lock-in is detrended to remove the chamber's common-mode seed-relaxation
+drift; the verdict is unresolved with or without that detrend. The ring is
 bulk or feed-coupled, not the fundamental longitudinal mode, and its
-character is not identified here.
+character is not identified here. No published mode frequency exists for
+this geometry, so the mode comparison stays own-derived.
 
 ## Scale and momentum
 

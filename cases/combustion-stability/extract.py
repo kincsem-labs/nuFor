@@ -25,10 +25,13 @@ reservoir_modulation_factor), so the receipt carries the drive alongside
 the response it produced.
 
 usage:
-    python3 stab_extract.py <run-dir> [case.toml]
+    python3 extract.py <run-dir> [case.toml] [out-dir]
 
 the run dir is the directory the cli wrote (the vtk-*.vtk numbered fields
 and snapshots.csv). the case.toml defaults to the one beside this script.
+the out-dir defaults to <case dir>/receipts; the frequency sweep passes a
+per-frequency directory so each frequency's history.csv lands beside its
+own case (receipts/sweep/<freq>/).
 """
 import ast
 import csv
@@ -191,7 +194,11 @@ def main():
         if len(sys.argv) > 2
         else os.path.join(os.path.dirname(os.path.abspath(__file__)), "case-baseline.toml")
     )
-    out_dir = os.path.join(os.path.dirname(os.path.abspath(case_path)), "receipts")
+    out_dir = (
+        sys.argv[3]
+        if len(sys.argv) > 3
+        else os.path.join(os.path.dirname(os.path.abspath(case_path)), "receipts")
+    )
     os.makedirs(out_dir, exist_ok=True)
     verts, sections = parse_case(case_path)
     mesh = sections["mesh"]

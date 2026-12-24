@@ -1,0 +1,209 @@
+{
+  "case": "combustion-stability frequency sweep",
+  "drive_amplitude": 0.01,
+  "transient_steps_dropped": 2500,
+  "frequencies_hz": [
+    1200.0,
+    2400.0,
+    3600.0
+  ],
+  "per_frequency": [
+    {
+      "frequency_hz": 1200.0,
+      "drive": {
+        "amplitude": 0.01,
+        "frequency_hz": 1200.0,
+        "start_time": 1e-05,
+        "stop_time": 0.001973317,
+        "on_periods": 2.3559804
+      },
+      "record": {
+        "snapshots": 380,
+        "first_step": 50,
+        "last_step": 19000,
+        "final_time_s": 0.002253665255
+      },
+      "drive_contract": {
+        "worst_error_inside_on_window": 4.982947388043613e-10,
+        "worst_error_outside_on_window": 0.0
+      },
+      "clean_window": {
+        "transient_steps_dropped": 2500,
+        "on_window_samples": 331,
+        "clean_samples": 282,
+        "transient_samples_dropped": 49,
+        "clean_periods": 2.0011861177199997,
+        "drift_removed_slope_kg_s_per_s": 33.11668452493638,
+        "drift_removed_total_kg_s": 0.055227207780179526,
+        "drift_removed_pct_of_mean": 1.4434415408375967
+      },
+      "lockin": {
+        "mean_mdot_kg_s": 3.8260785918723403,
+        "amplitude_kg_s": 0.0026793656994586685,
+        "amplitude_pct_of_mean": 0.0700290293343788,
+        "phase_vs_drive_deg": 261.11275980988813,
+        "fit_is_detrended": true
+      },
+      "off_tail": {
+        "samples": 48,
+        "mean_mdot_kg_s": 3.8479858205208335,
+        "ripple_pct_of_mean": 0.12433855339683117
+      },
+      "response": {
+        "baseline_mdot_kg_s": 3.836,
+        "mdot_min_kg_s": 3.621198754,
+        "mdot_max_kg_s": 3.856745756,
+        "mdot_min_over_baseline": 0.9440038461939521,
+        "mdot_max_over_baseline": 1.005408174139729
+      },
+      "transfer": {
+        "gain_relative": 0.0700290293343788,
+        "phase_vs_drive_deg": 261.11275980988813
+      }
+    },
+    {
+      "frequency_hz": 2400.0,
+      "drive": {
+        "amplitude": 0.01,
+        "frequency_hz": 2400.0,
+        "start_time": 1e-05,
+        "stop_time": 0.001139963,
+        "on_periods": 2.7119112
+      },
+      "record": {
+        "snapshots": 240,
+        "first_step": 50,
+        "last_step": 12000,
+        "final_time_s": 0.001423294571
+      },
+      "drive_contract": {
+        "worst_error_inside_on_window": 4.965061695116901e-10,
+        "worst_error_outside_on_window": 0.0
+      },
+      "clean_window": {
+        "transient_steps_dropped": 2500,
+        "on_window_samples": 191,
+        "clean_samples": 142,
+        "transient_samples_dropped": 49,
+        "clean_periods": 2.00895494592,
+        "drift_removed_slope_kg_s_per_s": 47.61204972496059,
+        "drift_removed_total_kg_s": 0.039854359491811896,
+        "drift_removed_pct_of_mean": 1.0456683226996353
+      },
+      "lockin": {
+        "mean_mdot_kg_s": 3.811376765140845,
+        "amplitude_kg_s": 0.0019377742958679408,
+        "amplitude_pct_of_mean": 0.05084184574957214,
+        "phase_vs_drive_deg": -37.82025772398532,
+        "fit_is_detrended": true
+      },
+      "off_tail": {
+        "samples": 48,
+        "mean_mdot_kg_s": 3.8354146015625,
+        "ripple_pct_of_mean": 0.2480966596933914
+      },
+      "response": {
+        "baseline_mdot_kg_s": 3.836,
+        "mdot_min_kg_s": 3.619408427,
+        "mdot_max_kg_s": 3.857083061,
+        "mdot_min_over_baseline": 0.9435371290406674,
+        "mdot_max_over_baseline": 1.005496105578728
+      },
+      "transfer": {
+        "gain_relative": 0.05084184574957214,
+        "phase_vs_drive_deg": -37.82025772398532
+      }
+    },
+    {
+      "frequency_hz": 3600.0,
+      "drive": {
+        "amplitude": 0.01,
+        "frequency_hz": 3600.0,
+        "start_time": 1e-05,
+        "stop_time": 0.0008622181,
+        "on_periods": 3.06798516
+      },
+      "record": {
+        "snapshots": 193,
+        "first_step": 50,
+        "last_step": 9650,
+        "final_time_s": 0.001144363154
+      },
+      "drive_contract": {
+        "worst_error_inside_on_window": 4.958315980019279e-10,
+        "worst_error_outside_on_window": 0.0
+      },
+      "clean_window": {
+        "transient_steps_dropped": 2500,
+        "on_window_samples": 144,
+        "clean_samples": 95,
+        "transient_samples_dropped": 49,
+        "clean_periods": 2.0090101895999997,
+        "drift_removed_slope_kg_s_per_s": 39.25373689763528,
+        "drift_removed_total_kg_s": 0.021905877057562986,
+        "drift_removed_pct_of_mean": 0.5759152036304283
+      },
+      "lockin": {
+        "mean_mdot_kg_s": 3.803663615663158,
+        "amplitude_kg_s": 0.0033186068201878326,
+        "amplitude_pct_of_mean": 0.08724764215537084,
+        "phase_vs_drive_deg": 187.51338564992122,
+        "fit_is_detrended": true
+      },
+      "off_tail": {
+        "samples": 48,
+        "mean_mdot_kg_s": 3.8231014338958333,
+        "ripple_pct_of_mean": 0.31278407184880463
+      },
+      "response": {
+        "baseline_mdot_kg_s": 3.836,
+        "mdot_min_kg_s": 3.621319149,
+        "mdot_max_kg_s": 3.850022409,
+        "mdot_min_over_baseline": 0.9440352317518249,
+        "mdot_max_over_baseline": 1.0036554767987487
+      },
+      "transfer": {
+        "gain_relative": 0.08724764215537084,
+        "phase_vs_drive_deg": 187.51338564992122
+      }
+    }
+  ],
+  "summary": {
+    "transfer_function": {
+      "frequencies_hz": [
+        1200.0,
+        2400.0,
+        3600.0
+      ],
+      "gain_relative": [
+        0.0700290293343788,
+        0.05084184574957214,
+        0.08724764215537084
+      ],
+      "phases_deg": [
+        261.11275980988813,
+        -37.82025772398532,
+        187.51338564992122
+      ],
+      "median_gain_relative": 0.0700290293343788
+    },
+    "snr": {
+      "per_frequency": [
+        0.5632125147127819,
+        0.2049275706186641,
+        0.27893889110039183
+      ],
+      "best_frequency_hz": 1200.0,
+      "best_snr": 0.5632125147127819,
+      "resolve_snr_threshold": 2.0
+    },
+    "verdict": {
+      "resolved": false,
+      "snr_criterion_met": false,
+      "peak_criterion_met": false,
+      "peak_criterion": "best |G| 0.0700 vs median 0.0700 (threshold 1.5x)",
+      "n_tau_fit": null,
+      "n_tau": "withheld: the response stays at the chamber's own broadband level at every swept frequency; resolving it needs a higher-amplitude or longer-record study that is a separate decision (the amplitude is held at PR #61's 1% throughout)"
+    }
+  }
+}
