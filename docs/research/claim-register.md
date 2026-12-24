@@ -312,3 +312,16 @@ Design and literature anchor: `research/liquid-injection-method`. No march exist
 | d^2-law reference gate | linearity of d^2 vs t, zero-injection control | `research/liquid-injection-method` gate design | provisional |
 | composed engine-injection gate | droplet burn-out plus chamber response | `research/liquid-injection-method` gate design | provisional |
 | two-way coupling surface | mass, energy, species compose; momentum needs new code | `combustion_viscous_axi.rs:1009-1025` | provisional |
+
+## Design-loop seed (rung 4)
+
+Pointer-only rows. No marches exist; every row below is provisional. The
+artifact is `cases/design-loop-seed/`; the runner and the sweep are the next
+rung. Cross-linked, not restated (rubric E2): the gated thrust and wall-duty
+posts this sweep inherits stay in their own case rows above.
+
+| claim | value | source | state |
+|---|---|---|---|
+| batch sweep runner shape (manifest variants, per-case receipts, failure isolation, systemd-run budget, MPI awareness) | no code yet, scoped only | `cases/design-loop-seed/10-runner-design.md` | provisional |
+| chosen first trade: Rao bell expansion ratio vs marched Cf and wall duty on engine-integrated-legs | no marches yet, designed only | `cases/design-loop-seed/20-trade-sweep-design.md` | provisional |
+| per-point gate: thrust.py bit-exact re-derivation + gates.py on each variant's receipts | no variant marched yet | `cases/engine-integrated-legs/gates.py:379-380,404-432` | provisional |
