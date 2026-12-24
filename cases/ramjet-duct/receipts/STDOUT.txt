@@ -17,7 +17,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-000160.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-000180.vtk
-step 200 t=0.0001 wall=3.8s
+step 200 t=0.0001 wall=7.2s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-000200.vtk
 wrote: run-log.txt
@@ -39,7 +39,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-000360.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-000380.vtk
-step 400 t=0.0003 wall=7.4s
+step 400 t=0.0003 wall=17.6s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-000400.vtk
 wrote: run-log.txt
@@ -61,7 +61,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-000560.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-000580.vtk
-step 600 t=0.0004 wall=11.0s
+step 600 t=0.0004 wall=24.9s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-000600.vtk
 wrote: run-log.txt
@@ -83,7 +83,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-000760.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-000780.vtk
-step 800 t=0.0005 wall=14.9s
+step 800 t=0.0005 wall=35.5s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-000800.vtk
 wrote: run-log.txt
@@ -105,7 +105,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-000960.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-000980.vtk
-step 1000 t=0.0007 wall=19.3s
+step 1000 t=0.0007 wall=42.0s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-001000.vtk
 wrote: run-log.txt
@@ -127,7 +127,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-001160.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-001180.vtk
-step 1200 t=0.0008 wall=23.4s
+step 1200 t=0.0008 wall=48.6s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-001200.vtk
 wrote: run-log.txt
@@ -149,7 +149,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-001360.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-001380.vtk
-step 1400 t=0.0009 wall=27.0s
+step 1400 t=0.0009 wall=55.7s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-001400.vtk
 wrote: run-log.txt
@@ -171,7 +171,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-001560.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-001580.vtk
-step 1600 t=0.0011 wall=30.6s
+step 1600 t=0.0010 wall=61.4s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-001600.vtk
 wrote: run-log.txt
@@ -193,7 +193,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-001760.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-001780.vtk
-step 1800 t=0.0012 wall=34.4s
+step 1800 t=0.0012 wall=67.1s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-001800.vtk
 wrote: run-log.txt
@@ -215,7 +215,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-001960.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-001980.vtk
-step 2000 t=0.0014 wall=38.1s
+step 2000 t=0.0013 wall=71.4s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-002000.vtk
 wrote: run-log.txt
@@ -237,7 +237,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-002160.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-002180.vtk
-step 2200 t=0.0015 wall=41.7s
+step 2200 t=0.0014 wall=77.9s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-002200.vtk
 wrote: run-log.txt
@@ -259,7 +259,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-002360.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-002380.vtk
-step 2400 t=0.0016 wall=45.3s
+step 2400 t=0.0016 wall=83.8s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-002400.vtk
 wrote: run-log.txt
@@ -281,7 +281,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-002560.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-002580.vtk
-step 2600 t=0.0018 wall=49.1s
+step 2600 t=0.0017 wall=89.2s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-002600.vtk
 wrote: run-log.txt
@@ -303,7 +303,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-002760.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-002780.vtk
-step 2800 t=0.0019 wall=52.8s
+step 2800 t=0.0018 wall=97.4s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-002800.vtk
 wrote: run-log.txt
@@ -325,7 +325,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-002960.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-002980.vtk
-step 3000 t=0.0021 wall=56.4s
+step 3000 t=0.0020 wall=103.4s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-003000.vtk
 wrote: run-log.txt
@@ -347,7 +347,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-003160.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-003180.vtk
-step 3200 t=0.0022 wall=60.0s
+step 3200 t=0.0021 wall=111.7s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-003200.vtk
 wrote: run-log.txt
@@ -369,7 +369,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-003360.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-003380.vtk
-step 3400 t=0.0024 wall=63.7s
+step 3400 t=0.0022 wall=118.2s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-003400.vtk
 wrote: run-log.txt
@@ -391,7 +391,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-003560.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-003580.vtk
-step 3600 t=0.0025 wall=67.4s
+step 3600 t=0.0024 wall=125.0s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-003600.vtk
 wrote: run-log.txt
@@ -413,7 +413,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-003760.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-003780.vtk
-step 3800 t=0.0026 wall=71.1s
+step 3800 t=0.0025 wall=131.5s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-003800.vtk
 wrote: run-log.txt
@@ -435,7 +435,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-003960.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-003980.vtk
-step 4000 t=0.0028 wall=74.8s
+step 4000 t=0.0026 wall=140.4s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-004000.vtk
 wrote: run-log.txt
@@ -457,7 +457,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-004160.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-004180.vtk
-step 4200 t=0.0029 wall=78.5s
+step 4200 t=0.0027 wall=148.6s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-004200.vtk
 wrote: run-log.txt
@@ -479,7 +479,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-004360.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-004380.vtk
-step 4400 t=0.0031 wall=82.4s
+step 4400 t=0.0029 wall=152.6s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-004400.vtk
 wrote: run-log.txt
@@ -501,7 +501,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-004560.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-004580.vtk
-step 4600 t=0.0032 wall=86.1s
+step 4600 t=0.0030 wall=157.2s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-004600.vtk
 wrote: run-log.txt
@@ -523,7 +523,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-004760.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-004780.vtk
-step 4800 t=0.0034 wall=89.7s
+step 4800 t=0.0031 wall=163.8s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-004800.vtk
 wrote: run-log.txt
@@ -545,7 +545,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-004960.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-004980.vtk
-step 5000 t=0.0035 wall=93.3s
+step 5000 t=0.0033 wall=168.4s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-005000.vtk
 wrote: run-log.txt
@@ -567,7 +567,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-005160.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-005180.vtk
-step 5200 t=0.0036 wall=97.2s
+step 5200 t=0.0034 wall=174.3s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-005200.vtk
 wrote: run-log.txt
@@ -589,7 +589,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-005360.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-005380.vtk
-step 5400 t=0.0038 wall=100.8s
+step 5400 t=0.0035 wall=182.0s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-005400.vtk
 wrote: run-log.txt
@@ -611,7 +611,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-005560.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-005580.vtk
-step 5600 t=0.0039 wall=104.5s
+step 5600 t=0.0037 wall=188.8s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-005600.vtk
 wrote: run-log.txt
@@ -633,7 +633,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-005760.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-005780.vtk
-step 5800 t=0.0041 wall=108.2s
+step 5800 t=0.0038 wall=196.0s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-005800.vtk
 wrote: run-log.txt
@@ -655,7 +655,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-005960.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-005980.vtk
-step 6000 t=0.0042 wall=111.9s
+step 6000 t=0.0039 wall=203.0s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-006000.vtk
 wrote: run-log.txt
@@ -677,7 +677,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-006160.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-006180.vtk
-step 6200 t=0.0044 wall=115.6s
+step 6200 t=0.0041 wall=209.5s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-006200.vtk
 wrote: run-log.txt
@@ -699,7 +699,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-006360.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-006380.vtk
-step 6400 t=0.0045 wall=119.2s
+step 6400 t=0.0042 wall=217.9s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-006400.vtk
 wrote: run-log.txt
@@ -721,7 +721,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-006560.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-006580.vtk
-step 6600 t=0.0047 wall=122.9s
+step 6600 t=0.0043 wall=223.0s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-006600.vtk
 wrote: run-log.txt
@@ -743,7 +743,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-006760.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-006780.vtk
-step 6800 t=0.0048 wall=126.6s
+step 6800 t=0.0045 wall=226.7s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-006800.vtk
 wrote: run-log.txt
@@ -765,7 +765,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-006960.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-006980.vtk
-step 7000 t=0.0049 wall=130.3s
+step 7000 t=0.0046 wall=230.4s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-007000.vtk
 wrote: run-log.txt
@@ -787,7 +787,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-007160.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-007180.vtk
-step 7200 t=0.0051 wall=134.0s
+step 7200 t=0.0047 wall=234.0s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-007200.vtk
 wrote: run-log.txt
@@ -809,7 +809,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-007360.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-007380.vtk
-step 7400 t=0.0052 wall=137.9s
+step 7400 t=0.0049 wall=237.5s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-007400.vtk
 wrote: run-log.txt
@@ -831,7 +831,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-007560.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-007580.vtk
-step 7600 t=0.0054 wall=141.8s
+step 7600 t=0.0050 wall=241.1s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-007600.vtk
 wrote: run-log.txt
@@ -853,7 +853,7 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-007760.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-007780.vtk
-step 7800 t=0.0055 wall=145.6s
+step 7800 t=0.0051 wall=245.2s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-007800.vtk
 wrote: run-log.txt
@@ -875,15 +875,15 @@ wrote: ./ramjet-duct.vtk
 kept: ./vtk-007960.vtk
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-007980.vtk
-step 8000 t=0.0057 wall=149.3s
+step 8000 t=0.0053 wall=249.1s
 wrote: ./ramjet-duct.vtk
 kept: ./vtk-008000.vtk
 wrote: run-log.txt
 case ramjet-duct (case.toml)
 think: 2d, 120x16
 steps: 8000
-time: 0.0057
-wall: 149.304s
+time: 0.0053
+wall: 249.066s
 wrote: ./ramjet-duct.vtk
 wrote: run-log.txt
 report: ramjet-duct-report.html
