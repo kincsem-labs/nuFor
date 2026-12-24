@@ -11,7 +11,11 @@ The question this answers: nuFor's engine cases are individually gated, but
 nothing orchestrates MANY case variants, collects per-case receipts, isolates
 failures, and reports the trade. This directory scopes that batch sweep runner
 and designs the ONE gated geometry/performance trade sweep that proves the loop
-works. The runner implementation and the actual marches are the next rung.
+works. The implementation rung has since landed the runner
+(`tools/sweep_runner.py`) and marched the first gated sweep (`sweep/legs-eps/`:
+five eps points, receipts, summary.csv, PROVENANCE.md). The measured trend and
+the two honest settle FAILs ride in that sweep's PROVENANCE; the claim-register
+rows moved off provisional. This README and the two design docs stay as written.
 
 Reading order:
 
