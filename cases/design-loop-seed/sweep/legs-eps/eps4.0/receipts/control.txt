@@ -1,0 +1,1 @@
+thrust.json perturbed +0.1%: gates.py exit 1, bit-exact check BIT; restored md5 aa765544169ac2a694f20260e79cb513 == aa765544169ac2a694f20260e79cb513 (True); post-restore gates.py exit 0 (baseline 0)

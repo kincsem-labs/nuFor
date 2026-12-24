@@ -1,0 +1,112 @@
+schema_version = 1
+
+[metadata]
+name = "engine-integrated-legs"
+description = "legged twin of engine-integrated: 400 K radiating+film wall legs composed on the cut-cell lane; marched thrust and wall heat flux, both gated with bitwise re-derivation"
+case_revision = 1
+
+[physics]
+equations = "euler_axi"
+gamma = 1.2
+gas_constant = 527.2
+eos = "combustion"
+gas = "h2o2"
+chemistry = "on"
+# the wall legs are a viscous-wall construct: mu opens the viscous stage
+# the cut march runs on the immersed boundary, and the wall-duty sampler
+# only records while the lane is viscous. engine-integrated ships no mu
+# (slip walls); the legged twin must, or the legs never engage.
+mu = 6.0e-5
+wall_representation = "cut"
+# the gas-side wall legs. the cut march applies exactly these three keys
+# on the immersed boundary (cutcell_viscous.rs add_cut_combustion_viscous);
+# the conjugate legs (coolant, liner) do NOT compose with this lane and are
+# not set (PROVENANCE.md section 4).
+wall_temperature = 400.0
+wall_emissivity = 0.9
+wall_film_coefficient = 2000.0
+
+[physics.injection]
+H2 = 0.01583304
+O2 = 0.07194470
+H2O = 0.77605355
+OH = 0.11605824
+H = 0.00232724
+O = 0.01719592
+HO2 = 0.00049223
+H2O2 = 0.00009298
+
+[mesh]
+nx = 110
+ny = 60
+x0 = 0.0
+x1 = 0.282271
+y0 = 0.0
+y1 = 0.1
+source = "clustered"
+first_cell = 0.0002
+growth = 1.08
+cluster = "wall"
+
+[initial_condition]
+type = "quasi1d"
+p0 = 7.0e6
+t0 = 3676.53
+
+[boundaries]
+left = "reservoir_inflow"
+right = "subsonic_outflow"
+bottom = "slip_wall"
+top = "slip_wall"
+# Injector seed (P5 resolution of P4 open item 1). Ships the precedent-ratio
+# seed, the committed chamber-throat pair scaled by this grid's throat ratio:
+# 7.0146e-4 * (1.330257 / 1.336404) = 6.982337e-4 m^2. P4 flagged that a
+# first-principles flux match instead wants ~1.331e-3 m^2, the area whose
+# reservoir feed equals the choked-throat capacity G_choked*At = 7.436 kg/s.
+# The measured march settles that question. Both seeds were marched 400 steps
+# on this exact grid and the detector qualified at step 52 either way; the
+# settled field's sonic-station mass flow is 4.376 kg/s. The precedent seed's
+# analytic reservoir feed (G*A at the 7 MPa chamber state, G ~ 5585) is
+# 3.90 kg/s, within 11 percent of the measured flow; the flux-match feed is
+# 7.43 kg/s, 70 percent above it. The march never reaches the ideal choked
+# number the flux-match seed targets, because the subsonic-outflow domain
+# sets its own balance. So the precedent seed is the measurement-supported
+# choice and it ships; the flux-match reading is logged, not shipped. The
+# choice is empirically moot for every gated conclusion (receipts/SEED_SCAN.md,
+# PROVENANCE.md section 4).
+injector_area = 6.982337e-04
+
+[boundaries.outflow_state]
+p = 542900.0
+
+[boundaries.inflow_state]
+rho = 6.191099
+u = 0.0
+v = 0.0
+p = 12000000.0
+
+[body]
+type = "polygon"
+verts = [[0.000000, 0.099995], [0.013917, 0.099014], [0.027834, 0.096142], [0.040681, 0.091901], [0.054598, 0.085682], [0.068515, 0.077875], [0.081362, 0.069348], [0.095279, 0.058779], [0.109196, 0.046925], [0.123113, 0.033890], [0.127918, 0.029147], [0.128633, 0.028486], [0.129431, 0.027795], [0.130253, 0.027133], [0.131031, 0.026546], [0.131894, 0.025939], [0.132777, 0.025361], [0.133679, 0.024814], [0.134600, 0.024298], [0.135465, 0.023849], [0.136417, 0.023395], [0.137385, 0.022973], [0.138290, 0.022613], [0.139283, 0.022256], [0.140288, 0.021933], [0.141303, 0.021644], [0.142327, 0.021390], [0.143280, 0.021187], [0.144319, 0.021001], [0.145363, 0.020850], [0.146332, 0.020743], [0.147384, 0.020661], [0.148438, 0.020616], [0.149310, 0.020605], [0.149568, 0.020611], [0.149807, 0.020625], [0.150064, 0.020647], [0.150321, 0.020678], [0.150557, 0.020714], [0.150811, 0.020761], [0.151064, 0.020817], [0.151314, 0.020881], [0.151563, 0.020952], [0.151790, 0.021026], [0.152033, 0.021114], [0.152274, 0.021209], [0.152493, 0.021304], [0.152727, 0.021414], [0.152957, 0.021532], [0.157077, 0.023754], [0.163838, 0.027212], [0.170308, 0.030321], [0.177563, 0.033599], [0.185076, 0.036784], [0.192239, 0.039641], [0.200246, 0.042646], [0.208510, 0.045557], [0.217031, 0.048375], [0.225809, 0.051100], [0.234140, 0.053532], [0.243413, 0.056077], [0.252942, 0.058529], [0.261967, 0.060709], [0.271991, 0.062980], [0.282271, 0.065159], [0.282271, 0.100000], [0.000000, 0.100000]]
+
+[numerics]
+flux = "hllc"
+reconstruction = "muscl"
+cfl = 0.3
+threads = 4
+
+[time]
+final_time = 1.0e30
+max_steps = 1200
+restart_out = "receipts/legs-final.nuf2"
+settle_enabled = true
+settle_warmup_steps = 40
+settle_window = 12
+settle_slope_tolerance = 2.0
+settle_decision = true
+
+[output]
+formats = ["vtk"]
+interval_steps = 1
+keep_interval_fields = true
+fields = ["rho","p","T","mach"]

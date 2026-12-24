@@ -1,0 +1,15 @@
+PASS the detector fired: verdict line reports step 52
+PASS the window qualified: the case ran the detector in decision mode
+FAIL the trailing window qualifies: mean 4.3900 kg/s, noise 0.6955%, drift bias 0.1600%, slope 2.19 sigma (tolerance 2.0)
+FAIL the re-derived fire step is within one of the recorded one: re-derived None, recorded 52; the :.6e snapshots and the residual screen bound the replay to 1 step (PROVENANCE section 5)
+PASS the throat area holds near analytic: min column 1.3583e-03 vs analytic 1.3338e-03 (deviation 1.83%)
+PASS the chamber runs subsonic: flux mach 0.0257
+PASS the exit runs supersonic: flux mach 2.5729
+PASS the settled mass flow is steady chamber to exit: chamber 4.4190 vs exit 4.3838 kg/s (spread 0.80%)
+PASS the pressures order reservoir > peak >= chamber > back: 12.0 > 7.029 >= 7.0 > 0.543 MPa
+PASS the thrust post re-derives bit-exactly from the profile: F 11251.3 N, Cf 1.1861, Isp 261.7 s; every field recomputed from profile.csv equals the receipt's digits
+PASS the wall-duty row exists: the march wrote its duty series
+PASS the wall pays positive duty: heat 0.986 MW = conduction 0.123 + radiation 0.661 + film 0.467 shares at step 50
+PASS the duty row sits inside the settle window: step 50, fire step 52, window 12
+PASS the surface temperature matches the case's wall key: surface 400.0 K vs wall_temperature 400.0 K
+FAILED: the trailing window qualifies; the re-derived fire step is within one of the recorded one
