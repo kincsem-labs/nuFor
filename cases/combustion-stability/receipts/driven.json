@@ -1,0 +1,46 @@
+{
+  "case": "combustion-stability-driven",
+  "drive": {
+    "amplitude": 0.01,
+    "frequency_hz": 1200.0,
+    "start_time": 1e-05,
+    "stop_time": 0.0008433333,
+    "on_periods": 0.99999996
+  },
+  "record": {
+    "snapshots": 180,
+    "first_step": 50,
+    "last_step": 9000,
+    "final_time_s": 0.001067228582
+  },
+  "drive_contract": {
+    "worst_error_inside_on_window": 4.982947388043613e-10,
+    "worst_error_outside_on_window": 0.0
+  },
+  "response": {
+    "baseline_mdot_kg_s": 3.836,
+    "mdot_min_kg_s": 3.621198754,
+    "mdot_max_kg_s": 3.846059084,
+    "mdot_min_over_baseline": 0.9440038461939521,
+    "mdot_max_over_baseline": 1.002622284671533
+  },
+  "lockin": {
+    "frequency_hz": 1200.0,
+    "mean_mdot_kg_s": 3.782973515482269,
+    "amplitude_kg_s": 0.03356484826896256,
+    "amplitude_pct_of_mean": 0.8872609901072378,
+    "phase_vs_drive_deg": -48.89192510228513,
+    "note": "one drive period; the on-window fit includes the startup transient as the chamber establishes under drive, so this amplitude overstates the steady lock-in. the transient-free late-window reading is ~0.25 percent of the mean, at the chamber's own broadband ring level (bracket: 0.417 percent), so a single period does not resolve a resonant gain"
+  },
+  "off_tail": {
+    "samples": 38,
+    "window": 12,
+    "stationary": true,
+    "n": 12,
+    "mean": 3.8262148916666665,
+    "sigma": 0.010640366401641831,
+    "noise": 0.0027809118679706403,
+    "drift_bias": 0.0012774355898223094,
+    "slope_sigma": 1.045864964352731
+  }
+}

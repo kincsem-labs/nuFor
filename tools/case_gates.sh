@@ -36,6 +36,7 @@ case_gates=(
   "cases/engine-integrated committed"
   "cases/engine-integrated-legs committed"
   "cases/ramjet-duct committed"
+  "cases/combustion-stability committed"
 )
 
 fails=0

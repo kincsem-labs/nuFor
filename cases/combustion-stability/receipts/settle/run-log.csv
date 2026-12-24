@@ -1,0 +1,2 @@
+case,steps,time,nx,wall_s,viscous,tw,eos,rho_ratio,p_peak_pa,t_at_peak_k,t_max_k
+wall-adiabatic,52,0.000006,110,19.7,true,0,li2004-h2,1.05975e0,7.523e6,3726,3758

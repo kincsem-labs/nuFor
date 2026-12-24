@@ -1,0 +1,460 @@
+viewer: http://127.0.0.1:8062/  (live case console)
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-000050.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-000100.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-000150.vtk
+step 200 t=0.0000 wall=74.9s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-000200.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-000250.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-000300.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-000350.vtk
+step 400 t=0.0000 wall=165.7s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-000400.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-000450.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-000500.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-000550.vtk
+step 600 t=0.0001 wall=257.9s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-000600.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-000650.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-000700.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-000750.vtk
+step 800 t=0.0001 wall=348.6s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-000800.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-000850.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-000900.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-000950.vtk
+step 1000 t=0.0001 wall=438.9s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-001000.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-001050.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-001100.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-001150.vtk
+step 1200 t=0.0001 wall=531.5s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-001200.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-001250.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-001300.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-001350.vtk
+step 1400 t=0.0002 wall=621.1s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-001400.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-001450.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-001500.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-001550.vtk
+step 1600 t=0.0002 wall=711.3s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-001600.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-001650.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-001700.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-001750.vtk
+step 1800 t=0.0002 wall=802.6s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-001800.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-001850.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-001900.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-001950.vtk
+step 2000 t=0.0002 wall=895.6s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-002000.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-002050.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-002100.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-002150.vtk
+step 2200 t=0.0003 wall=986.7s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-002200.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-002250.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-002300.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-002350.vtk
+step 2400 t=0.0003 wall=1078.5s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-002400.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-002450.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-002500.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-002550.vtk
+step 2600 t=0.0003 wall=1200.8s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-002600.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-002650.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-002700.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-002750.vtk
+step 2800 t=0.0003 wall=1290.6s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-002800.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-002850.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-002900.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-002950.vtk
+step 3000 t=0.0004 wall=1382.3s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-003000.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-003050.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-003100.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-003150.vtk
+step 3200 t=0.0004 wall=1474.2s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-003200.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-003250.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-003300.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-003350.vtk
+step 3400 t=0.0004 wall=1564.7s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-003400.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-003450.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-003500.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-003550.vtk
+step 3600 t=0.0004 wall=1657.5s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-003600.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-003650.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-003700.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-003750.vtk
+step 3800 t=0.0004 wall=1752.3s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-003800.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-003850.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-003900.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-003950.vtk
+step 4000 t=0.0005 wall=1889.4s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-004000.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-004050.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-004100.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-004150.vtk
+step 4200 t=0.0005 wall=2028.6s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-004200.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-004250.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-004300.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-004350.vtk
+step 4400 t=0.0005 wall=2190.2s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-004400.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-004450.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-004500.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-004550.vtk
+step 4600 t=0.0005 wall=2315.6s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-004600.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-004650.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-004700.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-004750.vtk
+step 4800 t=0.0006 wall=2423.1s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-004800.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-004850.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-004900.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-004950.vtk
+step 5000 t=0.0006 wall=2565.9s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-005000.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-005050.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-005100.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-005150.vtk
+step 5200 t=0.0006 wall=2719.7s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-005200.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-005250.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-005300.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-005350.vtk
+step 5400 t=0.0006 wall=2863.1s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-005400.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-005450.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-005500.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-005550.vtk
+step 5600 t=0.0007 wall=2958.5s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-005600.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-005650.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-005700.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-005750.vtk
+step 5800 t=0.0007 wall=3072.6s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-005800.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-005850.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-005900.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-005950.vtk
+step 6000 t=0.0007 wall=3215.0s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-006000.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-006050.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-006100.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-006150.vtk
+step 6200 t=0.0007 wall=3402.1s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-006200.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-006250.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-006300.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-006350.vtk
+step 6400 t=0.0008 wall=3572.4s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-006400.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-006450.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-006500.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-006550.vtk
+step 6600 t=0.0008 wall=3674.1s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-006600.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-006650.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-006700.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-006750.vtk
+step 6800 t=0.0008 wall=3771.5s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-006800.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-006850.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-006900.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-006950.vtk
+step 7000 t=0.0008 wall=3868.1s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-007000.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-007050.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-007100.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-007150.vtk
+step 7200 t=0.0009 wall=3964.7s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-007200.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-007250.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-007300.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-007350.vtk
+step 7400 t=0.0009 wall=4104.2s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-007400.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-007450.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-007500.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-007550.vtk
+step 7600 t=0.0009 wall=4246.8s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-007600.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-007650.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-007700.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-007750.vtk
+step 7800 t=0.0009 wall=4410.2s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-007800.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-007850.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-007900.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-007950.vtk
+step 8000 t=0.0009 wall=4562.5s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-008000.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-008050.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-008100.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-008150.vtk
+step 8200 t=0.0010 wall=4708.6s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-008200.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-008250.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-008300.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-008350.vtk
+step 8400 t=0.0010 wall=4908.6s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-008400.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-008450.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-008500.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-008550.vtk
+step 8600 t=0.0010 wall=5033.9s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-008600.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-008650.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-008700.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-008750.vtk
+step 8800 t=0.0010 wall=5159.4s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-008800.vtk
+wrote: run-log.txt
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-008850.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-008900.vtk
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-008950.vtk
+step 9000 t=0.0011 wall=5283.3s
+wrote: ./wall-adiabatic.vtk
+kept: ./vtk-009000.vtk
+wrote: run-log.txt
+case wall-adiabatic (case.toml)
+think: axisymmetric, 110x40
+steps: 9000
+time: 0.0011
+wall: 5283.374s
+wrote: ./wall-adiabatic.vtk
+wrote: run-log.txt
+report: wall-adiabatic-report.html
+viewer closed with the run; reopen: nufor watch case.toml
