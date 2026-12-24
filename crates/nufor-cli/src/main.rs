@@ -1537,6 +1537,13 @@ fn run_case_axi(cfg: &CaseConfig, path: &str) -> i32 {
     let mut bc = case_boundaries(cfg);
     // the optional feed tank driving the reservoir-inflow face, if declared.
     let mut tank_slot: Option<nufor_core::feed_system::TankFeed> = None;
+    // the harmonic drive on the reservoir-inflow face, if declared: the
+    // config's modulation spec, and the reservoir's base stagnation state
+    // (pt, rho_t) it rides on. both stay None when the case declares no
+    // modulation, so the march is the unforced one and never touches the
+    // reservoir's stagnation state.
+    let mut drive_modulation: Option<nufor_config::ReservoirModulation> = None;
+    let mut drive_base: Option<(f64, f64)> = None;
     // the axisymmetric defaults: the south side is the symmetry axis
     // (slip wall) and the north side vents unless the case says more.
     if cfg.boundaries.bottom.is_none() {
@@ -1587,6 +1594,13 @@ fn run_case_axi(cfg: &CaseConfig, path: &str) -> i32 {
                 injector_area: cfg.boundaries.injector_area,
             };
             if cfg.boundaries.left == nufor_config::BoundaryKind::ReservoirInflow {
+                // the harmonic drive rides on this face: record the spec
+                // and the base stagnation state (pt, rho_t) the march
+                // modulates. tt and the composition stay fixed, so the
+                // density follows the pressure at fixed temperature, the
+                // relation the reservoir state itself obeys.
+                drive_modulation = cfg.boundaries.modulation;
+                drive_base = Some((p, rho));
                 bc.west = real_gas;
             }
         }
@@ -1714,6 +1728,41 @@ fn run_case_axi(cfg: &CaseConfig, path: &str) -> i32 {
     loop {
         if !term.keep_going(t, steps) || settle_watch.should_break() {
             break;
+        }
+        // the harmonic drive: rewrite the reservoir's stagnation state for
+        // this step's ghost build, which reads pt and rho_t fresh from the
+        // boundary every step. the factor is exactly 1.0 off the drive
+        // window and at zero amplitude, and the write is skipped then, so
+        // the unforced march never touches the reservoir and stays
+        // bit-identical to the run with no modulation at all. the drive
+        // and the tank feed cannot combine (the validator rejects the
+        // pairing), so this and the tank step below never fight over pt.
+        if let (Some(modu), Some((pt_base, rho_base))) = (drive_modulation, drive_base) {
+            let factor = nufor_core::feed_system::reservoir_modulation_factor(
+                modu.amplitude,
+                modu.frequency_hz,
+                modu.start_time,
+                modu.stop_time,
+                t,
+            );
+            if let Bc2d::ReservoirInflowRealGas { pt, rho_t, .. } = &mut bc.west {
+                if factor != 1.0 {
+                    // the drive is on: modulate the stagnation state. the
+                    // temperature and the composition stay fixed, so the
+                    // density follows the pressure at fixed temperature.
+                    *pt = pt_base * factor;
+                    *rho_t = rho_base * factor;
+                } else if *pt != pt_base || *rho_t != rho_base {
+                    // the drive is off (or has crossed zero) but the
+                    // reservoir still holds the last modulated value: put
+                    // the base state back, so the drive-off phase marches
+                    // the unforced reservoir. at zero amplitude the factor
+                    // is always 1.0 and the reservoir was never written,
+                    // so this branch never fires and the march is untouched.
+                    *pt = pt_base;
+                    *rho_t = rho_base;
+                }
+            }
         }
         term.snapshot(&st);
         // the viscosity scale is computed BEFORE the mutable borrows: it

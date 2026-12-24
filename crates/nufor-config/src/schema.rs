@@ -623,6 +623,51 @@ pub struct Boundaries {
     /// stalls or floods.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub injector_area: Option<f64>,
+    /// a harmonic modulation of a `reservoir_inflow` side's stagnation
+    /// pressure: pt(t) = pt * (1 + amplitude * sin(2*pi*frequency_hz*t)).
+    /// the modulation is a probe of the chamber's response to the feed,
+    /// the way a feed system actually gets driven; the mean is held
+    /// fixed, so amplitude 0 (or an absent block) is the unforced
+    /// reservoir and the march is bit-identical to no modulation at
+    /// all. needs a side set to `reservoir_inflow`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub modulation: Option<ReservoirModulation>,
+}
+
+/// a harmonic modulation of a reservoir-inflow face's stagnation
+/// pressure, for the combustion-stability forcing experiment.
+///
+/// the reservoir's stagnation pressure oscillates as
+/// pt(t) = pt * (1 + amplitude * sin(2*pi*frequency_hz*t)), with the
+/// reservoir temperature and the injection composition held fixed. the
+/// mean of the sine is zero, so the settled baseline is undisturbed:
+/// amplitude 0 reduces to the unforced reservoir bit for bit. the
+/// reservoir's density follows the pressure at fixed temperature (the
+/// ideal-gas relation the case's own reservoir state already obeys),
+/// so the choked injector flux modulates with the pressure.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReservoirModulation {
+    /// the modulation amplitude, a fraction of the stagnation pressure.
+    /// 0 is the unforced reservoir: the march is bit-identical to no
+    /// modulation at all. negative values phase-flip the drive. the
+    /// magnitude must stay below one, or the trough would drive the
+    /// stagnation pressure to zero or below.
+    pub amplitude: f64,
+    /// the drive frequency in hertz; must be positive.
+    pub frequency_hz: f64,
+    /// the march time at which the drive switches on. before it the
+    /// reservoir holds its base state, so a case can settle first and
+    /// drive after (the stability experiment's shape). 0 drives from the
+    /// start, the note's minimal form.
+    #[serde(default)]
+    pub start_time: f64,
+    /// the march time at which the drive switches off, if given. after
+    /// it the reservoir returns to its base state, so the march measures
+    /// the growth or decay of the response with the drive removed. unset
+    /// drives to the end of the march.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stop_time: Option<f64>,
 }
 
 /// a damping sponge: an outer band of cells that relaxes the state

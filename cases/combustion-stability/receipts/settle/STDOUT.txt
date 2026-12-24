@@ -1,0 +1,11 @@
+viewer: http://127.0.0.1:8062/  (live case console)
+case wall-adiabatic (case.toml)
+think: axisymmetric, 110x40
+steps: 52
+time: 0.0000
+wall: 19.710s
+settle: qualified window, march stopped at step 52 (window 12, warmup 40, tolerance 2.0 sigma)
+wrote: ./wall-adiabatic.vtk
+wrote: run-log.txt
+report: wall-adiabatic-report.html
+viewer closed with the run; reopen: nufor watch case.toml

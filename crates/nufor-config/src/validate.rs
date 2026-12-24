@@ -221,6 +221,49 @@ impl CaseConfig {
                 );
             }
         }
+        if let Some(modu) = &self.boundaries.modulation {
+            if !matches!(self.boundaries.left, BoundaryKind::ReservoirInflow)
+                && !matches!(self.boundaries.right, BoundaryKind::ReservoirInflow)
+            {
+                problems.push(
+                    "boundaries.modulation needs a side set to \"reservoir_inflow\"".to_owned(),
+                );
+            }
+            if !modu.frequency_hz.is_finite() || modu.frequency_hz <= 0.0 {
+                problems.push(format!(
+                    "boundaries.modulation.frequency_hz must be a positive finite number (got {})",
+                    modu.frequency_hz
+                ));
+            }
+            if !modu.amplitude.is_finite() || modu.amplitude.abs() >= 1.0 {
+                problems.push(format!(
+                    "boundaries.modulation.amplitude must be finite and below 1 in magnitude \
+                     (got {}); the trough would drive the stagnation pressure to zero or below",
+                    modu.amplitude
+                ));
+            }
+            if !modu.start_time.is_finite() || modu.start_time < 0.0 {
+                problems.push(format!(
+                    "boundaries.modulation.start_time must be a finite number >= 0 (got {})",
+                    modu.start_time
+                ));
+            }
+            if let Some(stop) = modu.stop_time {
+                if !stop.is_finite() || stop < modu.start_time {
+                    problems.push(format!(
+                        "boundaries.modulation.stop_time must be finite and >= start_time (got {})",
+                        stop
+                    ));
+                }
+            }
+            if self.physics.tank_feed.is_some() {
+                problems.push(
+                    "boundaries.modulation and physics.tank_feed both drive the reservoir's \
+                     stagnation pressure and cannot combine yet"
+                        .to_owned(),
+                );
+            }
+        }
         if let Some(tank) = &self.physics.tank_feed {
             check_positive(tank.volume, "physics.tank_feed.volume", &mut problems);
             check_positive(tank.rho0, "physics.tank_feed.rho0", &mut problems);
