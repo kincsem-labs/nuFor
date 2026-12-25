@@ -172,3 +172,211 @@ file in the case. Re-derive with:
 The driven record is one march: 9000 steps on the bench box, wall
 5283.4 s, under a systemd user unit so the long run survives the shell.
 The settle leg is two independent runs, both firing at step 52.
+
+## 8. The frequency sweep (the resonant-gain rung)
+
+Section 4 gated the lock-in at one drive frequency and one drive period,
+and withheld the resonant gain and the n-tau pair for a stated reason:
+one period gives a Fourier resolution of 1200 Hz, so the lock-in could not
+be told apart from the chamber's own broadband ring. This section is the
+sweep that was supposed to close that gap. It ran, and it ships the honest
+negative: at a = 1% drive the resonant gain is still not resolvable above
+the chamber's own ring, and the n-tau pair stays withheld.
+
+### 8.1 What was swept
+
+The driven contract is PR #61's, reused byte for byte: the same chamber
+(`case-baseline.toml`), the same reservoir-inflow modulation factor
+(`crates/nufor-core/src/feed_system.rs:reservoir_modulation_factor`), the
+same amplitude a = 0.01 of pt, the same start time. The only thing that
+changes per frequency is the drive frequency and the step budget that buys
+enough clean drive periods to drop the startup transient. The amplitude is
+held at PR #61's 1% throughout; raising it to manufacture a resonance would
+move the operating point and is not done here.
+
+| frequency | role | steps | wall s | on-window | clean periods | snapshots |
+|---|---|---|---|---|---|---|
+| 1200 Hz | the chamber's own ring (re-derived 1189.6) | 19048 | 18109.8 | 2.356 | 2.001 | 380 |
+| 2400 Hz | just above the quarter-wave estimate (~2.3 kHz) | 12024 | 11766.3 | 2.712 | 2.009 | 240 |
+| 3600 Hz | off-resonance control, far from ring and quarter-wave | 9683 | 10512.2 | 3.068 | 2.009 | 193 |
+
+The plan was four to five frequencies bracketing the ring. The compute
+budget could not carry the full bracket: a five-point sweep is about
+13.5 h of serial march, against a six-hour target. The two points below
+the ring (1000 and 1400 Hz) were dropped first because their periods are
+the longest (1000 Hz alone is about 3.2 h of solo march). What ran is the
+three-point bracket above: the ring, the nearest acoustic-mode candidate,
+and the off-resonance control. It brackets the ring from both sides in
+frequency coverage that matters, and the verdict below does not hinge on
+the missing points: the response sits at the chamber's own broadband level
+at every frequency swept, so two more points below the ring would sample
+the same flat floor. The three marches ran concurrently under systemd user
+units at nice 19, four threads each, on the same host; the campaign wall
+from launch to the last march finishing was 5.03 h.
+
+Each record drops the first 2500 steps as startup transient (the chamber
+establishing from the quasi-1D seed under drive; PR #61 saw the dip recover by
+about step 1500, so 2500 is a safe margin) and fits the lock-in over at
+least two clean drive periods, the minimum the plan set. The 50-step snapshot
+grid quantizes the clean span, so the shortest clean window is 2.001
+periods; the margin is reported in the receipt, not hidden.
+
+### 8.2 The drift, and why the fit is detrended
+
+The records carry a secular re-equilibration drift: the chamber mean
+climbs monotonically (about 3.74 to 3.85 kg/s, roughly +1.8% over a clean
+window) and keeps climbing after the drive turns off. That is seed
+relaxation, common-mode at every frequency, not a drive response. A
+near-DC nuisance like that leaks into the periodic coefficients of a
+short-window single-tone fit, so the lock-in fit removes a linear trend
+first (`sweep_post.py:detrend_linear`). The committed receipt carries the
+drift it removed, per frequency, so the choice is auditable:
+
+| frequency | drift slope kg/s/s | drift removed % of mean | fit detrended |
+|---|---|---|---|
+| 1200 | 33.12 | 1.443 | yes |
+| 2400 | 47.61 | 1.046 | yes |
+| 3600 | 39.25 | 0.576 | yes |
+
+Detrending is applied uniformly through the same code path at every
+frequency, and it does not uniformly lower the lock-in: it lowers the
+ring's and raises the off-resonance control's, because the sign of the
+leakage depends on where the window sits relative to the trend. The point
+is that the verdict does not hinge on it. The committed (detrended)
+receipt reads best SNR 0.563 at the ring; the same windows fit without
+detrending read best SNR 1.54, still under the 2.0 threshold. UNRESOLVED
+either way. The undetrended contrast is reproducible from the committed
+`history.csv` by running the same `compute_frequency` with the detrend
+step replaced by the identity; it is a methodological note, not a claim.
+
+The detrending is certified not to hide a real resonance by the
+anti-vacuity control in section 8.4, which injects a known tone on top of
+the chamber's own drift and recovers it.
+
+### 8.3 The transfer function and the verdict
+
+The transfer function is the dimensionless gain |G| = (lock-in amplitude
+over the clean mean) / a, with the phase against the drive's sine
+reference, per frequency. The committed numbers:
+
+| frequency | lock-in kg/s | lock-in % of mean | phase deg | off-tail floor % | \|G\| | SNR |
+|---|---|---|---|---|---|---|
+| 1200 | 0.002679 | 0.0700 | +261.1 | 0.1243 | 0.0700 | 0.563 |
+| 2400 | 0.001938 | 0.0508 | -37.8 | 0.2481 | 0.0508 | 0.205 |
+| 3600 | 0.003319 | 0.0872 | +187.5 | 0.3128 | 0.0872 | 0.279 |
+
+The verdict is UNRESOLVED, on both legs of the criterion. The SNR leg:
+the best frequency clears the off-tail ripple by 0.563, against a resolve
+threshold of 2.0. The peak leg: the best |G| is 0.0700 against a median of
+0.0700, against a 1.5x threshold, so there is no discernible peak. The
+shape says the same thing as the numbers. The gains are flat across the
+bracket (0.070, 0.051, 0.087), and the highest gain sits at the
+off-resonance 3600 Hz control, which also has the lowest coherence (SNR
+0.279); the ring itself has the highest SNR but a mid gain. The phases are
+scattered (+261, -38, +188) with no systematic phase-lag-versus-frequency
+trend, which is what a Crocco n-tau transfer function would produce. There
+is no resonant peak to fit.
+
+So the n-tau pair stays withheld, and the receipt says why: the response
+stays at the chamber's own broadband level at every swept frequency, and
+resolving it needs a higher-amplitude or longer-record study that is a
+separate decision. The amplitude is not raised here. This is the honest
+negative the rung was allowed to ship: the sweep machinery works (section
+8.4 proves it can see a resonance when one is present), the chamber simply
+does not produce a resolvable one at a = 1% drive against its own ring.
+
+### 8.4 The sweep gate and its negative controls
+
+`sweep_gates.py` runs ten checks on the committed sweep artifacts and
+passes. Four are negative controls, each chosen to bite a specific way the
+verdict could be wrong:
+
+| control | what it proves | result |
+|---|---|---|
+| shuffled drive | the gate does not call a resonance out of incoherent data | none of 50 full-sweep permutations resolves; worst shuffled SNR 0.91, under the 2.0 threshold |
+| injected resonance (anti-vacuity) | the machinery sees and measures a real resonance when one is there | a synthetic 0.05 kg/s tone at 1200 Hz (phase -60 deg) over the chamber's own noise AND drift: verdict flips to resolved, amplitude recovered 0.0494 kg/s (within 25%), phase 32.0 deg against 30.0 expected (within 20 deg) |
+| off-resonance floor | no peak is fabricated anywhere | the fundamental fitted at harmonics and subharmonics away from every drive tone (600 Hz on the 1200 Hz record is the worst) reaches 1.06x the off-tail noise floor, against a 4x tolerance |
+| Crocco round-trip | the fit the resolved branch would use is certified | n = 2.5, tau = 300 us fed through the transfer function come back n = 2.5000, tau = 300.00 us, within 1% |
+
+The shuffled-drive control is scenario-independent: it branches on the
+real verdict, so on an unresolved record it proves no permutation resolves
+and on a resolved record it would prove the real SNR beats every shuffle
+draw. The anti-vacuity control is fully synthetic (a two-frequency sweep
+built from the ring record's own time grid and off-tail noise), so it does
+not depend on the committed verdict at all; an always-unresolved gate
+would fail it. The injection rides on top of the chamber's measured drift
+(40 kg/s/s, mid-range of the 33 to 48 the real records carry), which
+certifies the exact condition the data is in: a real resonance present
+while the chamber drifts is still recovered, so detrending removes the
+nuisance without hiding the signal.
+
+The other six checks are the drive contract (the committed factor matches
+the solver's modulation rule to 5e-10 inside each on-window, exactly 0
+outside, at every frequency), the drive bite (the on-window factor spans
++/-1% at each frequency), the bounded response (mdot stays in 0.85..1.1 of
+the 3.836 kg/s baseline over every record; the actual range is
+0.944..1.005), the clean-window minimum (shortest 2.001 periods), the
+bitwise re-derivation (every field of all three per-frequency records and
+the summary recomputed from `history.csv` equals the receipt's digits),
+and the verdict consistency (the posted verdict matches the re-derived
+criteria). `gates.py` check 6 delegates to `sweep_gates.run_checks`, so
+`case_gates.sh` runs the full sweep suite with the PR #61 checks.
+
+### 8.5 Base equivalence across the solver change
+
+The marches ran on a binary built at main tip 60b8635, PR #61. The base
+moved to ba192e3 mid-campaign, which carries #62, a solver fix to the
+supersonic-inflow energy ghost in `crates/nufor-core/src/axi.rs`. The
+receipts are only valid at the new head if #62 cannot move them. It
+cannot, for this case: #62's diff is confined to the
+`(SupersonicInflow, Combustion)` arm of the `bc_x` boundary-condition
+match, and this case is `reservoir_inflow` plus `subsonic_outflow`, whose
+`bc_x` falls through to `_ => None`; the reservoir ghosts ride through
+`reservoir_real_gas_at`, which #62 did not touch. This is proven, not
+asserted: the 700-step driven case was marched on the 60b8635 binary and
+on a fresh ba192e3 build, and the restart files are bit-identical
+(md5 `b3061097c514880a7cc148c255ea62ca`, sha256
+`cadab063b24cabede82cfa704161559aa178b8ce816a2b98cce6987f5ff758c5` on
+both). The PR #61 P2 bit-identity gate (`combustion_stability_gate.rs`)
+still passes at ba192e3.
+
+### 8.6 Literature mode comparison
+
+The plan asked to compare the mode frequency against a web-verified
+literature reference for a comparable geometry, or keep the own-derived
+comparison and say so. No verified published mode frequency exists for a
+comparable reservoir-fed axisymmetric chamber geometry. The candidates
+checked are different geometries (supersonic scramjet combustors,
+rectangular and liquid-rocket chambers, and the like), so importing a
+published number would be a false match. The mode comparison stays against
+the chamber's own derived estimates, as the method note requires: the ring
+at about 1.2 kHz sits below the quarter-wave estimate of about 2.3 kHz, so
+it is a bulk or feed-coupled motion, not the fundamental longitudinal mode.
+The sweep does not change that; it finds no resonant peak at any of the
+three frequencies, so there is no mode frequency to compare beyond the
+ring the bracket already measured.
+
+### 8.7 What the sweep does not claim
+
+- No resonant gain and no n-tau pair. The response is flat and incoherent
+  across the bracket at a = 1% drive; the pair stays withheld.
+- No mode identification. The sweep finds no peak, so it does not identify
+  a mode character beyond the ring's bulk/feed-coupled reading from PR #61.
+- No literature match. None exists for this geometry; the comparison is
+  own-derived, as stated.
+- The verdict is robust to the drift-detrending choice (UNRESOLVED with or
+  without it) and to the dropped below-ring frequencies (the response is
+  flat at every frequency swept).
+
+### 8.8 Reproducibility (sweep)
+
+    python3 sweep_cases.py 1200 2400 3600      # the three sweep cases
+    nufor run case-sweep-<f>.toml              # per-frequency march
+    python3 extract.py <run-dir> case-sweep-<f>.toml receipts/sweep/<f>
+    python3 sweep_post.py                      # receipts/sweep/sweep.json
+    python3 sweep_gates.py                     # ten sweep checks
+
+The per-frequency `history.csv` and `run-log.csv` are committed under
+`receipts/sweep/<f>/`; `receipts/sweep/sweep.json` carries the transfer
+function and the verdict. `receipts/SOURCES.md5` lists every committed
+file in the case, sweep included.

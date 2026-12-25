@@ -15,6 +15,10 @@ with the rest of `cargo test --workspace`.
     case-baseline.toml   the unforced reference leg (settles, drives nothing)
     case-driven.toml     the driven experiment: 1% of pt at 1200 Hz for one
                          period, then off, with a decay tail
+    case-sweep-{1200,2400,3600}.toml
+                         the frequency sweep: the same drive at three
+                         frequencies, each budgeted for >= 2 clean drive
+                         periods after the startup transient
 
 The driven case is the baseline plus a `[boundaries.modulation]` block and
 a driven step budget; the physics, mesh, initial condition and body are
@@ -35,6 +39,9 @@ bench box for the full driven record.
     receipts/driven.json      the driven-experiment post (driven_post.py)
     receipts/STDOUT.txt       the driven march's verdict
     receipts/settle/          the settle verdict on the unforced leg
+    receipts/sweep/           the frequency sweep: per-frequency history.csv +
+                              run-log.csv, and sweep.json (the transfer
+                              function + the resolve/unresolve verdict)
     receipts/SOURCES.md5      every committed file's md5
 
 The marched VTK and restart are gitignored by policy; the text receipts
@@ -42,25 +49,35 @@ carry reproducibility. Re-derive with:
 
     python3 extract.py <run-dir> case-driven.toml   # history.csv
     python3 driven_post.py                          # driven.json
-    python3 gates.py                                # six checks
+    python3 gates.py                                # six driven + ten sweep checks
 
 ## Gate
 
     python3 gates.py
 
-Six checks on the committed record: the drive factor follows the solver's
-modulation rule exactly inside and outside the on-window (worst error
-5e-10), the drive bites, the response stays bounded around the choked-flow
-baseline (0.944..1.003 of 3.836 kg/s), the mass flow carries a fundamental
-at the drive frequency, the off-tail window re-settles under the solver's
-own stationarity rule (the growth-rate sign is decay), and the posted
-`driven.json` re-derives from `history.csv` bit-exactly. Two negative
-controls bite (PROVENANCE.md section 5).
+The driven record carries six checks: the drive factor follows the
+solver's modulation rule exactly inside and outside the on-window (worst
+error 5e-10), the drive bites, the response stays bounded around the
+choked-flow baseline (0.944..1.003 of 3.836 kg/s), the mass flow carries a
+fundamental at the drive frequency, the off-tail window re-settles under
+the solver's own stationarity rule (the growth-rate sign is decay), and
+the posted `driven.json` re-derives from `history.csv` bit-exactly. Two
+negative controls bite (PROVENANCE.md section 5).
+
+The frequency sweep carries ten more checks (`sweep_gates.py`, run through
+`gates.py` check 6): the drive contract at every frequency, the clean
+window at least two periods, the bounded response, the bitwise
+re-derivation, and the verdict consistency, plus four negative controls:
+shuffled drive (none of 50 permutations resolves), injected resonance (the
+machinery recovers a known tone riding the chamber's drift), off-resonance
+floor (no peak is fabricated), and the Crocco n-tau round-trip (PROVENANCE
+section 8.4).
 
 What this case does NOT claim: a resolved resonant gain or an n-tau pair.
-One drive period cannot separate a resonance from the chamber's own
-broadband ring; the lock-in sits at the ring's noise level. The method
-note (`../../docs/research/combustion-stability-method.md`) sketches the
-multi-frequency sweep that would resolve it; this rung gates the drive
-contract, the bounded response, and the growth-rate sign, and defers the
-gain. The honest negatives live in PROVENANCE.md.
+The sweep ran at 1200, 2400 and 3600 Hz and the response stays at the
+chamber's own broadband level at every frequency (best SNR 0.56 against a
+2.0 threshold), so the gain and the pair stay withheld. Resolving them
+needs a separate higher-amplitude or longer-record study; the amplitude is
+not raised here. This rung gates the drive contract, the bounded response,
+the growth-rate sign, and the sweep's honest negative. The receipts and
+the full accounting live in PROVENANCE.md (section 8 for the sweep).

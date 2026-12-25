@@ -63,6 +63,9 @@ cases/**/snapshots.csv
 # the combustion-stability settle receipt audits the committed verdict of
 # its own run, so that record stays in the tree.
 !cases/combustion-stability/receipts/settle/run-log.csv
+# the frequency-sweep receipts carry each march's run-log as its wall-time
+# and step-count evidence (PROVENANCE.md section 8.1), same precedent.
+!cases/combustion-stability/receipts/sweep/*/run-log.csv
 # the feed-tank gate audits the committed blowdown record the same way.
 # the per-step tank trajectory is a run product, except the committed copy.
 cases/**/feed-tank.csv
@@ -138,3 +141,9 @@ chkbin/
 # case-directory restart binaries (binary run products; the committed text
 # receipts and their md5 anchor carry reproducibility instead).
 cases/**/*.nuf2
+
+# sweep runner launch artifacts: the transient systemd unit's wrapper
+# (carries local absolute paths) and the march's exit-code file (the
+# budget signal the runner reads). the receipts beside them are committed.
+cases/**/march.sh
+cases/**/receipts/march.rc

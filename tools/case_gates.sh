@@ -71,4 +71,20 @@ for entry in "${case_gates[@]}"; do
   fails=$((fails + 1))
 done
 
+# the sweep runner's bounded CI hooks (cases/design-loop-seed/10-runner-design.md):
+# the smoke test (manifest parse + status vocabulary, no march) and the
+# summary gate (the committed sweep's summary.csv shape + the eps=4.0
+# self-check row). they ride this suite, which the ci structure job
+# already runs on every pr, so the hooks need no workflow edit of their
+# own.
+for hook in tools/sweep_runner_smoke.py tools/sweep_summary_gate.py; do
+  if out=$(python3 "$hook" 2>&1); then
+    echo "PASS $hook"
+    continue
+  fi
+  echo "FAIL $hook"
+  printf '%s\n' "$out" | tail -8
+  fails=$((fails + 1))
+done
+
 exit $fails
