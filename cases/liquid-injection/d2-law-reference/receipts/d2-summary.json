@@ -1,0 +1,19 @@
+{
+  "case": "d2-law-reference",
+  "schema_version": 1,
+  "final_time_s": 2.000000000000e-2,
+  "sample_interval_s": 1.000000000000e-3,
+  "max_step_s": 1.000000000000e-5,
+  "steps": 2000,
+  "transient_heating": false,
+  "k_perturbation": 1.000000000000e0,
+  "zero_injection": false,
+  "d0_m": 8.000000000000e-5,
+  "k_base_m2_s": 1.663553233344e-7,
+  "k_m2_s": 1.663553233344e-7,
+  "injected_mass_kg": 2.144660584851e-10,
+  "vapor_mass_kg": 1.431134458908e-10,
+  "final_d2_m2": 3.072893533312e-9,
+  "gas": {"rho_g": 1.200000000000e0, "t_g": 1.200000000000e3, "p": 1.013250000000e5, "diffusivity": 2.000000000000e-5, "y_fuel_inf": 0.000000000000e0, "y_surface": 5.000000000000e-1},
+  "fuel": {"rho_l": 8.000000000000e2, "latent_heat": 4.000000000000e5, "cp_l": 2.400000000000e3, "surface_tension": 2.000000000000e-2, "viscosity_l": 5.000000000000e-4, "molar_mass": 1.000000000000e-1, "boiling_temperature": 4.000000000000e2}
+}

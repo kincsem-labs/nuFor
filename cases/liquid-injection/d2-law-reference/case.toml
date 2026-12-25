@@ -1,0 +1,70 @@
+# the d^2-law reference case (zero-dimensional droplet evaporation).
+#
+# a single parcel of liquid fuel evaporates against a gas state the case
+# holds fixed. the gas never moves: the droplet ODE reads the fixed gas
+# state, so cell size does not enter and the gate is a zero-dimensional
+# reference against the analytic d^2-law closed form, falsifiable at any
+# grid. this is the quasi-steady reference: the droplet starts at its
+# boiling point, so the burning-rate constant K is constant and d^2 falls
+# exactly linearly, d^2(t) = d0^2 - K t.
+#
+# the design is docs/research/liquid-injection-method.md (the #63 note),
+# "d^2-law reference case". the fuel and gas are the representative light
+# hydrocarbon and hot quiescent oxidizer the spray module's own unit tests
+# use, so the case and the module agree on the physics.
+
+schema_version = 1
+name = "d2-law-reference"
+
+[gas]
+# a hot quiescent oxidizer the droplet evaporates against. the gas is held
+# fixed for the whole march: the droplet ODE reads it, it never marches.
+rho_g = 1.2
+t_g = 1200.0
+p = 101325.0
+u = 0.0
+v = 0.0
+# the gas-phase mass diffusivity of fuel vapour into the gas, m2/s. enters
+# K through the Godsave/Spalding transfer.
+diffusivity = 2.0e-5
+# free-stream fuel vapour mass fraction: pure oxidizer.
+y_fuel_inf = 0.0
+# fuel vapour mass fraction at the droplet surface; the Spalding transfer
+# number reads this. must lie in [0, 1).
+y_surface = 0.5
+
+[fuel]
+# a representative light hydrocarbon, matching the spray module's tests.
+rho_l = 800.0
+latent_heat = 4.0e5
+cp_l = 2.4e3
+surface_tension = 0.02
+viscosity_l = 5.0e-4
+molar_mass = 0.100
+boiling_temperature = 400.0
+
+[parcel]
+# a single parcel, 80 microns across, at rest at the origin. the diameter
+# is chosen so the droplet does NOT burn out within the march window
+# (d0^2 / K is about 38 ms against a 20 ms window), keeping the whole
+# d^2 trace in the linear regime the gate regresses.
+d0 = 8.0e-5
+x = 0.0
+y = 0.0
+# initial_temperature_k is omitted: the droplet starts at the boiling point,
+# the quasi-steady start. a colder start is the transient-heating control.
+
+[march]
+# how long the march runs, seconds. kept below the burn-out time so the
+# whole trace is in the linear d^2 regime.
+final_time_s = 0.020
+# how finely the diameter-squared trace is sampled, seconds.
+sample_interval_s = 0.001
+# the largest step the march may take, seconds.
+max_step_s = 1.0e-5
+# the quasi-steady reference: no finite liquid heat-up.
+transient_heating = false
+# no perturbation on the burning-rate constant.
+k_perturbation = 1.0
+# injection on.
+zero_injection = false
