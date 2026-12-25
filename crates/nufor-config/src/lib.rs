@@ -1,10 +1,15 @@
 //! typed case.toml schema and validation; strict serde types reject unknown keys.
 
+pub mod droplet;
 pub mod ignition;
 pub mod schema;
 
 mod validate;
 
+pub use droplet::{
+    load_droplet_case, parse_droplet_toml, validate as validate_droplet_case, DropletCase,
+    DropletError, DROPLET_SCHEMA_VERSION,
+};
 pub use ignition::{
     load_ignition_case, parse_ignition_toml, validate as validate_ignition_case, IgnitionCase,
     IgnitionError, IGNITION_SCHEMA_VERSION,

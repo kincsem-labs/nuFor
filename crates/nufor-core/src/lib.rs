@@ -109,6 +109,7 @@ pub mod species_transport;
 pub mod species_viscous;
 mod spherecone;
 pub mod sponge;
+pub mod spray;
 mod state;
 pub mod state2d;
 mod state3d;
