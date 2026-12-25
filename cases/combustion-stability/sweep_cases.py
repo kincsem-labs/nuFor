@@ -4,14 +4,26 @@
 the sweep reuses PR #61's driven contract exactly: the same chamber
 (case-baseline.toml, byte-identical to engine-wall-bracket/wall-adiabatic.toml),
 the same reservoir-inflow modulation factor (crates/nufor-core/src/feed_system.rs
-reservoir_modulation_factor), the same amplitude a = 0.01 of pt, the same start
-time. the ONLY thing that changes per frequency is the drive frequency and the
-step budget that buys enough clean drive periods to drop the startup transient.
+reservoir_modulation_factor), the same start time. the amplitude is a parameter:
+PR #61/#65 ran a = 0.01; the high-amplitude rung (this run) commissions a = 0.03
+(headline) and a = 0.05 (nonlinear-probe bracket). the clean-period count is a
+parameter too: #65 ran >= 2 clean periods; the high-amplitude rung runs >= 4.
 
-this is the honest-negative rung's instrument: a = 1% is held FIXED (raising it
-to manufacture a resonance would change the operating point and violate the
-honesty bar). the sweep reads whether the chamber's resonant response is
-resolvable above its own broadband ring at that amplitude.
+the default invocation (no flags) regenerates the #65 layout (a = 1%, 2 clean
+periods) under the #65 naming:
+
+    python3 sweep_cases.py 1200 2400 3600          # case-sweep-<f>.toml, a=1%, 2 periods
+    python3 sweep_cases.py --plan                  # show the frequency plan + costs
+
+the high-amplitude rung passes an amplitude, a clean-period count and a tag:
+
+    python3 sweep_cases.py --amp 0.03 --clean-periods 4 --tag ha3 1200
+    python3 sweep_cases.py --amp 0.05 --clean-periods 4 --tag ha5 1200
+
+which writes case-ha3-1200.toml / case-ha5-1200.toml (amplitude in the modulation
+block, longer on-window, retitled metadata). the receipts land in
+receipts/sweep-<tag>/<f>/ (the post/gates take --root), keeping the committed #65
+records under receipts/sweep/ untouched.
 
 per-frequency record layout (chosen from the measured step rate and the method
 note's ring estimate):
@@ -20,25 +32,27 @@ note's ring estimate):
     transient steps  the chamber establishing from the quasi-1D seed under
                      drive (PR #61 saw the dip recover by ~step 1500; 2500 is a
                      safe margin). dropped in the lock-in fit, kept in the
-                     receipt for transparency.
+                     receipt for transparency. NOT re-tuned for the new run.
     clean periods    >= 2 drive periods over which the lock-in amplitude and
-                     phase are fitted (one period overstates via the transient,
-                     PR #61 PROVENANCE section 6).
+                     phase are fitted (#65's minimum); the high-amplitude rung
+                     uses 4 (the brief's >=4-6 record length).
     off-tail         drive off; the chamber's own broadband ring gives the
                      noise-floor reference the lock-in is judged against.
 
 the case is written by targeted text replacement on case-driven.toml so the
 physics, mesh, initial condition, body polygon and injector area ride through
-byte-identical; only [boundaries.modulation] frequency_hz/stop_time, [time]
-max_steps and [metadata] change.
+byte-identical; only [boundaries.modulation] amplitude/frequency_hz/stop_time,
+[time] max_steps, [metadata] and the forcing comment change.
 
 usage:
     python3 sweep_cases.py <freq_hz> [<freq_hz> ...]   # write case-sweep-<f>.toml
+    python3 sweep_cases.py --amp A --clean-periods N --tag TAG <freq_hz> ...
     python3 sweep_cases.py --plan                      # show the frequency plan + costs
 
 the generated cases are the experiment record; they are committed. the marched
 vtk/snapshots stay gitignored (cases/**/*.vtk) and live in a scratch run dir.
 """
+import argparse
 import math
 import os
 import re
@@ -55,32 +69,22 @@ DT_MEAN = 1.1864376128949721e-07
 
 # record layout, in steps.
 TRANSIENT_STEPS = 2500   # chamber establishing from seed under drive (dropped in fit)
-CLEAN_PERIODS = 2        # >= 2 clean drive periods for the lock-in fit (brief minimum)
+DEFAULT_CLEAN = 2        # #65's minimum clean drive periods
 OFFTAIL_STEPS = 1500     # drive-off broadband ring (noise-floor reference)
 MARGIN_STEPS = 1000      # slack so max_steps always covers on-window + off-tail
-
-# the frequency plan. the ring is re-derived at ~1189.6 Hz (PR #61: bracket ring
-# period 7085 steps at this record's dt); the method note's quarter-wave estimate
-# is ~2.3 kHz. the probe brackets the ring with the ring itself (1200 Hz) and an
-# off-resonance control far from both (3600 Hz, #61's control frequency). the
-# third point, 2400 Hz, sits just above the quarter-wave estimate and below the
-# off-resonance control: it is the nearest acoustic-mode candidate to the ring,
-# so it tests whether any resonant gain appears near the chamber's own acoustic
-# scale rather than only at the (bulk/feed-coupled) ring. the below-ring points
-# (1000/1400 Hz) were dropped from the plan: their periods are the longest
-# (1000 Hz alone costs ~3.2 h of solo march), the three marched frequencies
-# already fill the ~6 h wall budget, and the probe brackets the ring from both
-# sides (the ring below, the off-resonance control above).
-PROBE_FREQS = [1200.0, 3600.0]
-BRACKET_FREQS = [2400.0]   # the nearest acoustic-mode candidate above the ring
 
 
 def period_steps(freq):
     return 1.0 / (freq * DT_MEAN)
 
 
-def budget(freq, clean_periods=CLEAN_PERIODS):
-    """return (stop_time, max_steps, on_window_steps) for a frequency."""
+def budget(freq, clean_periods=DEFAULT_CLEAN):
+    """return (stop_time, max_steps, on_window_steps) for a frequency.
+
+    max_steps is exactly on-window + off-tail (the margin #65 carried was
+    slack; the march stops at the last snapshot past the off-tail, which is
+    all the noise-floor reference needs).
+    """
     ps = period_steps(freq)
     on = int(round(TRANSIENT_STEPS + clean_periods * ps))
     start = 1.0e-5
@@ -89,32 +93,46 @@ def budget(freq, clean_periods=CLEAN_PERIODS):
     return stop, max_steps, on
 
 
-def render(freq):
-    """produce the case-sweep-<f>.toml text from case-driven.toml."""
+def amplitude_pct(amp):
+    return f"{amp * 100.0:g}%"
+
+
+def render(freq, amp, clean_periods, tag):
+    """produce the case text from case-driven.toml."""
     text = open(DRIVEN).read()
-    stop, max_steps, on = budget(freq)
+    stop, max_steps, on = budget(freq, clean_periods)
     ps = period_steps(freq)
+    amp_s = f"{amp:g}"
+    pct = amplitude_pct(amp)
+    slug = f"-{tag}" if tag else ""
+    name = f"combustion-stability-sweep{slug}-{int(round(freq))}"
 
     # metadata: name + description
     text = re.sub(
         r'name = "combustion-stability-driven"',
-        f'name = "combustion-stability-sweep-{int(round(freq))}"',
+        f'name = "{name}"',
         text,
         count=1,
     )
     text = re.sub(
         r'description = "the reference chamber driven at its own ring frequency.*?"',
         (
-            'description = "frequency-sweep rung: the reference chamber driven at '
-            f'{freq:g} Hz by a 1% reservoir-pressure modulation for {on} steps '
-            f'({TRANSIENT_STEPS} transient + {CLEAN_PERIODS} clean periods), then '
+            f'description = "frequency-sweep rung: the reference chamber driven at '
+            f'{freq:g} Hz by a {pct} reservoir-pressure modulation for {on} steps '
+            f'({TRANSIENT_STEPS} transient + {clean_periods} clean periods), then '
             'off; reads the throat mass-flow lock-in to assemble |G(omega)|"'
         ),
         text,
         count=1,
     )
 
-    # modulation block: frequency + stop_time (amplitude and start stay #61's)
+    # modulation block: amplitude + frequency + stop_time (start stays #61's)
+    text = re.sub(
+        r"amplitude = 0\.01",
+        f"amplitude = {amp_s}",
+        text,
+        count=1,
+    )
     text = re.sub(
         r"frequency_hz = 1200\.0",
         f"frequency_hz = {freq:g}",
@@ -136,15 +154,16 @@ def render(freq):
         count=1,
     )
 
-    # update the drive comment so the case states its own record honestly
+    # update the forcing comment so the case states its own record honestly
     text = re.sub(
         r"# The stability experiment's forcing:.*?then off so the off-resonance decay tail gives the growth-rate sign\.",
         (
             "# The frequency-sweep forcing: a sinusoidal reservoir pressure of amplitude\n"
-            "# 1% of the 12 MPa supply at this frequency, on for the transient + clean\n"
-            "# periods then off so the off-tail gives the chamber's own broadband ring.\n"
-            "# Amplitude is held at PR #61's 1% (the honest-negative rung does not raise\n"
-            "# it to manufacture a resonance)."
+            f"# {pct} of the 12 MPa supply at this frequency, on for the transient +\n"
+            f"# {clean_periods} clean periods then off so the off-tail gives the chamber's own\n"
+            "# broadband ring. The amplitude is commissioned by the goal owner for the\n"
+            "# high-amplitude rung (3% headline, 5% nonlinear-probe bracket); it is not\n"
+            "# raised further to manufacture a resonance."
         ),
         text,
         count=1,
@@ -154,31 +173,50 @@ def render(freq):
 
 
 def main():
-    args = sys.argv[1:]
-    if not args:
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("freqs", nargs="*", help="drive frequencies in Hz")
+    ap.add_argument("--amp", type=float, default=0.01,
+                    help="drive amplitude as a fraction of pt (default 0.01 = #65)")
+    ap.add_argument("--clean-periods", type=int, default=DEFAULT_CLEAN,
+                    help=f"clean drive periods after the transient (default {DEFAULT_CLEAN})")
+    ap.add_argument("--tag", default="",
+                    help="case-name tag, e.g. 'ha3' -> case-ha3-<f>.toml (empty = #65 naming)")
+    ap.add_argument("--plan", action="store_true", help="show the plan, write nothing")
+    args = ap.parse_args()
+
+    tag = args.tag.strip()
+    amp = args.amp
+    cp = args.clean_periods
+
+    if args.plan:
+        print(f"amp={amp:g}  clean_periods={cp}  tag={tag or '(none, #65 naming)'}")
+        print(f"{'freq':>7} {'steps/period':>13} {'on-window':>10} "
+              f"{'stop_time':>13} {'max_steps':>10} {'wall@0.53':>11}")
+        for tok in args.freqs or ["1200", "2400"]:
+            f = float(tok)
+            stop, ms, on = budget(f, cp)
+            ps = period_steps(f)
+            print(f"{f:>7g} {ps:>13.0f} {on:>10} {stop:>13.4e} {ms:>10} "
+                  f"{ms*0.53/3600:>8.2f}h")
+        return 0
+
+    if not args.freqs:
         print(__doc__)
         return 2
-    if args[0] == "--plan":
-        print(f"{'freq':>7} {'steps/period':>13} {'on-window':>10} "
-              f"{'stop_time':>13} {'max_steps':>10} {'wall@0.527':>11}")
-        for f in PROBE_FREQS + BRACKET_FREQS:
-            stop, ms, on = budget(f)
-            ps = period_steps(f)
-            tag = "probe" if f in PROBE_FREQS else "bracket"
-            print(f"{f:>7g} {ps:>13.0f} {on:>10} {stop:>13.4e} {ms:>10} "
-                  f"{ms*0.527/3600:>8.2f}h  [{tag}]")
-        return 0
+
     written = []
-    for tok in args:
+    for tok in args.freqs:
         freq = float(tok)
-        text, stop, max_steps, on, ps = render(freq)
-        path = os.path.join(HERE, f"case-sweep-{int(round(freq))}.toml")
+        text, stop, max_steps, on, ps = render(freq, amp, cp, tag)
+        name = f"case-{tag + '-' if tag else 'sweep-'}{int(round(freq))}.toml"
+        path = os.path.join(HERE, name)
         with open(path, "w") as handle:
             handle.write(text)
-        written.append((path, freq, stop, max_steps, on, ps))
+        written.append(path)
         print(f"wrote {path}")
-        print(f"  freq {freq:g} Hz  period {ps:.0f} steps  on-window {on} steps  "
-              f"stop {stop:.6e}  max_steps {max_steps}")
+        print(f"  amp {amp:g}  freq {freq:g} Hz  period {ps:.0f} steps  "
+              f"on-window {on} steps  stop {stop:.6e}  max_steps {max_steps}")
     return 0
 
 
