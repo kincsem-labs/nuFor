@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Repository hygiene gate.
 
-Checks the two things that quietly rot a public repo:
+Checks the things that quietly rot a public repo:
 
 1. private local paths must never be tracked. plans/, goals/, the
    local nuFor_README.md and the research scratch dir are working
@@ -10,6 +10,9 @@ Checks the two things that quietly rot a public repo:
 2. tracked text files must be LF-only, so line-ending drift never
    lands in a clone.
 3. tracked markdown files carrying YAML frontmatter must parse.
+4. published markdown must meet the prose house rules (rubric P/M),
+   enforced by tools/prose_lint.py so the standard bites on every PR
+   instead of resting on review taste.
 
 Runs on linux and windows runners. reads only git-tracked files, so
 ignored work areas never enter a fresh checkout.
@@ -20,6 +23,9 @@ from __future__ import annotations
 import subprocess
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import prose_lint  # noqa: E402  (sibling tool, imported for the prose gate)
 
 try:
     import yaml
@@ -157,12 +163,36 @@ def main() -> int:
             for msg in frontmatter_yaml_errors(text):
                 errors.append(f"frontmatter yaml invalid in {rel}: {msg}")
 
+    # prose house rules on published markdown (rubric P/M, enforced by
+    # tools/prose_lint.py). docs/meta is exempt: those pages quote the
+    # forbidden patterns as the rules themselves.
+    prose_targets = [
+        ROOT / rel for rel in tracked
+        if rel.endswith(".md")
+        and (rel == "README.md" or rel.startswith("docs/"))
+        and not rel.startswith("docs/meta/")
+        and (ROOT / rel).is_file()
+    ]
+    prose_flagged = 0
+    prose_findings = 0
+    for rel in prose_targets:
+        ok, findings = prose_lint.lint_file(rel)
+        prose_findings += len(findings)
+        if not ok:
+            prose_flagged += 1
+            for f in findings:
+                errors.append(
+                    f"prose rule {f.rule} in {rel.relative_to(ROOT)}:"
+                    f"L{f.line}: {f.snippet}"
+                )
+
     if errors:
         for err in errors:
             print("FAIL", err)
         return 1
 
-    print(f"OK: repo hygiene verified ({len(tracked)} tracked paths)")
+    print(f"OK: repo hygiene verified ({len(tracked)} tracked paths, "
+          f"prose: {len(prose_targets)} pages clean, {prose_findings} findings)")
     return 0
 
 
