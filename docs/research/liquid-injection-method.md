@@ -91,6 +91,8 @@ Under MPI a parcel lives with the cells that hold it. The rank-local chemistry b
 
 The gate is a design, not an implementation. No code ships in this note. Two cases, each with negative controls that must bite.
 
+> Implementation: the two cases below now ship as `cases/liquid-injection/d2-law-reference/` and `cases/liquid-injection/engine-injection/`, with committed gates, receipts and provenance; see the claim register's liquid-injection rows for what each gate holds.
+
 ### d^2-law reference case
 
 A quiescent or laminar-heated gas holds a fixed state, and injected droplets evaporate against it. The gate re-derives d^2(t) linear in time from the droplet's own diameter-squared record, with a constant slope minus K, and the mass-loss rate scaling with diameter. The droplet ODE is a zero-dimensional test against an analytic closed form, so cell size does not enter and the gate is falsifiable at any grid.

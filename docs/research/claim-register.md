@@ -303,12 +303,14 @@ Gate pins direction/bands, not accuracy. Row settled per second disjunct: low-Re
 
 ## Liquid injection (Lagrangian droplet lane)
 
-Design and literature anchor: `research/liquid-injection-method`. No march exists yet; rows stay pointer-only until a gate backs them.
+Design and literature anchor: `research/liquid-injection-method`. The d^2-law
+lane now marches and ships two committed gates; the three gate-backed rows moved
+from provisional, the two external-paper rows stay published references.
 
 | claim | value | source | state |
 |---|---|---|---|
 | d^2-law evaporation | d^2 linear in time, constant slope minus K | Godsave 1953, Spalding 1953 via the method note | published reference |
 | breakup model | TAB, Taylor-analogy oscillator per parcel | O'Rourke and Amsden 1987 via the method note | published reference |
-| d^2-law reference gate | linearity of d^2 vs t, zero-injection control | `research/liquid-injection-method` gate design | provisional |
-| composed engine-injection gate | droplet burn-out plus chamber response | `research/liquid-injection-method` gate design | provisional |
-| two-way coupling surface | mass, energy, species compose; momentum needs new code | `combustion_viscous_axi.rs:1009-1025` | provisional |
+| d^2-law reference gate | slope = -K to 1.1e-13, d^2 residual 6.5e-22 m^2, mdot ~ d to 1.2e-13; zero-injection, transient-heating and K-perturbation controls all bite | `cases/liquid-injection/d2-law-reference/gates.py` | gated |
+| composed engine-injection gate | burn-out exact (vapor = injected, remaining 0), mass + energy deposit identities to 1e-9, inert leg bitwise == no-injection, frozen-chemistry leg burns none | `cases/liquid-injection/engine-injection/gates.py` | gated |
+| two-way coupling surface | mass, energy, species compose onto the deposit surface to 1e-9; momentum (drag) is an open gap: no source hook, inert droplets couple nothing | `cases/liquid-injection/engine-injection/gates.py`, `combustion_viscous_axi.rs:1009-1025` | gated |
