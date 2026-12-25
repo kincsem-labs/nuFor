@@ -2,104 +2,137 @@
 
 ![Supersonic wake behind an aeroshell, density field from nuFor](docs/img/wake-16x9.jpg)
 
-A CPU-first computational fluid dynamics research code built in Rust and Fortran.
+CPU-first CFD in Rust and Fortran: compressible Euler and Navier-Stokes on
+structured grids (1D/2D/3D), an axisymmetric form, an equilibrium-air closure,
+an MPI Fortran march.
 
-> **Work in progress.** Solvers, chemistry, mesh adaptivity, and the
-> parallel march are gated and passing. What ships next is on the
-> [roadmap](docs/roadmap.md); every quantitative claim is sourced in the
-> [claim register](docs/research/claim-register.md).
+> Roadmap: [docs/roadmap.md](docs/roadmap.md). Every number re-derives from a
+> committed receipt.
 
-## Summary
+## How a run works
 
-nuFor solves the compressible Euler and Navier-Stokes equations on structured
-grids in one, two, and three dimensions, with an axisymmetric form, a
-tabulated equilibrium-air closure for hypersonic flows, and an MPI-parallel
-Fortran march. A Rust application
-layer handles the CLI, the web UI, and case orchestration, while Fortran owns
-the numerical kernels across a narrow C ABI. Python is used for reference
-solutions and verification, never the hot path. It builds with cargo, requires
-gfortran and CMake (HDF5 optional; OpenMPI for the parallel path), and runs on
-Linux.
-
-## Cut cells vs staircase walls
-
-Same NACA 2412 at 12 deg, same first-order scheme; only the wall treatment
-differs. Finest run resolved at h = 50 µm, 2.25M cells.
-
-![Mach and temperature around the converged h=50um cut-cell run](docs/img/naca2412-h50-converged-21x9.png)
-
-| wall | h (µm) | C_D | C_L | L/D | result |
-|---|---|---|---|---|---|
-| cut | 50 | 0.181 | 1.185 | 6.56 | converged, strict dual gate |
-| cut | 100 | 0.182 | 1.186 | 6.53 | converged |
-| cut | 200 | 0.115 | 0.953 | 8.33 | converged |
-| cut | 400 | 0.175 | 1.091 | 6.24 | converged |
-| staircase | 200 | - | - | - | residual stuck at 118-221 |
-| staircase | 400 | - | - | - | C_L goes negative |
-
-Converged means two things here. Residual ≤30 held through a 500-step streak,
-and drag and lift moved less than 2% across the chunk boundary. Receipts frozen
-in [cases/naca2412-wall-study](cases/naca2412-wall-study/PROVENANCE.md).
-
-![Cut-cell residuals fall below target; staircase residuals oscillate above it, and lift drifts negative](docs/img/cutcell-vs-staircase-convergence.png)
-
-Cut cells settle. Staircases never do. Step-induced separation keeps
-re-energizing the flow. Numbers are first-order; compare within one scheme.
-No validation data attached.
-
-## Coverage
-
-Twelve domains, all CI-gated.
-
-![Capability board](docs/img/capability-board.png)
-
-## Project structure
-
-```
-nuFor/
-├── crates/       Rust workspace (nufor-core, nufor-config, nufor-cli)
-├── fortran/      Fortran numerical kernels, built via CMake from build.rs
-├── cases/        runnable case files (case.toml + meshes)
-├── docs/         this documentation site, built with Quartz
-├── docs-site/    Quartz tooling and config
-└── .github/      CI workflows
+```mermaid
+graph LR
+    CASE[case.toml] --> MARCH[nufor run]
+    MARCH --> EXTRACT[extract.py]
+    EXTRACT --> POST[thrust.py, wall-duty.py]
+    POST --> GATE[gates.py]
+    GATE --> RECEIPTS[receipts + md5]
 ```
 
-## Architecture
+Every gate carries negative controls that bite.
+
+## The engine end-state
+
+One integrated march: injector, chamber, converging, throat and a Rao bell on a
+clustered cut-cell grid, stopped by a settle detector at step 53. Nine-species
+H2/O2, 400 K radiating wall.
+
+![Sonic mass flow against step, qualified window shaded](docs/img/readme-engine-settle.png)
+
+$$F = \dot m\, v_e + (p_e - p_a)\, A_e$$
+
+| quantity | value |
+|---|---|
+| thrust | 11788 N |
+| thrust coefficient | 1.2419 |
+| specific impulse | 278.3 s |
+| wall duty | 1.008 MW |
+
+`cases/engine-integrated-legs/receipts/`
+
+![Temperature against axial station, sonic station marked](docs/img/readme-engine-profile.png)
+
+## The four lanes
 
 ```mermaid
 graph TD
-    UI[Browser / web UI] -->|HTTP| RUST[Rust app layer]
-    RUST[CLI, web API, config, case management]
-    RUST -->|stable FFI boundary| FTN[Fortran numerical layer]
-    FTN[EOS, fluxes, reconstruction, Riemann solvers, viscous terms]
-    FTN --> CPU[CPU]
+    ENGINE[engine end-state] --> STAB[combustion stability]
+    ENGINE --> RAMJET[ramjet duct]
+    ENGINE --> INJECT[liquid injection]
+    ENGINE --> SWEEP[design-loop sweep]
 ```
 
-The Rust layer is the front door. It reads the case file, builds the mesh, and
-drives the solve. The Fortran layer owns the physics. They cross a C-compatible
-ABI of contiguous arrays, explicit lengths, and structured error codes.
+### Combustion stability
+
+The settled chamber is driven at its ring frequency; the throat response stays
+at the chamber's own broadband level, so the resonant gain and n-tau pair stay
+withheld.
+
+| check | value |
+|---|---|
+| settle, unforced leg | step 52 |
+| driven response band | 0.944..1.003 of baseline |
+| growth-rate sign | decay, 1.05 sigma |
+| sweep verdict | unresolved, best SNR 0.56 vs 2.0 |
+
+`cases/combustion-stability/`
+
+![Throat mass flow against time, drive window shaded](docs/img/readme-stability-driven.png)
+
+### Ramjet duct
+
+A supersonic reacting duct, marched hot. It settles at 2166 K and the energy
+ledger closes. A bare constant-area duct carries net drag, because heating
+decelerates a supersonic flow toward Mach 1.
+
+| quantity | value |
+|---|---|
+| settled temperature | 2166 K |
+| energy ledger closure | 2.8e-5 |
+| net thrust | -1894 N |
+| wall heat flux | 0 W/m2 |
+
+`cases/ramjet-duct/receipts/`
+
+![Temperature against axial station, the heated duct](docs/img/readme-ramjet-profile.png)
+
+### Liquid injection
+
+A Lagrangian droplet lane. The d^2-law gate checks evaporation against an
+independent transcription; the composed case re-derives the burn-out and
+deposit identities.
+
+$$d^2(t) = d_0^2 - K\,t$$
+
+| identity | re-derivation |
+|---|---|
+| d^2 linearity | slope -K, residual 6.5e-22 m^2 |
+| burn-out | vapor = injected, remaining 0 |
+| mass + energy deposit | closes to march round-off |
+| inert leg | bitwise equal to no-injection |
+
+`cases/liquid-injection/`
+
+![Diameter squared against time, linear](docs/img/readme-d2-law.png)
+
+### Design-loop sweep
+
+The first gated geometry sweep: the Rao bell expansion ratio against marched
+thrust and wall duty. The design expected Cf to rise with eps; the measurement
+falsifies that at this ambient, because over-expansion dominates. Two points
+carry an honest settle FAIL.
+
+![Cf and wall duty against expansion ratio](docs/img/readme-eps-trade.png)
+
+| eps | status | thrust N | Cf | wall duty MW |
+|---|---|---|---|---|
+| 3.5 | PASS | 12598.8 | 1.3269 | 0.969 |
+| 4.0 | PASS | 11788.0 | 1.2419 | 1.008 |
+| 6.0 | FAIL | 11251.3 | 1.1861 | 0.986 |
+| 8.0 | PASS | 10197.4 | 1.0758 | 1.099 |
+| 10.0 | FAIL | 9481.7 | 0.9936 | 1.212 |
+
+`cases/design-loop-seed/sweep/legs-eps/`. The eps=4.0 row re-derives the
+committed case byte-for-byte.
 
 ## Testing
 
 ```
 cargo test --workspace
-```
-
-This builds the Fortran kernels, links them, and runs the verification suite,
-which includes shock tubes, oblique and reflected shocks, channel flow, and a
-regression gate. Format and lint checks run the same way:
-
-```
 cargo fmt --check
 cargo clippy --workspace --all-targets -- -D warnings
 ```
-
-## Contributing
-
-Branch off `main`, keep commits small and self-contained, and open a PR so CI
-runs before merge. Code is lowercase single-sentence comments, snake_case
-names, and LF line endings.
 
 ## License
 
