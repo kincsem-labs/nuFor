@@ -1,0 +1,13 @@
+viewer: http://127.0.0.1:8062/  (live case console)
+wrote: ./ramjet-duct.vtk
+kept: ./vtk-000020.vtk
+case ramjet-duct (ramjet-20.toml)
+think: 2d, 120x16
+steps: 20
+time: 0.0000
+wall: 0.420s
+wrote: ./ramjet-duct.vtk
+wrote: run-log.txt
+report: ramjet-duct-report.html
+viewer closed with the run; reopen: nufor watch ramjet-20.toml
+wall=0.49

@@ -1,0 +1,32 @@
+viewer: http://127.0.0.1:8062/  (live case console)
+viewer: http://127.0.0.1:8063/  (live case console)
+viewer: http://127.0.0.1:8064/  (live case console)
+viewer: http://127.0.0.1:8065/  (live case console)
+GRIP    1 -1.00635616E+05  4.21662303E-02 -2.38790300E+06 -1.18591314E+08
+GRIP   31 -1.00635616E+05  4.21662303E-02 -2.38790300E+06 -1.18591314E+08
+GRIP   61 -1.00635616E+05  4.21662303E-02 -2.38790300E+06 -1.18591314E+08
+GRIP    1 -1.00635616E+05  4.21662303E-02 -2.38790300E+06 -1.18591314E+08
+GRIP    1 -1.00635616E+05  4.21662303E-02 -2.38790300E+06 -1.18591314E+08
+GRIP   31 -1.00635616E+05  4.21662303E-02 -2.38790300E+06 -1.18591314E+08
+GRIP   31 -1.00635616E+05  4.21662303E-02 -2.38790300E+06 -1.18591314E+08
+GRIP   61 -1.00635616E+05  4.21662303E-02 -2.38790300E+06 -1.18591314E+08
+GRIP   61 -1.00635616E+05  4.21662303E-02 -2.38790300E+06 -1.18591314E+08
+GRIP    2 -8.51327254E+04  5.51597638E-02 -1.98003328E+06 -1.18591315E+08
+GRIP    3 -1.52738977E+04  5.36074017E-02 -1.86916010E+06 -1.18591315E+08
+GRIP   32 -8.51327254E+04  5.51597638E-02 -1.98003328E+06 -1.18591315E+08
+case ramjet-duct (ramjet-20.toml) [mpi comb li2004]
+thin: 2d, 120x16
+steps: 20
+time: 0.0000
+wall: 60.505s
+wrote: ./ramjet-duct.vtk
+wrote: run-log.txt
+report: ramjet-duct-report.html
+viewer closed with the run; reopen: nufor watch ramjet-20.toml
+report: ramjet-duct-report.html
+viewer closed with the run; reopen: nufor watch ramjet-20.toml
+report: ramjet-duct-report.html
+viewer closed with the run; reopen: nufor watch ramjet-20.toml
+report: ramjet-duct-report.html
+viewer closed with the run; reopen: nufor watch ramjet-20.toml
+np=4 chem=on wall=60.64
