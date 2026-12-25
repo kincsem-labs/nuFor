@@ -1,0 +1,70 @@
+# the composed engine-injection case (schema v1 record).
+#
+# droplets inject into a combustion chamber, evaporate on the d^2 law, and the
+# vapor burns through the chamber's own nine-species hydrogen chemistry. this
+# is the case that proves the two-way coupling closes, not just the isolated
+# droplet law: the design is docs/research/liquid-injection-method.md (the #63
+# note), "composed engine-injection case".
+#
+# the case is marched by the example binary
+# crates/nufor-core/examples/engine_injection_gate.rs, which composes the
+# spray module's deposit surface (apply_spray_sources, the blown-in film's
+# deposit-loop pattern) onto the chamber's own axisymmetric combustion march
+# and operator-split chemistry substep. the binary writes one json receipt per
+# march leg under receipts/; gates.py re-derives the identities from them.
+#
+# DEVIATION, stated plainly (also in PROVENANCE.md): this file records the
+# case's honest settings, but the example binary carries them as compile-time
+# constants rather than reading this file. the gate enforces the agreement: it
+# checks the committed receipts' params block against the values recorded here.
+# wiring a Lagrangian parcel carrier into the CLI case-march loop is scoped
+# "needs new code" in the note's verdict table, and the full chamber-throat
+# march is unaffordable per leg, so the composed case ships as the bounded
+# chamber demonstration the brief permits. the momentum (drag) channel is the
+# note's honest open gap: not composed, and the inert-leg identity in the gate
+# is the receipt that it is absent.
+
+schema_version = 1
+
+[metadata]
+name = "engine-injection"
+description = "droplets inject into a combustion chamber, evaporate on the d^2 law, and the vapor burns through the chamber's hydrogen chemistry"
+case_revision = 1
+
+[physics]
+equations = "euler_axi"
+eos = "combustion"
+gas = "h2o2"
+chemistry = "on"
+# the chamber the droplets inject into: a bounded axisymmetric chamber, hot
+# oxidizer (O2 + N2), at moderate density. the grid is 12x12 over 3x3 cm.
+grid_nx = 12
+grid_ny = 12
+domain_x_m = 0.03
+domain_y_m = 0.03
+rho_gas_kg_m3 = 10.0
+t_chamber_k = 1300.0
+cfl = 0.4
+steps = 600
+
+[spray]
+# the droplets: a deterministic lattice of 173x173 parcels of 20 micron
+# diameter, spread over the chamber, so the fuel loads the gas uniformly.
+d0_m = 2.0e-5
+n_parcels = 29929
+# the evaporation closure: the gas-phase diffusivity and the surface fuel
+# fraction the Spalding number reads.
+diffusivity_m2_s = 2.0e-5
+y_surface = 0.5
+
+[spray.fuel]
+# representative light-fuel liquid properties (the lane is generic); the vapor
+# enters as the mechanism's H2 species so it burns through the chamber's
+# nine-species hydrogen chemistry.
+rho_l = 800.0
+latent_heat = 400000.0
+cp_l = 2400.0
+surface_tension = 0.02
+viscosity_l = 5.0e-4
+molar_mass = 0.100
+boiling_temperature = 400.0

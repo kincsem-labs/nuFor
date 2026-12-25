@@ -1,0 +1,36 @@
+{
+  "mode": "no-inject",
+  "steps": 600,
+  "march_time_s": 0.0008538455715578,
+  "injected_liquid_kg": 0.0,
+  "total_vapor_kg": 0.0,
+  "remaining_liquid_kg": -0.0,
+  "burned_out_kg": 0.0,
+  "breakup_events": 0,
+  "chamber_mass_kg": 0.0008482300164692,
+  "chamber_energy_j": 620.0811863913,
+  "mean_temperature_k": 1299.999999942,
+  "mean_pressure_pa": 3747910.007241,
+  "mean_y_h2": 0.0,
+  "mean_y_o2": 0.2299999999966,
+  "mean_y_h2o": 0.0,
+  "params": {
+    "grid": [
+      12,
+      12
+    ],
+    "domain_m": [
+      0.03,
+      0.03
+    ],
+    "rho_gas_kg_m3": 10,
+    "t_chamber_k": 1300,
+    "cfl": 0.4,
+    "d0_m": 2e-05,
+    "n_parcels": 0,
+    "fuel_rho_l": 800,
+    "fuel_latent_heat_j_kg": 400000,
+    "diffusivity_m2_s": 2e-05,
+    "y_surface": 0.5
+  }
+}

@@ -1,0 +1,56 @@
+# the transient-heating negative control for the d^2-law reference case.
+#
+# this is the sensitivity probe the #63 note designs: a finite liquid
+# heat-up violates the quasi-steady assumption, so the early-time d^2
+# record must DEVIATE from the linear closed form and the linearity
+# residual must grow past the reference band. a gate that cannot break
+# under this control is not falsifiable.
+#
+# the parcel starts COLD (300 K), well below the 400 K boiling point, so it
+# must heat up toward the boiling point before it evaporates. the heat-up
+# model is the parameter-free energy balance in the spray module (the
+# convective power the quasi-steady law would spend on latent heat is
+# redirected into the liquid's sensible heat), stated plainly in the
+# provenance as a sensitivity probe, not a validated closure.
+#
+# everything else is identical to the reference case.toml.
+
+schema_version = 1
+name = "d2-law-transient-heating-control"
+
+[gas]
+rho_g = 1.2
+t_g = 1200.0
+p = 101325.0
+u = 0.0
+v = 0.0
+diffusivity = 2.0e-5
+y_fuel_inf = 0.0
+y_surface = 0.5
+
+[fuel]
+rho_l = 800.0
+latent_heat = 4.0e5
+cp_l = 2.4e3
+surface_tension = 0.02
+viscosity_l = 5.0e-4
+molar_mass = 0.100
+boiling_temperature = 400.0
+
+[parcel]
+d0 = 8.0e-5
+x = 0.0
+y = 0.0
+# the parcel starts cold: 300 K, below the 400 K boiling point. it must
+# heat up before it evaporates, which is the finite-heat-up violation of
+# quasi-steady the control probes.
+initial_temperature_k = 300.0
+
+[march]
+final_time_s = 0.020
+sample_interval_s = 0.001
+max_step_s = 1.0e-5
+# the transient control: finite liquid heat-up is ON.
+transient_heating = true
+k_perturbation = 1.0
+zero_injection = false
