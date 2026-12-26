@@ -43,7 +43,7 @@ the gain and the n-tau pair stay withheld: the response sits at the
 chamber's own broadband level at every swept frequency, so nothing
 resolves above the ring at a = 1% drive. The higher-amplitude rung has
 now run too (a = 3% and 5%, 1200/2400 Hz, 4 clean periods): still
-unresolved at both amplitudes — the 5% ring clears the SNR bar (2.25 vs
+unresolved at both amplitudes: the 5% ring clears the SNR bar (2.25 vs
 2.0) but shows no peak, the SNR gain tracks the amplitude (a linear
 response, not a resonance), and the harmonic check certifies the response
 stays linear over 3%..5% (harmonic amplitudes amplitude-invariant: no
@@ -116,10 +116,10 @@ the driven rung and the high-amplitude rung); the ring-frequency and
 n-tau rows below stay withheld, now on the sweeps' own receipts: the
 response sits at the chamber's own broadband level at every swept
 frequency and every amplitude tried (1%, 3%, 5%), so nothing resolves
-above the ring. The 5% rung's harmonic check additionally certifies the
+above the ring. The 5% rung's harmonic check certifies the
 response stays linear over 3%..5% (harmonic amplitudes
 amplitude-invariant), so the linear-fit machinery is not invalidated at
-the top of the commissioned range — it simply sees no resonance.
+the top of the commissioned range; it simply sees no resonance.
 
 | claim | value | source | state |
 |---|---|---|---|
