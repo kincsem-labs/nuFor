@@ -1,0 +1,56 @@
+{
+  "tag": "ramjet-flowpath-conservation-audit",
+  "verdict": "bounded_partial",
+  "summary": "the 52% continuity gap is a reference artifact (col 0 is the inlet-shock column, not the duct mass flow); the duct interior conserves mass to ~2.6% and the energy ledger is flat col0->exit but does NOT close from the freestream (~38% inlet rise, localized at a supersonic-inflow BC that is inconsistent with the shocked subsonic lip); the 8000-step state is quasi-steady (~1% shock breathing), not converged. bounded/partial honest receipt.",
+  "mass": {
+    "interior_cols": [
+      1,
+      127
+    ],
+    "interior_mdot_mean_kg_s": 1.568347,
+    "interior_mdot_min_kg_s": 1.550765,
+    "interior_mdot_max_kg_s": 1.592387,
+    "interior_mdot_spread_rel": 0.02653877,
+    "interior_conserves_mdot": true,
+    "col0_mdot_kg_s": 2.374342,
+    "col0_mdot_rel_to_interior": 0.5139137,
+    "col0_mach": 0.2813603,
+    "col0_is_subsonic": true,
+    "col0_pressure_ratio": 15.15312,
+    "capture_mdot_kg_s": 3.310603,
+    "interior_over_capture": 0.4737345,
+    "exit_vs_interior_mean_rel": 0.006198878,
+    "exit_matches_interior": true,
+    "posted_continuity_rel_error": 0.5233568,
+    "continuity_is_reference_artifact": true
+  },
+  "energy": {
+    "h0_col0_j_per_kg": 4463220.0,
+    "h0_exit_j_per_kg": 4501433.0,
+    "h0_col0_to_exit_rel": 0.008561806,
+    "h0_freestream_j_per_kg": 3222204.0,
+    "h0_freestream_to_col0_rel": 0.3851453,
+    "e_int_fill_1200k_j_per_kg": 708083.5,
+    "ledger_closes_like_duct_62": false,
+    "non_closure_localized_at_inlet": true
+  },
+  "settledness": {
+    "last_step": 8000,
+    "tail_window_steps": [
+      6400,
+      8000
+    ],
+    "rho_ratio_min": 4.96242,
+    "rho_ratio_max": 5.0131,
+    "rho_ratio_spread_rel": 0.01016278,
+    "p_peak_min_pa": 324700.0,
+    "p_peak_max_pa": 328500.0,
+    "p_peak_spread_rel": 0.01164929,
+    "quasi_steady": true,
+    "converged_to_zero_residual": false
+  },
+  "references": {
+    "e_int_fill_provenance": "unburned-fill internal energy at 1200 K, transferred from the ramjet-duct inlet-probe receipt (same fill, same temperature); not re-derivable from the committed flowpath receipts alone (needs the Fortran closure)",
+    "duct_anchor": "cases/ramjet-duct (#60/#62): planar duct, supersonic inlet consistent, energy ledger closes to 2.8e-5"
+  }
+}

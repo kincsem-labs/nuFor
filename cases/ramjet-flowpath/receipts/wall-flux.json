@@ -1,0 +1,14 @@
+{
+  "tag": "ramjet-flowpath-wall-flux",
+  "walls": [
+    "slip_wall",
+    "slip_wall"
+  ],
+  "adiabatic_slip": true,
+  "wall_temperature_set": false,
+  "viscosity_set": false,
+  "q_wall_w_m2": 0.0,
+  "heat_leak_w": 0.0,
+  "wetted_contour_length_m": 1.011802604745096,
+  "note": "adiabatic slip walls pass no heat; the inviscid case has no conduction and no wall temperature, so the zero is structural. a real ramjet wall duty needs a viscous cooled-wall case (engine-wall-bracket pattern), out of scope for this receipt"
+}
