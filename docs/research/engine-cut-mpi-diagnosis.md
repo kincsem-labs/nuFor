@@ -20,7 +20,7 @@ Two claims too strong; corrections unlocked the lane. Supersedes v1 fallback con
 
 ### Correction 1: pool reach is placement-dependent, not flow-data-dependent
 
-SRD ring walk reads static `cut.vol` only — membership = geometry placement, never flow state. Campaign: `tests/engine_pool_reach.rs`, 9 placements, committed geom (110×40, H2O2/Li2004, μ=6e-5):
+SRD ring walk reads static `cut.vol` only; membership = geometry placement, never flow state. Campaign: `tests/engine_pool_reach.rs`, 9 placements, committed geom (110×40, H2O2/Li2004, μ=6e-5):
 
 | placement | cut cells | max reach | rings | overshoot |
 |-----------|-----------|-----------|-------|-----------|
@@ -34,11 +34,11 @@ SRD ring walk reads static `cut.vol` only — membership = geometry placement, n
 | shift half col | 135 | 1 | 1 | 6.50x |
 | shift diagonal | 238 | 1 | 1 | 7.49x |
 
-Reach 1-9 cells, finite (edge saturation; overshoot ≤1 ring past target, worst 8.93×). Route A (halo widening) rejected — problem is VARIANCE not unboundedness. Static-membership + replicated walk needs no containment.
+Reach 1-9 cells, finite (edge saturation; overshoot ≤1 ring past target, worst 8.93×). Route A (halo widening) rejected: problem is VARIANCE not unboundedness. Static-membership + replicated walk needs no containment.
 
 ### Correction 2: species planes already had collectives
 
-`gather_fields_mpi` gathers any nf plane-major field (same decomp as conserved); `mpi_bcast_field` broadcasts any f64. Zero new Fortran — prerequisite dissolved into existing generics.
+`gather_fields_mpi` gathers any nf plane-major field (same decomp as conserved); `mpi_bcast_field` broadcasts any f64. Zero new Fortran; prerequisite dissolved into existing generics.
 
 ### What shipped: replication + split-merge (#24's trick, extended)
 
@@ -67,7 +67,7 @@ Contention: box runs wine game-test (5-6 cores, ~3 min cycle). Early round hit c
 
 Efficiency = t(np=1)/t(np)/ranks. Baseline (plain serial) changes nothing (np=1 inside serial band). Wall = solver-reported (parse/output excl; +1-3 s process launch). Per-rank CPU ≈ equal (np=2 ~137 s, np=4 ~148 s) = replicated work. Total CPU ∝ ranks: 93/274/597 core-s @ 1/2/4. Wire cheap; duplication = cost. Extra ranks re-run every full-state stage; nothing divides.
 
-Verdict: net-negative even in release. np=2 ~1.6×, np=4 ~3.2× (eff 0.31/0.078). Cause: 9-sp chem (~78-85% of step, A/B below) replicated every rank — required for bit-parity. Lane earns keep as correctness (byte-identical restarts), not speed. Win needs different chem decomposition, not halo tuning.
+Verdict: net-negative even in release. np=2 ~1.6×, np=4 ~3.2× (eff 0.31/0.078). Cause: 9-sp chem (~78-85% of step, A/B below) replicated every rank, required for bit-parity. Lane earns keep as correctness (byte-identical restarts), not speed. Win needs different chem decomposition, not halo tuning.
 
 Chem A/B (`chemistry_substep9`, others fixed, 20 steps, quiet window):
 
@@ -84,7 +84,7 @@ And a `[numerics]threads` sweep at 30 steps (serial and np=2 only):
 | 2 | 20.9 s | 22.0 s | 1.05 |
 | 4 | 13.0 s | 19.3 s | 1.48 |
 
-Architecture prediction confirmed: chem over replicated full state multiplies w/ ranks (off → np=2 = np=1 cost; on → ~2× minus windowed savings). Threads oversubscribe (fixture T=4 × np=2 = 8 workers on 4 cores); tax secondary (even T=1/rank loses — chem replicated regardless). Ratios > absolute times across thread settings.
+Architecture prediction confirmed: chem over replicated full state multiplies w/ ranks (off → np=2 = np=1 cost; on → ~2× minus windowed savings). Threads oversubscribe (fixture T=4 × np=2 = 8 workers on 4 cores); tax secondary (even T=1/rank loses; chem replicated regardless). Ratios > absolute times across thread settings.
 
 Reproduce:
 

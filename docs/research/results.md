@@ -6,7 +6,7 @@ Quantitative claims live in [[research/claim-register|the register]] (value + ar
 
 ## Aeroshell station sweep
 
-4 stations, 22.5° AoA, eqair, viscous, 300 K wall, t=15 ms — the sweep anchoring the hypersonic 2D path. Steps/wall time: [[numerics/foundations/equilibrium-air|eqair page]]; scalars: [[research/claim-register|register]]. Rebuilt grid carries all without clamping.
+4 stations, 22.5° AoA, eqair, viscous, 300 K wall, t=15 ms: the sweep anchoring the hypersonic 2D path. Steps/wall time: [[numerics/foundations/equilibrium-air|eqair page]]; scalars: [[research/claim-register|register]]. Rebuilt grid carries all without clamping.
 
 Heat flux from march's own one-sided quadratic evaluator; run log + heartbeat share it (nothing disagrees). Fields:
 
@@ -68,7 +68,7 @@ Throat case: cut-cell lane vs staircase ref at fixed grid. Cut wall removes refi
 
 ## Dissociating nitrogen cylinder
 
-`cases/cylinder-m20-park5`: M20 pure-N2, 5-species finite-rate, slip walls. Two former faults (air energy seeded into N2; inflow boundary p in e-slot) both fixed; shock scalars moved <1 kK — enthalpy always right. Reacting peak below frozen ceiling; atomic fraction rises monotonically through layer; 1-T lane dissociates faster than 2-T published runs. Standoff unchanged (slip wall can't reproduce published thickening reduction). Drag measurement-limited, not citable. Values: [[research/claim-register|register]]; fields: [[numerics/foundations/five-species|five-species]].
+`cases/cylinder-m20-park5`: M20 pure-N2, 5-species finite-rate, slip walls. Two former faults (air energy seeded into N2; inflow boundary p in e-slot) both fixed; shock scalars moved <1 kK; enthalpy always right. Reacting peak below frozen ceiling; atomic fraction rises monotonically through layer; 1-T lane dissociates faster than 2-T published runs. Standoff unchanged (slip wall can't reproduce published thickening reduction). Drag measurement-limited, not citable. Values: [[research/claim-register|register]]; fields: [[numerics/foundations/five-species|five-species]].
 
 ## Nozzle cold flow
 
@@ -84,7 +84,7 @@ Station-sweep, 30 steps, 8-core desktop (plot: [[numerics/parallel/mpi|MPI]]). 4
 
 ## Shared-memory threading (prior result)
 
-Thread-sharded 2D step: speedup plateaus at physical cores, backslides under HT oversubscription — memory-bound, plateau tracks bandwidth not core count. Table: [[numerics/parallel/threading|threading]].
+Thread-sharded 2D step: speedup plateaus at physical cores, backslides under HT oversubscription; memory-bound, plateau tracks bandwidth not core count. Table: [[numerics/parallel/threading|threading]].
 
 ## Catalytic wall accommodation
 

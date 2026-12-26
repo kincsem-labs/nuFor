@@ -43,8 +43,7 @@ and the Rayleigh limit of the closure.
 
 ## The ghost composition finding
 
-Does a `SupersonicInflow` ghost compose with the combustion closure? It composes,
-in three places:
+A `SupersonicInflow` ghost composes with the combustion closure, in three places:
 
 1. `axi.rs:1654-1668` has an explicit ghost arm for the pair
    `(Bc2d::SupersonicInflow, ThermoModel::Combustion)`. It inverts the inflow

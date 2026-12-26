@@ -14,7 +14,7 @@ $$\beta = \frac{1}{R_n}\sqrt{\frac{2(p_e - p_\infty)}{\rho_e}}$$
 
 Edge state = post-normal-shock at nose; $h_{0e}$ = total enthalpy behind shock; μ = Sutherland N2. Le=1 → dissociation-enthalpy bracket absent (activates with 5-species: wall Δh picks up formation-enthalpy difference).
 
-Planar (2D cyl) form — same structure, Hiemenz constant:
+Planar (2D cyl) form, same structure, Hiemenz constant:
 
 $$q_{2D} = 0.57\,\mathrm{Pr}^{-0.6} \sqrt{\rho_e \mu_e \beta}\;(h_{0e} - h_w)$$
 

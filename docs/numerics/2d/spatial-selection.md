@@ -13,7 +13,7 @@ rate evaluation dense.
 
 Selection chooses which SPECIES a cell's implicit step evolves. Frozen
 species stay exactly at their incoming mass fractions for that step.
-Crucially, freezing is a property of the state vector only: the rate
+Freezing is a property of the state vector only: the rate
 evaluation still sees all fifty-three species, so third bodies and
 colliders keep their bath and reversible reactions keep their backward
 channels. Only the solved degrees of freedom shrink. That separation

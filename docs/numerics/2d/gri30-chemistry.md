@@ -48,21 +48,21 @@ Most agree to the last bit of a double (axis floor stands in). Twelve reactions 
 
 ![the troe broadening factor against reduced pressure](../../img/gri30-troe-broadening.png)
 
-Plain falloff blends smoothly (broadening one by definition); Troe reactions bend sharply away from crossover — exactly where a lean flame's kinetics live and where smooth approximations are furthest off.
+Plain falloff blends smoothly (broadening one by definition); Troe reactions bend sharply away from crossover, exactly where a lean flame's kinetics live and where smooth approximations are furthest off.
 
 ![third-body bath for a generic collider and a named collider](../../img/gri30-third-body-bath.png)
 
-Same mixture, two panels: generic spreads the bath over nine species (two majors supply ~three quarters); named concentrates it in one. These tests caught the mechanism's largest bookkeeping defect: default efficiency read as one unconditionally while named-collider reactions folded the collider into their own stoichiometry — Cantera differs in exactly those two places, and the affected reactions include the hydrogen branch a methane flame's earliest chemistry depends on.
+Same mixture, two panels: generic spreads the bath over nine species (two majors supply ~three quarters); named concentrates it in one. These tests caught the mechanism's largest bookkeeping defect: default efficiency read as one unconditionally while named-collider reactions folded the collider into their own stoichiometry; Cantera differs in exactly those two places, and the affected reactions include the hydrogen branch a methane flame's earliest chemistry depends on.
 
 ## Marching a parcel
 
-Rate agreement checks the mechanism; burning something checks the kinetic chain, thermodynamics, and energy coupling together — a mechanism can reproduce every frozen-state rate and still integrate to the wrong flame. A zero-dimensional parcel makes that check possible: 1 kg gas, rigid vessel, no losses, no geometry, Cantera's own reactor as trajectory oracle. Case: `cases/chemistry/gri30-stoich-ignition/` — stoichiometric CH4/air at 2000 K, 1 atm, horizon 2 ms, samples every 2 µs, max step 0.5 µs; `nufor ignite <case.toml>` writes trace + summary beside the case file.
+Rate agreement checks the mechanism; burning something checks the kinetic chain, thermodynamics, and energy coupling together; a mechanism can reproduce every frozen-state rate and still integrate to the wrong flame. A zero-dimensional parcel makes that check possible: 1 kg gas, rigid vessel, no losses, no geometry, Cantera's own reactor as trajectory oracle. Case: `cases/chemistry/gri30-stoich-ignition/`: stoichiometric CH4/air at 2000 K, 1 atm, horizon 2 ms, samples every 2 µs, max step 0.5 µs; `nufor ignite <case.toml>` writes trace + summary beside the case file.
 
 Cost note: each Newton iteration assembles its Jacobian by forward differences (one rate evaluation per species per iteration), so runs over long cool induction periods are expensive by construction; shorten the horizon rather than assume slow chemistry. Nothing downstream adjusts fitted rates. Cooler starts follow the same physics, slower: no ignition at all at 1000 K over a full second; 43 ms at 1200 K, where our march gives 43.251 ms against Cantera's 43.35 ms (-0.23%) over 2,361,362 steps (`cases/chemistry/gri30-stoich-ignition-1200k/`; scan re-checkable via `tools/scan_ignition_delays.py`).
 
 ![the parcel's temperature history against cantera's own reactor](../../img/gri30-ignition-temperature.png)
 
-Grey: Cantera; orange: marched. Outside the flash the curves coincide to a few thousandths of a kelvin; through the flash the march lags, peaking at a 281 K gap before catching up — the price of a fixed backward-Euler step through a stiff event, not a mechanism error.
+Grey: Cantera; orange: marched. Outside the flash the curves coincide to a few thousandths of a kelvin; through the flash the march lags, peaking at a 281 K gap before catching up, the price of a fixed backward-Euler step through a stiff event, not a mechanism error.
 
 ![the major species histories against cantera's](../../img/gri30-ignition-species.png)
 
@@ -70,7 +70,7 @@ Five burn-carrying species, Cantera underneath: fuel and oxygen fall as CO2 and 
 
 ![the temperature error through the burn](../../img/gri30-ignition-error.png)
 
-Log axis, marched step and one 4x coarser. Median error 0.003 K; eighteen of ~1000 sampled points exceed 10 K, all inside the first 64 µs. Away from the flash the settled state agrees regardless of step (property of the chemistry, not the integrator); inside the flash the coarse run departs >100 K while the fine stays below the same scale — error there is step-controlled.
+Log axis, marched step and one 4x coarser. Median error 0.003 K; eighteen of ~1000 sampled points exceed 10 K, all inside the first 64 µs. Away from the flash the settled state agrees regardless of step (property of the chemistry, not the integrator); inside the flash the coarse run departs >100 K while the fine stays below the same scale; error there is step-controlled.
 
 Settled parcel, both reactors taken at the same instant (end of march, not each one's last sample):
 
@@ -89,4 +89,4 @@ Tables, thermo, rates, falloff complete and verified; a case selects `gri30` and
 
 ## Numbers provenance
 
-Thermodynamic coefficients: `tools/gen_gri30_thermo.py`; transport: `tools/gen_gri30_transport.py`; Cantera reference fixtures: `tools/gen_gri30_netrates.py`, `tools/gen_gri30_eqfixture.rs`-generated; oracle trace: `tools/gen_ignition_reference.py`. Reaction figures drawn by `cases/chemistry/figures.py` from what `crates/nufor-core/examples/gri30_verification.rs` prints; ignition figures by `cases/chemistry/ignition_figures.py` from the crate's written trace. `bash cases/chemistry/regen-figures.sh` regenerates the crate csv, replots both figure families, and writes them where this page reads them — byte-for-byte identical.
+Thermodynamic coefficients: `tools/gen_gri30_thermo.py`; transport: `tools/gen_gri30_transport.py`; Cantera reference fixtures: `tools/gen_gri30_netrates.py`, `tools/gen_gri30_eqfixture.rs`-generated; oracle trace: `tools/gen_ignition_reference.py`. Reaction figures drawn by `cases/chemistry/figures.py` from what `crates/nufor-core/examples/gri30_verification.rs` prints; ignition figures by `cases/chemistry/ignition_figures.py` from the crate's written trace. `bash cases/chemistry/regen-figures.sh` regenerates the crate csv, replots both figure families, and writes them where this page reads them, byte-for-byte identical.
