@@ -245,6 +245,22 @@ bulk or feed-coupled, not the fundamental longitudinal mode, and its
 character is not identified here. No published mode frequency exists for
 this geometry, so the mode comparison stays own-derived.
 
+## Ramjet flowpath (rung 3)
+
+Settled supersonic-inflow flowpath: inlet diffusion + reacting core + C-D
+nozzle, euler_axi (the planar combustion lane carries no solid restore;
+deviation logged in the case PROVENANCE). Anchors: feasibility note #58,
+bare duct #60/#62 (net drag -1894 N; this case adds the nozzle).
+
+| claim | value | source | state |
+|---|---|---|---|
+| net thrust | +288.934 N positive (gross 3535.756 N, ram 3246.822 N, Isp 2165.07 s on fuel flow); continuity caveat: the posted exit-vs-inlet mdot gap 0.5234 is a reference artifact (col 0 = inlet-shock column, subsonic at 15x freestream p); interior conserves mdot to 2.65%, exit matches interior mean to 0.62% | `cases/ramjet-flowpath/gates.py` (thrust.json re-derived bit-exactly, sign asserted) | gated |
+| exit supersonic, reacted | exit flux mach 1.596; OH max 0.035, exit H2O 0.045, N2 held at fill, species sums to 1 | same | gated |
+| energy ledger | bounded/partial, does NOT close like #62's 2.8e-5: h0 rises 38.5% freestream->col 0 (localized at the supersonic-inflow BC vs the shocked subsonic lip), col 0->exit flat 0.86% | `cases/ramjet-flowpath/receipts/audit.json`, re-derived bit-exactly by gates.py | gated (bounded verdict) |
+| settledness | quasi-steady at 8000 steps: tail rho_ratio and p_peak spreads ~1%, not converged | `cases/ramjet-flowpath/receipts/run-log.csv`, gated | gated |
+| wall heat duty | q_wall = 0 W/m^2 structural: adiabatic slip walls, inviscid, no wall temperature; not a measured heat transfer | `cases/ramjet-flowpath/receipts/wall-flux.json`, re-derived bit-exactly by gates.py | gated |
+| mesh and run record | 128x18 euler_axi, r(x) contour 81 stations (inlet throat 0.052, core 0.078, nozzle throat 0.060, exit 0.100), 8000 steps in 172.7 s wall | case files + run log | measured |
+
 ## MPI hardening: planar combustion routing
 
 Narrative: `research/mpi-hardening.md`; receipts in `cases/mpi-hardening/receipts/`
