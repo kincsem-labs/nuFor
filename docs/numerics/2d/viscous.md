@@ -26,7 +26,7 @@ Conductivity carries real units: $c_p = \gamma R/(\gamma-1)$ with case gas const
 | uniform axis | scalar fast path, central difference (bit-for-bit legacy) | one-sided $(9 u_0 - u_1)/(3\Delta)$ |
 | stretched rectilinear | exact three-point Lagrange derivative at true centers (`quad_deriv_at`, line 450); quadratic-exact on any spacing | one-sided quadratic through true positions; stretched Poiseuille hold balances to machine precision |
 
-Profile inflow: ghost velocities from the profile at each row's true height (Blasius or loaded table), so the centered wall-normal gradient at the inflow column sees the incoming shear — Blasius hold balanced from the first cell.
+Profile inflow: ghost velocities from the profile at each row's true height (Blasius or loaded table), so the centered wall-normal gradient at the inflow column sees the incoming shear, Blasius hold balanced from the first cell.
 
 ## Body walls
 
@@ -63,7 +63,7 @@ $h_k$ smaller width touching the cell, $s_k$ fastest wave, $D_k$ binding diffusi
 
 <!-- src-note: crates/nufor-core/src/viscous2d.rs local dt cap lines 1450-1460; axi.rs model_local_dts line 834 -->
 
-Price of residual form: intermediate states not conservative — method bounded to steady targets where only the converged field is read. Solid cells behind the mask step at the minimum fluid increment; wake keeps a positivity floor. On sharp transients (impulsive start past a blunt body at Mach 20) even this can drive undisturbed cells into the floor, so treat LTS on new case classes as experimental until the run holds freestream; default global-dt march always validated path. Two-stage is what the flag selects: the one-stage form turns upward on meshes spanning large width ratios (graded showcase mesh over 200 sweeps: one-stage ends looser density ratio + rising residual, two-stage tighter + falling; `tests/lts_heun.rs` asserts exactly that contrast). One-stage remains available as `advance2d_model_visc_lts` for the axisymmetric lane.
+Price of residual form: intermediate states not conservative; method bounded to steady targets where only the converged field is read. Solid cells behind the mask step at the minimum fluid increment; wake keeps a positivity floor. On sharp transients (impulsive start past a blunt body at Mach 20) even this can drive undisturbed cells into the floor, so treat LTS on new case classes as experimental until the run holds freestream; default global-dt march always validated path. Two-stage is what the flag selects: the one-stage form turns upward on meshes spanning large width ratios (graded mesh over 200 sweeps: one-stage ends looser density ratio + rising residual, two-stage tighter + falling; `tests/lts_heun.rs` asserts exactly that contrast). One-stage remains available as `advance2d_model_visc_lts` for the axisymmetric lane.
 
 ## Stability without LTS
 

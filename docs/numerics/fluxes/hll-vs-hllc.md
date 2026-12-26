@@ -2,10 +2,10 @@
 title: HLL versus HLLC
 ---
 
-The solver carries two flavours of Riemann flux: the classic HLL scheme used by
-the 1D solver, and the HLLC scheme used by the 2D solver. They share the same
-family tree and differ in one structural choice that decides how crisply they
-resolve a contact surface.
+The solver carries two flavours of Riemann flux. The classic HLL scheme runs
+in the 1D solver; the HLLC scheme runs in the 2D solver. Same family tree,
+one structural choice apart. That choice decides how crisply each resolves a
+contact surface.
 
 ## The two-wave and three-wave splits
 

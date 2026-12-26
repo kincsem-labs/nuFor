@@ -46,7 +46,7 @@ Default is `eos = "perfect"`. Under `eqair` the case's initial/inflow pressures 
 
 ## A way to run viscous
 
-A planar 2D case with `physics.mu > 0` runs the laminar viscous march (`advance2d_model_visc_rk2`). Per-cell viscosity from Sutherland's law against cell temperature (air: 273.15 K, S = 110.4 K); conductivity $k = \mu c_p / \mathrm{Pr}$ with $c_p = \gamma R/(\gamma-1)$ — dimensional state, real units W/m/K. Under `eqair` wall, bow shock, and shear layer all heat with the real-gas pressure relation.
+A planar 2D case with `physics.mu > 0` runs the laminar viscous march (`advance2d_model_visc_rk2`). Per-cell viscosity from Sutherland's law against cell temperature (air: 273.15 K, S = 110.4 K); conductivity $k = \mu c_p / \mathrm{Pr}$ with $c_p = \gamma R/(\gamma-1)$; dimensional state, real units W/m/K. Under `eqair` wall, bow shock, and shear layer all heat with the real-gas pressure relation.
 
 ```toml
 [physics]

@@ -2,7 +2,7 @@
 title: Immersed bodies and axisymmetric runs
 ---
 
-Two case.toml additions extend the format beyond empty boxes: an optional `[body]` section putting an analytic solid in the domain, and the `euler_axi` equation set for axisymmetric runs. Base format: [[formats/case-toml|case.toml]] — everything there still applies.
+Two case.toml additions extend the format beyond empty boxes: an optional `[body]` section putting an analytic solid in the domain, and the `euler_axi` equation set for axisymmetric runs. Base format: [[formats/case-toml|case.toml]]; everything there still applies.
 
 ## The body section
 
@@ -17,7 +17,7 @@ type = "sphere_cone"
 
 ### sphere_cone
 
-Spherical nose cap of radius `rn` tangent to a conical flank of half-angle `delta_deg`, flaring to base radius `rb` — the classic capsule forebody. Sphere center at axial station `xc`, so the nose tip lands at `xc - rn`; tangent point and base plane follow from geometry.
+Spherical nose cap of radius `rn` tangent to a conical flank of half-angle `delta_deg`, flaring to base radius `rb`, the classic capsule forebody. Sphere center at axial station `xc`, so the nose tip lands at `xc - rn`; tangent point and base plane follow from geometry.
 
 | Key | Type | Constraint | Meaning |
 |-----|------|------------|---------|
@@ -63,11 +63,11 @@ Drag and lift come from an edge integral of surface pressure around the body out
 | planar (`euler_2d`, `rans_2d_sa`) | chord times unit depth | chord |
 | axisymmetric (`euler_axi`) | pi times the radius squared | the diameter |
 
-`physics.reference.l` overrides `L_ref` (and, axisymmetric, the frontal-area radius); otherwise polygon chord or circle diameter sets the length. Pressure samples from the first fluid cell off the wall — the integral sees resolved pressure, not values stored in solid cells. The wall-touching band is a sampling stencil, not part of the reference area.
+`physics.reference.l` overrides `L_ref` (and, axisymmetric, the frontal-area radius); otherwise polygon chord or circle diameter sets the length. Pressure samples from the first fluid cell off the wall; the integral sees resolved pressure, not values stored in solid cells. The wall-touching band is a sampling stencil, not part of the reference area.
 
 ## Axisymmetric runs
 
-`physics.equations = "euler_axi"` gives the axisymmetric Euler equations: planar fluxes with the annular update — radial faces weigh by their radii, update carries the p/r geometric source. Two conventions:
+`physics.equations = "euler_axi"` gives the axisymmetric Euler equations: planar fluxes with the annular update: radial faces weigh by their radii, update carries the p/r geometric source. Two conventions:
 
 1. Mesh y axis is the radius; `y0 = 0.0` puts the axis at the south edge (usual setup).
 2. Bottom boundary is the symmetry axis, so it must be `slip_wall`: the mirror ghost makes the axis flux mass-free.
@@ -112,7 +112,7 @@ u = 26.038
 p = 1.0
 ```
 
-`v` optional (default 0); without an explicit `inflow_state` the inflow falls back to the IC's uniform freestream; `t` optional (inlet temperature, kelvin) — reacting lanes read it, since temperature decides whether the chain reaction runs. A `subsonic_outflow` side reads back pressure from `[boundaries.outflow_state]`:
+`v` optional (default 0); without an explicit `inflow_state` the inflow falls back to the IC's uniform freestream; `t` optional (inlet temperature, kelvin); reacting lanes read it, since temperature decides whether the chain reaction runs. A `subsonic_outflow` side reads back pressure from `[boundaries.outflow_state]`:
 
 ```toml
 [boundaries]
@@ -126,7 +126,7 @@ Only `p` is read; density/velocity entries ignored. A constant-area combustor du
 
 ## The capsule case
 
-Worked example: `cases/capsule-peak-q/case.toml` — sphere-cone capsule at Mach 22, peak-dynamic-pressure trajectory point, axisymmetric. Body `xc = 3.9` places nose at x = 2.0, base plane near x = 7.1, inside the 9.5 m domain.
+Worked example: `cases/capsule-peak-q/case.toml`: sphere-cone capsule at Mach 22, peak-dynamic-pressure trajectory point, axisymmetric. Body `xc = 3.9` places nose at x = 2.0, base plane near x = 7.1, inside the 9.5 m domain.
 
 ```toml
 schema_version = 1

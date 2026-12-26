@@ -227,7 +227,7 @@ and literature anchor: `research/combustion-stability-method`.
 | drive contract | committed factor matches the solver's modulation rule to 5e-10 inside the on-window, exactly 0 outside; on-window = 1.0000 periods | `cases/combustion-stability/gates.py` | gated |
 | bounded driven response | mdot 0.944..1.003 of the 3.836 kg/s choked baseline over the whole record (low end = startup transient, gated not argued away) | same | gated |
 | growth-rate sign at the ring | decay: off-tail trailing 12 qualifies, noise 0.278%, drift 0.128%, slope 1.05 sigma vs 2.0 | same | gated |
-| settle on the unforced leg | detector fires step 52, twice independently (19.3 s, 19.7 s wall), decision mode | `cases/combustion-stability/receipts/settle/` | measured |
+| settle on the unforced leg | settle check fires step 52, twice independently (19.3 s, 19.7 s wall), decision mode | `cases/combustion-stability/receipts/settle/` | measured |
 | lock-in at the drive frequency | 0.887% of the on-window mean, phase -48.9 deg; transient-free late window 0.15..0.34%, at the unforced ring level; one period, not a resonant gain | `cases/combustion-stability/receipts/driven.json` | measured |
 | driven chamber ring frequency | withheld: the sweep ran (1200/2400/3600 Hz) and the response stays at the chamber's own broadband level at every frequency, best SNR 0.56 vs the 2.0 threshold; still unresolvable at a=1% drive | `cases/combustion-stability/receipts/sweep/sweep.json` | withheld |
 | fitted n-tau pair | withheld: the sweep found no resonant peak to fit (gain flat 0.051..0.087, phases scattered); resolving it needs a separate higher-amplitude or longer-record study | same | withheld |
@@ -368,6 +368,25 @@ from provisional, the two external-paper rows stay published references.
 | CLI composed case | five legs (inject/no-inject/inert/chem-off/off) in a closed slip-wall chamber; burn-out rel 1e-12, inert leg bitwise == off leg AND marched vtk byte-identical, chemistry burns (y_h2o 9.0e-4) vs frozen control at exact zero, case-file/receipt agreement exact; five negative controls all bite | `cases/liquid-injection/engine-injection-cli/gates.py`, `PROVENANCE.md` | gated |
 | CLI momentum gap (receipt) | inert droplets produce NO gas coupling on the CLI leg either: inert receipt and off receipt bitwise equal on all fields, inert and off marched fields byte-identical; the drag channel is absent, stated plainly | `cases/liquid-injection/engine-injection-cli/receipts/`, PROVENANCE deviation log | gated; momentum gap stays open |
 | CLI vs #67 energy identity | NOT claimed on the CLI inject leg: combustion burns the vapor and diverges the marched field from the frozen legs, so a two-leg energy closure does not hold; evaporative cooling rides the chem-off leg's deposit evidence instead | `cases/liquid-injection/engine-injection-cli/PROVENANCE.md` deviation log 2 | stated limitation |
+
+## Integrated engine, legged
+
+Published in `numerics/2d/engine-integrated-legs.md`.
+
+The legged twin of `engine-integrated`: the same integrated march with the
+wall legs engaged (400 K radiating wall, 2000 W/m2K film coefficient), so the
+case pays a wall duty and posts marched thrust. Case notes and method chain:
+`cases/engine-integrated-legs/README.md`, its PROVENANCE.md.
+
+| claim | value | source | state |
+|---|---|---|---|
+| exit-plane thrust | 11788 N | `cases/engine-integrated-legs/receipts/thrust.json` | gated |
+| thrust coefficient Cf | 1.2419 | same | gated |
+| specific impulse | 278.3 s | same | gated |
+| settle fire step | 53 (window 12, warm-up 40, tolerance 2.0 sigma, decision mode) | `receipts/STDOUT.txt`, `receipts/settled.json` | gated |
+| wall duty at the settled state | 1.008 MW total: 0.137 conductive, 0.663 radiative, 0.473 film | `cases/engine-integrated-legs/wall-duty.csv` | measured |
+| gate shape | fourteen checks on the committed text artifacts; thrust post re-derives bit-exactly; four negative controls bite | `cases/engine-integrated-legs/gates.py` | gated |
+| reproducibility | four independent marches wrote the same restart, md5 4d45782b…5098 | `receipts/SOURCES.md5`, case README | measured |
 
 ## Design-loop seed (rung 4)
 

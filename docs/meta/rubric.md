@@ -28,6 +28,12 @@ Sources: dealii.org/9.8.0/doxygen/deal.II/Tutorial.html + step_17/step_53; mfem.
 - **P6** Forbidden: connective filler (worth noting / note that / furthermore / moreover / in addition), hedging stacks (one hedge max, attached to measured facts), restating-the-obvious, signposting ("as shown below", dead "below" promises), marketing register, machine/session references. Grep case-insensitive, review hits individually.
 - **P7** First person allowed where natural; corporate voice banned.
 - **P8** Numbers-as-prose ban: give the numeral or drop the claim.
+- **P9** Focal-word ban: no discourse-adjective filler. Forbidden: delve, showcase, crucial, leverage, robust (as praise, not "robust to noise"), seamless, intricate, meticulous, boast, garner, significant (as praise, not "significant digits"), comprehensive, utilize, facilitate, myriad, plethora. Name the object, drop the adjective.
+- **P10** No sentence opens with a discourse adverb: notably, importantly, crucially, interestingly, furthermore, moreover, additionally. State the fact.
+- **P11** No rhetorical rule-of-three ("X, Y, and Z") as cadence. A genuine three-item enumeration of concrete nouns is fine; a triad of abstract praise is not.
+- **P12** No question-immediately-answered. Ask only a question the page then answers with evidence, or drop it.
+- **P13** Sentence length varies with content. A page whose sentence lengths are all near-equal reads flat; break the monotony where the content allows.
+- **P14** Em-dash density (U+2014) is a P4 violation at any count in prose. Zero per page; period or comma.
 
 ## C. Equations, figures, tables
 

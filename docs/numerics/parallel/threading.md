@@ -2,7 +2,7 @@
 title: Shared-memory threading
 ---
 
-2D FV step = embarrassingly parallel (row/column strips depend only on own cells + BC). `std::thread::scope` gives shared-memory parallelism w/ compile-time race safety. Every shipped planar lane sharded this way; all reproduce serial bit-for-bit at any thread count — schedule changes, arithmetic doesn't.
+2D FV step = embarrassingly parallel (row/column strips depend only on own cells + BC). `std::thread::scope` gives shared-memory parallelism w/ compile-time race safety. Every shipped planar lane sharded this way; all reproduce serial bit-for-bit at any thread count; schedule changes, arithmetic doesn't.
 
 ## The lanes that shard
 
