@@ -1,0 +1,84 @@
+# the CLI composed engine-injection case: the full-coupling leg.
+#
+# this is the case the CLI spray wiring (crates/nufor-cli/src/spray_wiring.rs)
+# marches: a closed axisymmetric chamber, hot oxidizer fill, droplets inject,
+# evaporate on the d^2 law, and the vapor burns through the chamber's own
+# nine-species hydrogen chemistry. the design is docs/research/liquid-injection-
+# method.md (the #63 note); the code is the #67 spray module composed onto the
+# CLI's axisymmetric combustion march by the spray leg.
+#
+# the chamber is CLOSED (slip walls on every face), so the gas march conserves
+# mass and energy exactly and the spray deposit is the only source/sink. that
+# is what lets the gate's mass and energy identities close to round-off: the
+# chamber's mass gain equals the vapor the parcels lost, and its energy deficit
+# equals the latent heat the gas supplied.
+#
+# this leg is `inject`: the spray block carries mode = "inject" (the default),
+# the chemistry runs, and the coupling is two-way (evaporate, deposit, burn).
+# the sibling legs (no-inject, inert, chem-off, off) vary one knob each.
+
+schema_version = 1
+
+[metadata]
+name = "engine-injection-cli-no-inject"
+description = "CLI composed engine-injection: the no-injection baseline (no spray block at all)"
+case_revision = 1
+
+[physics]
+equations = "euler_axi"
+eos = "combustion"
+gas = "h2o2"
+chemistry = "on"
+# the O2+N2 oxidizer fill's mixture gas constant. the combustion lane reads
+# its own closure, so this is a physical placeholder the closed chamber never
+# exercises (there is no reservoir face).
+gas_constant = 288.4
+gamma = 1.2
+
+# the chamber fill: hot oxidizer (O2 + N2 diluent), no initial fuel. the
+# droplet vapor (H2) is the fuel that burns.
+[physics.injection]
+O2 = 0.23
+N2 = 0.77
+
+[mesh]
+nx = 12
+ny = 12
+x0 = 0.0
+x1 = 0.03
+y0 = 0.0
+y1 = 0.03
+source = "uniform"
+
+[initial_condition]
+type = "uniform"
+rho = 10.0
+u = 0.0
+p = 3.75e6
+t = 1300.0
+
+[boundaries]
+# the closed chamber: slip walls on every face, so the only mass the chamber
+# gains is the vapor the droplets deposit, and the only energy it trades is
+# the latent heat the gas supplies.
+left = "slip_wall"
+right = "slip_wall"
+bottom = "slip_wall"
+top = "slip_wall"
+
+[numerics]
+flux = "hllc"
+reconstruction = "muscl"
+cfl = 0.4
+threads = 1
+
+[time]
+# the march runs exactly 600 steps (no stop time): the window the #67 lane
+# showed burns every droplet out.
+final_time = 0.0
+max_steps = 600
+
+[output]
+formats = ["vtk"]
+interval_steps = 1000
+fields = ["rho"]

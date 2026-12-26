@@ -36,6 +36,7 @@ mod ignite;
 mod mesh_io;
 mod progress;
 mod quasi1d;
+mod spray_wiring;
 mod stlcut;
 mod termination;
 mod watch;
@@ -1535,6 +1536,28 @@ fn run_case_axi(cfg: &CaseConfig, path: &str) -> i32 {
             return 2;
         }
     };
+    // the Lagrangian spray leg, when the case declares a [physics.spray]
+    // block. the leg is serial state the gas march does not know about, so
+    // it rides only the single-rank path (the guard below keeps mpirun off
+    // the spray lane). the off mode carries no parcels: the march is then
+    // bitwise identical to a case with no spray block at all.
+    let mut spray_leg = match &cfg.physics.spray {
+        None => None,
+        Some(spec) => {
+            if !matches!(model, ThermoModel::Combustion { .. }) {
+                eprintln!("physics.spray needs eos = \"combustion\" (the validator rejects it; this is the belt-and-suspenders)");
+                return 2;
+            }
+            let lane = combustion_lane(model);
+            match spray_wiring::SprayLeg::new(spec, &g, lane) {
+                Ok(leg) => Some(leg),
+                Err(e) => {
+                    eprintln!("spray setup error: {e}");
+                    return 2;
+                }
+            }
+        }
+    };
     let mut bc = case_boundaries(cfg);
     // the optional feed tank driving the reservoir-inflow face, if declared.
     let mut tank_slot: Option<nufor_core::feed_system::TankFeed> = None;
@@ -1647,7 +1670,16 @@ fn run_case_axi(cfg: &CaseConfig, path: &str) -> i32 {
     // nothing communicates inside the walk. the remaining axisymmetric
     // classes keep the loud rank-0 fallback: one announcing writer, no
     // duplicated march, restart bytes rank-invariant by construction.
+    // the spray leg is serial single-writer state: the parcels, their
+    // accounting and the deposit are one rank's work. the replicated
+    // all-rank cut march is therefore refused for a spray case --
+    // every rank would race the same serial carrier -- and the case
+    // falls to the loud rank-0 fallback below, the one serial writer
+    // the guard already leaves standing. a spray case without mpirun
+    // (the composed gates' shape) never reaches this branch.
+    let spray_serial = cfg.physics.spray.is_some();
     let engine_mpi = mpi_launched()
+        && !spray_serial
         && matches!(model, ThermoModel::Combustion { .. })
         && combustion_lane(model) == nufor_core::chem_lane::ChemLane::Li2004;
     if engine_mpi {
@@ -1665,13 +1697,27 @@ fn run_case_axi(cfg: &CaseConfig, path: &str) -> i32 {
         }
     } else if mpi_launched() {
         if mpi_rank().unwrap_or(0) != 0 {
+            if spray_serial {
+                // the report belongs to the serial writer: this rank must
+                // not race rank 0 onto the same html path (the same guard
+                // the engine lane carries).
+                ENGINE_WORKER_EXIT.store(true, std::sync::atomic::Ordering::Release);
+            }
             mpi_shutdown();
             return 0;
         }
-        eprintln!(
-            "no mpi lane serves the axisymmetric class yet; \
-             falling back to the serial rank-0 march"
-        );
+        if spray_serial {
+            eprintln!(
+                "the spray leg is single-writer serial state; the replicated \
+                 all-rank march is refused -- falling back to the serial \
+                 rank-0 march"
+            );
+        } else {
+            eprintln!(
+                "no mpi lane serves the axisymmetric class yet; \
+                 falling back to the serial rank-0 march"
+            );
+        }
     }
     // the writers gate: the engine lane lets every rank march (they hold
     // identical replicated state); the output stays rank 0's. the
@@ -1911,14 +1957,28 @@ fn run_case_axi(cfg: &CaseConfig, path: &str) -> i32 {
                     .map(|b| b.0.as_ref() as &dyn Fn(f64, f64) -> f64),
             )
         };
-        match stepped_axi {
-            Ok((dt, _)) => t += dt,
+        let dt_step = match stepped_axi {
+            Ok((dt, _)) => dt,
             Err(e) => {
                 eprintln!("solver error at step {steps}: {e}");
                 ok = false;
                 break;
             }
         };
+        t += dt_step;
+        // the operator-split spray leg: the gas step has run, so the
+        // parcels read the post-step gas state and the vapor they
+        // compose onto the gas burns in the next step's chemistry
+        // substep. the inert and off legs carry no source, so the
+        // gas state stays bitwise untouched there (the momentum gap
+        // the method note states, receipted by the inert identity).
+        if let (Some(leg), Some(sp)) = (spray_leg.as_mut(), combustion_state.as_mut()) {
+            if let Err(e) = leg.step(&mut st, sp, &g, dt_step, combustion_lane(model)) {
+                eprintln!("spray leg error at step {steps}: {e}");
+                ok = false;
+                break;
+            }
+        }
         // feed-tank coupling: sample the chamber-side pressure averaged over
         // the west (inflow) column, step the tank against it for the elapsed
         // dt, and rewrite the reservoir ghost's stagnation state for the
@@ -2181,6 +2241,18 @@ fn run_case_axi(cfg: &CaseConfig, path: &str) -> i32 {
             );
             if !feed_trajectory.is_empty() {
                 write_feed_tank_csv(path, &feed_trajectory);
+            }
+        }
+        // the spray leg's receipt: the burn-out accounting and the
+        // chamber's response, the gate's evidence. the one serial writer
+        // writes it (rank 0 under mpirun; the only rank present when the
+        // case runs without it). the off mode's zero-parcel receipt is
+        // the no-spray baseline the bitwise gate reads.
+        if let (Some(leg), Some(sp)) = (spray_leg.as_ref(), combustion_state.as_ref()) {
+            if let Err(e) =
+                leg.write_receipt(path, &g, &st, sp, steps, t, cfl, combustion_lane(model))
+            {
+                eprintln!("spray receipt error: {e}");
             }
         }
         if let Some(rpath) = &cfg.time.restart_out {

@@ -40,6 +40,7 @@ case_gates=(
   "cases/combustion-stability committed"
   "cases/liquid-injection/d2-law-reference committed"
   "cases/liquid-injection/engine-injection committed"
+  "cases/liquid-injection/engine-injection-cli committed"
 )
 
 fails=0

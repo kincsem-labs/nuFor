@@ -286,6 +286,29 @@ impl CaseConfig {
             }
         }
 
+        // the Lagrangian spray block rides the axisymmetric combustion
+        // march only: it composes the vapor onto the blown-in film's
+        // deposit-loop surface, which is a combustion-lane surface. a
+        // spray block on any other lane would silently do nothing, so
+        // the case is rejected rather than ignored.
+        if let Some(spray) = &self.physics.spray {
+            if self.physics.equations != super::schema::Equations::EulerAxi {
+                problems.push(format!(
+                    "physics.spray rides the axisymmetric combustion march only; \
+                     equations = {:?} cannot carry it",
+                    self.physics.equations
+                ));
+            }
+            if self.physics.eos != super::schema::Eos::Combustion {
+                problems.push(format!(
+                    "physics.spray composes onto the combustion lane's deposit \
+                     surface; eos = {:?} cannot carry it",
+                    self.physics.eos
+                ));
+            }
+            problems.extend(spray.problems());
+        }
+
         match &self.initial_condition {
             InitialCondition::Uniform { rho, p, t, .. } => {
                 check_positive(*rho, "initial_condition.rho", &mut problems);
@@ -738,6 +761,115 @@ fields = ["rho", "u", "p"]
             parse_case_toml(valid_case()).expect("a case without a mechanism should parse");
         assert_eq!(config.physics.mechanism, None);
         assert_eq!(config.physics.mechanism_name(), "li2004-h2");
+    }
+
+    /// a minimal legal spray case: the axisymmetric combustion lane with
+    /// a droplet block. the lane guards (axi + combustion eos) are the
+    /// ones under test; everything else rides the base fixture's shape.
+    fn spray_case() -> String {
+        let base = valid_case()
+            .replace("equations = \"euler_1d\"", "equations = \"euler_axi\"")
+            .replace(
+                "gas_constant = 287.0",
+                "gas_constant = 527.2\neos = \"combustion\"",
+            )
+            .replace("[mesh]\nnx = 100\n", "[mesh]\nnx = 32\nny = 32\n")
+            .replace(
+                "left = { rho = 1.0, u = 0.0, p = 1.0 }\nright = { rho = 0.125, u = 0.0, p = 0.1 }",
+                "rho = 10.0\nu = 0.0\np = 1.0e5",
+            )
+            .replace(
+                "[initial_condition]\ntype = \"two_state\"",
+                "[initial_condition]\ntype = \"uniform\"",
+            )
+            .replace(
+                "left = \"wall\"\nright = \"wall\"",
+                "left = \"slip_wall\"\nright = \"slip_wall\"",
+            );
+        base + "\n[physics.spray]\nd0_m = 2.0e-5\nn_parcels = 64\ndiffusivity_m2_s = 2.0e-5\ny_surface = 0.5\n\n[physics.spray.fuel]\nrho_l = 800.0\nlatent_heat = 4.0e5\ncp_l = 2400.0\nsurface_tension = 0.02\nviscosity_l = 5.0e-4\nmolar_mass = 0.100\nboiling_temperature = 400.0\n"
+    }
+
+    #[test]
+    fn spray_case_parses_and_validates() {
+        let config = parse_case_toml(&spray_case()).expect("spray case should parse");
+        let spray = config.physics.spray.as_ref().expect("spray block");
+        assert_eq!(spray.mode, super::super::SprayMode::Inject);
+        assert_eq!(spray.vapor_species, "H2");
+        assert!(
+            CaseConfig::validate(&config).is_empty(),
+            "{:?}",
+            CaseConfig::validate(&config)
+        );
+    }
+
+    #[test]
+    fn spray_rejects_a_non_axi_lane() {
+        let toml = spray_case().replace("equations = \"euler_axi\"", "equations = \"euler_2d\"");
+        let problems = problems_for(&toml);
+        assert!(
+            problems.iter().any(|p| p.contains("physics.spray")),
+            "a spray block on a non-axi lane must fail, got {problems:?}"
+        );
+    }
+
+    #[test]
+    fn spray_rejects_a_non_combustion_eos() {
+        let toml = spray_case().replace("eos = \"combustion\"\n", "");
+        let problems = problems_for(&toml);
+        assert!(
+            problems.iter().any(|p| p.contains("physics.spray")),
+            "a spray block without the combustion eos must fail, got {problems:?}"
+        );
+    }
+
+    #[test]
+    fn spray_problems_catch_nonphysical_values() {
+        // the diameter, the parcel count, the surface fraction and every
+        // fuel property must be physical; the block rejects rather than
+        // clamps, so a silent mis-evaporation cannot ride.
+        for (bad, want, needle) in [
+            ("d0_m = 2.0e-5", "d0_m = 0.0", "d0_m"),
+            ("n_parcels = 64", "n_parcels = 0", "n_parcels"),
+            ("y_surface = 0.5", "y_surface = 1.0", "y_surface"),
+            (
+                "diffusivity_m2_s = 2.0e-5",
+                "diffusivity_m2_s = -1.0",
+                "diffusivity",
+            ),
+            ("rho_l = 800.0", "rho_l = -800.0", "rho_l"),
+            ("latent_heat = 4.0e5", "latent_heat = 0.0", "latent_heat"),
+        ] {
+            let toml = spray_case().replace(bad, want);
+            let problems = problems_for(&toml);
+            assert!(
+                problems.iter().any(|p| p.contains(needle)),
+                "{bad} -> {want} must fail with a {needle} problem, got {problems:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn spray_modes_parse_and_an_unknown_key_fails() {
+        for mode in ["inject", "inert", "off"] {
+            let toml = spray_case().replace(
+                "[physics.spray]\n",
+                &format!("[physics.spray]\nmode = \"{mode}\"\n"),
+            );
+            let config = parse_case_toml(&toml).expect("spray mode should parse");
+            let want = match mode {
+                "inject" => super::super::SprayMode::Inject,
+                "inert" => super::super::SprayMode::Inert,
+                _ => super::super::SprayMode::Off,
+            };
+            assert_eq!(config.physics.spray.unwrap().mode, want);
+        }
+        // the block is strict: an unknown key is a parse failure, not a
+        // silently ignored setting.
+        let toml = spray_case().replace("n_parcels = 64\n", "n_parcels = 64\ncolor = \"blue\"\n");
+        assert!(
+            parse_case_toml(&toml).is_err(),
+            "unknown spray keys must fail"
+        );
     }
 
     #[test]
