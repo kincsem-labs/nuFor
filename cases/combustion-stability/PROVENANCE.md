@@ -380,3 +380,110 @@ The per-frequency `history.csv` and `run-log.csv` are committed under
 `receipts/sweep/<f>/`; `receipts/sweep/sweep.json` carries the transfer
 function and the verdict. `receipts/SOURCES.md5` lists every committed
 file in the case, sweep included.
+
+## 9. The high-amplitude rung (a = 3% / 5%)
+
+Section 8 withheld the n-tau pair on an honest negative at a = 1% drive and
+named the two ways out: a higher-amplitude or a longer-record study. This
+section is the higher-amplitude one. The rung drives the same chamber, same
+drive contract, same 4-clean-period budget as section 8 — only the amplitude
+changes, to the two values the goal owner commissioned (3% headline, 5%
+nonlinear-probe bracket) at the ring frequency and the quarter-wave candidate:
+
+| rung | amplitude | frequencies | steps | wall s | clean periods | snapshots |
+|---|---|---|---|---|---|---|
+| ha3 | a = 0.03 | 1200, 2400 Hz | 33095 / 19000 | 28506.6 / 15305 | 4.001 / 4.002 | 661 / 380 |
+| ha5 | a = 0.05 | 1200, 2400 Hz | 33095 / 19000 | 28521.9 / 15305 | 4.001 / 4.002 | 661 / 380 |
+
+The 1200 Hz marches ran as systemd user units `cinder-ha3-1200` /
+`cinder-ha5-1200` (both exit 0); the 2400 pair landed in the same campaign.
+The amplitude was NOT raised further and no mesh, timing or settle window was
+tuned to manufacture a resonance: 3%/5% plus the 4-period records are what
+was commissioned, and the verdict below ships whatever they say.
+
+### 9.1 The transfer function at 3% and 5%
+
+Same code path as section 8 (`sweep_post.py --drive-amp 0.03 / 0.05`,
+`--case-template case-ha{3,5}-{f}.toml`); the receipts live under
+`receipts/ha-sweep/ha{3,5}/`, one `sweep.json` per amplitude covering both
+frequencies:
+
+| amplitude | frequency | lock-in kg/s | lock-in % of mean | phase deg | off-tail floor % | \|G\| | SNR |
+|---|---|---|---|---|---|---|---|
+| 3% | 1200 | 0.007545 | 0.1964 | +255.0 | 0.1405 | 0.0655 | 1.398 |
+| 3% | 2400 | 0.005928 | 0.1549 | -86.7 | 0.1609 | 0.0516 | 0.963 |
+| 5% | 1200 | 0.013887 | 0.3615 | +263.0 | 0.1608 | 0.0723 | 2.248 |
+| 5% | 2400 | 0.010687 | 0.2793 | -86.1 | 0.2146 | 0.0559 | 1.301 |
+
+The verdict is UNRESOLVED at both amplitudes. The SNR leg: ha3's best is
+1.398, under the 2.0 threshold. ha5's best (2.248 at the ring) CLEARS the
+threshold, but the resolve rule needs both legs, and the peak leg fails: the
+best |G| is 0.0723 against a median of 0.0641, a 1.13x ratio against the 1.5x
+threshold. The SNR pass is amplitude, not a resonance appearing: the SNR ratio
+5%/3% is 1.61 against the amplitude ratio 1.67, i.e. the lock-in scales with
+the drive while the chamber's own broadband floor stays put — exactly what a
+linear (non-resonant) response does.
+
+### 9.2 The harmonic check: 5% does not saturate
+
+The rung's nonlinearity question was whether 5% drive saturates the response
+nonlinearly (harmonic distortion swamping the fundamental would invalidate the
+linear lock-in fit at 5%, and that would itself be the finding). The receipt
+fits the 2nd and 3rd harmonic on the same detrended clean window:
+
+| amplitude | frequency | h1 kg/s | h2 kg/s | h3 kg/s | h2/h1 | h3/h1 |
+|---|---|---|---|---|---|---|
+| 3% | 1200 | 0.007545 | 0.001265 | 0.000492 | 0.168 | 0.065 |
+| 5% | 1200 | 0.013887 | 0.001285 | 0.000443 | 0.093 | 0.032 |
+| 3% | 2400 | 0.005928 | 0.002783 | 0.002328 | 0.469 | 0.393 |
+| 5% | 2400 | 0.010687 | 0.002537 | 0.001649 | 0.237 | 0.154 |
+
+The absolute harmonic amplitudes are amplitude-INVARIANT across the 3% -> 5%
+step at both frequencies (at 1200 Hz: h2 0.00126 -> 0.00129, h3
+0.00049 -> 0.00044 kg/s). A genuine quadratic/cubic distortion product would
+scale as a^2 / a^3 and grow 1.7x / 2.8x across the step; these do not move.
+The "harmonics" are the chamber's own broadband floor leaking into the 2f/3f
+fit bins, not distortion of the drive tone. The ratios rise or fall only
+because the fundamental grows (approximately linearly: |G| 0.0655 -> 0.0723,
++10%, over a 1.67x amplitude step).
+
+So: 5% does NOT saturate nonlinearly, the linear fit is NOT invalidated at
+5%, and the harmonic check's finding is the invariance itself — the response
+is linear over the commissioned amplitude range and simply does not resonate.
+The gain linearity (+10% |G| over a +67% drive) says the same thing from the
+other side.
+
+### 9.3 The n-tau pair stays withheld
+
+With two frequencies per amplitude the Crocco phase-line fit is degenerate
+(two points always fit a line exactly) and its model-consistency leg fails:
+the fitted phase intercept sits about 500 degrees away from the pi/2 the
+Crocco form requires, at both amplitudes. There is no coherent phase-lag
+trend to fit. The pair stays withheld, and what WOULD resolve it is now
+stated concretely instead of gestured at: a multi-frequency bracket at the
+resolved SNR (the 5% rung shows the ring's SNR crosses 2.0 with amplitude
+alone, so a frequency sweep at a = 5% with three or more points — enough for
+a non-degenerate phase line and a real peak-vs-median comparison — is the
+next study if the goal owner wants the pair), or a longer record at fixed
+amplitude to shrink the broadband floor under the lock-in.
+
+### 9.4 What the high-amplitude rung does not claim
+
+- No resonant gain, no n-tau pair: unresolved at both commissioned
+  amplitudes; the ha5 ring's SNR pass is amplitude scaling, not coherence.
+- No nonlinearity finding in the direction of invalidation: the harmonic
+  check certifies linearity over 3%..5% instead (section 9.2).
+- No mode identification or literature comparison, as section 8.7.
+
+### 9.5 Reproducibility (high-amplitude rung)
+
+    python3 sweep_cases.py --amp 0.03 --clean-periods 4 --tag ha3 1200 2400
+    nufor run case-ha3-<f>.toml                          # per-frequency march
+    python3 extract.py <run-dir> case-ha3-<f>.toml receipts/ha-sweep/ha3/<f>
+    python3 sweep_post.py --sweep-dir receipts/ha-sweep/ha3 --drive-amp 0.03 \
+        --case-template case-ha3-{f}.toml
+    # same for ha5 with --drive-amp 0.05
+
+The 1200 Hz march receipts (`run-log.csv`, `snapshots.csv`, `march.log`) ride
+beside the extracted `history.csv` under `receipts/ha-sweep/ha{3,5}/1200/`;
+`receipts/SOURCES.md5` lists every committed file in the case.

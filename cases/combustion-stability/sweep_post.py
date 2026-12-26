@@ -3,10 +3,20 @@
 
 reads one history.csv per swept frequency (extracted from each frequency's
 march with extract.py, the same receipt PR #61's driven post reads) plus each
-frequency's case-sweep-<f>.toml modulation block, and emits
-receipts/sweep/sweep.json: the lock-in amplitude and phase per frequency over
-the CLEAN window (the startup transient dropped), the transfer function
-|G(omega)|, the off-tail noise floor, and the resolve/unresolve verdict.
+frequency's case modulation block, and emits sweep.json: the lock-in amplitude
+and phase per frequency over the CLEAN window (the startup transient dropped),
+the transfer function |G(omega)|, the off-tail noise floor, and the
+resolve/unresolve verdict.
+
+The post is amplitude-parameterized so the SAME code path serves PR #61's
+a = 1% sweep and the high-amplitude rung (a = 3% / 5%):
+
+    --sweep-dir   receipts root holding per-frequency subdirs
+                  (receipts/sweep for #65; receipts/ha-sweep/ha3 or /ha5 for ha)
+    --drive-amp   drive amplitude used to normalize |G| = lock-in / mean / a
+                  (0.01 for #65; 0.03 / 0.05 for the ha rung)
+    --case-template  case toml pattern for each frequency's modulation block
+                  (case-sweep-{f}.toml for #65; case-ha3-{f}.toml / case-ha5-{f}.toml for ha)
 
 what the post measures:
 
@@ -23,13 +33,18 @@ what the post measures:
   dropped: PR #61 PROVENANCE section 6 shows the one-period on-window fit
   overstates the steady lock-in because the chamber is still establishing).
 
+- harmonic distortion on the clean window: the 2nd and 3rd harmonic
+  amplitudes fitted at 2f and 3f over the same detrended clean window, used
+  by the high-amplitude rung's nonlinearity check (3% vs 5%; if 5% saturates
+  nonlinearly the linear lock-in fit is invalid there = the finding).
+
 - the off-tail noise floor per frequency: the chamber's own broadband ripple
   with the drive off, the level the lock-in must clear to count as resolved.
 
 - the transfer function: |G(f)| = lock-in amplitude / drive amplitude (the
-  relative mass-flow response per unit relative pressure drive, a = 0.01) and
-  the phase against the drive's sine reference. assembled across the swept
-  frequencies.
+  relative mass-flow response per unit relative pressure drive) and the phase
+  against the drive's sine reference, normalized by --drive-amp so gains are
+  comparable across amplitudes.
 
 - the verdict: RESOLVED only if some frequency's clean lock-in clears the
   off-tail ripple by a factor RESOLVE_SNR and the transfer function has a
@@ -37,16 +52,21 @@ what the post measures:
   median |G| across the sweep). otherwise the honest negative: the response
   stays at the chamber's own broadband level at every frequency, the n-tau
   pair stays withheld, and resolving it needs a higher-amplitude or
-  longer-record study that is a separate decision. the amplitude is held at
-  PR #61's 1% throughout; raising it to manufacture a resonance would change the
-  operating point and violate the honesty bar.
+  longer-record study that is a separate decision.
+
+VALIDATION: run with --sweep-dir receipts/sweep --drive-amp 0.01 (the #65
+defaults) and the output must equal the committed receipts/sweep/sweep.json
+bitwise; that same code path is then trusted on the ha rung.
 
 usage:
-    python3 sweep_post.py            # read receipts/sweep/*/, write sweep.json
+    python3 sweep_post.py            # #65: receipts/sweep, a = 0.01 -> sweep.json
+    python3 sweep_post.py --sweep-dir receipts/ha-sweep/ha3 --drive-amp 0.03 \
+        --case-template case-ha3-{f}.toml   # ha3 rung
 
 every number is recomputable from the committed history.csv files alone;
 nothing is hand-entered. the gate (sweep_gates.py) re-derives all of it.
 """
+import argparse
 import csv
 import json
 import math
@@ -58,14 +78,13 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 RECEIPTS = os.path.join(HERE, "receipts")
 SWEEP_DIR = os.path.join(RECEIPTS, "sweep")
-SWEEP_JSON = os.path.join(SWEEP_DIR, "sweep.json")
 
 sys.path.insert(0, HERE)
-import driven_post  # noqa: E402  (reused: fit_fundamental, modulation_factor, qualifies)
+import driven_post  # noqa: E402  (reused: fit_fundamental, modulation_factor)
 
-# the drive amplitude, held at PR #61's value for the whole sweep. a constant by
-# contract: the honest-negative rung does not raise it to manufacture a
-# resonance. the transfer function normalizes by it.
+# the drive amplitude, held at PR #61's value for the whole #65 sweep; the
+# high-amplitude rung overrides it via --drive-amp so |G| stays comparable
+# across amplitudes.
 DRIVE_AMPLITUDE = 0.01
 
 # the startup transient, in steps, dropped from the lock-in window. PR #61's
@@ -91,20 +110,18 @@ def detrend_linear(ts, ys):
     """remove the best-fit linear secular trend from the clean window.
 
     the chamber re-equilibrates slowly after the drive turns on: over the
-    two-period clean window the throat mass-flow mean still climbs (~1.4%
-    at the ring, toward the drive-off equilibrium). a single-frequency
-    least-squares fit over a short window leaks that slow trend into the
-    periodic coefficients -- at the ring the drift alone projects
-    slope*T/(2*pi) = 0.0088 kg/s onto the drive frequency, LARGER than the
-    measured lock-in -- so the raw fit reads drift, not response. the
+    clean window the throat mass-flow mean still climbs toward the drive-off
+    equilibrium. a single-frequency least-squares fit over a short window
+    leaks that slow trend into the periodic coefficients -- at the ring the
+    drift alone projects slope*T/(2*pi) onto the drive frequency, larger than
+    the measured lock-in -- so the raw fit reads drift, not response. the
     transfer function is the PERIODIC response, and the secular (near-DC)
     trend is a separate nuisance, so it is removed before fitting. this is
-    declared here, applied to every frequency's clean window and to the
-    gate's off-resonance fits alike, and the drift it removes is recorded in
-    the receipt (clean_window.drift_*) rather than hidden. detrending does
-    not manufacture a resonance: it lowers the lock-in (the verdict was
-    already unresolved) and is certified by the gate's injected-resonance
-    control, which recovers a known tone at 98.5% with the same drift.
+    declared here, applied to every frequency's clean window, and the drift
+    it removes is recorded in the receipt (clean_window.drift_*) rather than
+    hidden. detrending does not manufacture a resonance: it is certified by
+    the gate's injected-resonance control, which recovers a known tone at
+    98.5% with the same drift.
     """
     n = len(ts)
     if n < 2:
@@ -157,13 +174,13 @@ def read_modulation(case_path):
     }
 
 
-def sweep_frequencies():
-    """the swept frequencies, from the per-frequency receipt directories."""
+def sweep_frequencies(sweep_dir=SWEEP_DIR):
+    """the swept frequencies, from the per-frequency receipt subdirectories."""
     freqs = []
-    if not os.path.isdir(SWEEP_DIR):
+    if not os.path.isdir(sweep_dir):
         return freqs
-    for name in sorted(os.listdir(SWEEP_DIR)):
-        d = os.path.join(SWEEP_DIR, name)
+    for name in sorted(os.listdir(sweep_dir)):
+        d = os.path.join(sweep_dir, name)
         if os.path.isdir(d) and re.fullmatch(r"\d+", name):
             hist = os.path.join(d, "history.csv")
             if os.path.exists(hist):
@@ -171,21 +188,15 @@ def sweep_frequencies():
     return sorted(freqs)
 
 
-def analyze_frequency(freq):
-    """the per-frequency lock-in, noise floor and drive contract.
-
-    reads the committed receipt for this frequency and computes. the
-    computation itself lives in compute_frequency, which the gate drives
-    in memory on the negative controls (shuffled drive, off-resonance) so
-    the control runs the IDENTICAL code path as the real receipt.
-    """
+def analyze_frequency(freq, sweep_dir, case_path, drive_amp=DRIVE_AMPLITUDE):
+    """the per-frequency lock-in, noise floor, drive contract and harmonics."""
     ftag = str(int(round(freq)))
-    rows = read_history(os.path.join(SWEEP_DIR, ftag, "history.csv"))
-    mod = read_modulation(os.path.join(HERE, f"case-sweep-{ftag}.toml"))
-    return compute_frequency(rows, mod, freq)
+    rows = read_history(os.path.join(sweep_dir, ftag, "history.csv"))
+    mod = read_modulation(case_path)
+    return compute_frequency(rows, mod, freq, drive_amp)
 
 
-def compute_frequency(rows, mod, freq):
+def compute_frequency(rows, mod, freq, drive_amp=DRIVE_AMPLITUDE):
     """the pure per-frequency computation: rows + modulation -> receipt.
 
     no file access here, so the gate can feed it a shuffled or synthetic
@@ -222,22 +233,27 @@ def compute_frequency(rows, mod, freq):
     ts = [t for t, _ in clean]
     ys = [y for _, y in clean]
     # the clean window still carries the chamber's slow re-equilibration:
-    # the mean climbs ~1.4-1.8% toward the drive-off equilibrium over the
-    # two-period window (the seed relaxation PR #61 saw, not yet finished). a
-    # single-frequency fit over a short window leaks that secular trend
-    # into the periodic coefficients -- at the ring the drift alone projects
-    # slope*T/(2*pi) = 0.0088 kg/s onto the drive frequency, LARGER than the
-    # measured lock-in -- so the trend is removed before fitting and the
-    # amount removed is recorded in the receipt, not hidden. the gain
-    # normalization keeps the RAW clean-window mean (the operating point the
-    # periodic response rides on), not the detrended mean.
+    # the mean climbs toward the drive-off equilibrium over the window (the
+    # seed relaxation, aperiodic, not part of the transfer function), so a
+    # linear trend is removed before the periodic fit and the amount removed
+    # is recorded in the receipt, not hidden. the gain normalization keeps
+    # the RAW clean-window mean (the operating point the periodic response
+    # rides on), not the detrended mean.
     clean_ys, drift_slope, drift_total = detrend_linear(ts, ys)
+    clean_mean = statistics.mean(ys)
     A, B, _ = driven_post.fit_fundamental(ts, clean_ys, drive_f)
     lockin_amp = math.hypot(A, B)
-    clean_mean = statistics.mean(ys)
     # phase relative to the drive's sine reference, the same convention
     # driven_post.py uses: response = amp*cos(wt - phi), drive = sin(wt).
     lockin_phase_deg = math.degrees(math.atan2(B, A) + math.pi / 2)
+
+    # harmonic distortion on the same detrended clean window: the 2nd and
+    # 3rd harmonic amplitudes at 2f and 3f, used by the high-amplitude
+    # rung's nonlinearity check (3% vs 5%).
+    A2, B2, _ = driven_post.fit_fundamental(ts, clean_ys, 2.0 * drive_f)
+    A3, B3, _ = driven_post.fit_fundamental(ts, clean_ys, 3.0 * drive_f)
+    harmonic_2 = math.hypot(A2, B2)
+    harmonic_3 = math.hypot(A3, B3)
 
     # the off-tail noise floor: the drive is off after stop_time; the
     # chamber's own broadband ripple is the level the lock-in must clear.
@@ -274,12 +290,6 @@ def compute_frequency(rows, mod, freq):
             "clean_samples": len(clean),
             "transient_samples_dropped": dropped,
             "clean_periods": (clean[-1][0] - clean[0][0]) * drive_f,
-            # the secular re-equilibration drift removed before the periodic
-            # fit (detrend_linear), recorded so the lock-in is reproducible and
-            # the drift is visible, not hidden. the chamber's mean climbs this
-            # much over the clean window as the quasi-1D seed relaxes toward
-            # its equilibrium; it is aperiodic and not part of the transfer
-            # function, so it is removed, and the amount removed is reported.
             "drift_removed_slope_kg_s_per_s": drift_slope,
             "drift_removed_total_kg_s": drift_total,
             "drift_removed_pct_of_mean": drift_total / clean_mean * 100.0,
@@ -290,6 +300,10 @@ def compute_frequency(rows, mod, freq):
             "amplitude_pct_of_mean": lockin_amp / clean_mean * 100.0,
             "phase_vs_drive_deg": lockin_phase_deg,
             "fit_is_detrended": True,
+            "harmonic_2_kg_s": harmonic_2,
+            "harmonic_2_pct_of_mean": harmonic_2 / clean_mean * 100.0,
+            "harmonic_3_kg_s": harmonic_3,
+            "harmonic_3_pct_of_mean": harmonic_3 / clean_mean * 100.0,
         },
         "off_tail": {
             "samples": len(off),
@@ -336,7 +350,6 @@ def fit_n_tau(freqs_hz, gains, phases_deg):
     slope = sxy / sxx if sxx > 0 else 0.0
     tau = -2.0 * slope
     intercept = mp - slope * mo
-    # n per frequency at the fitted tau, then the mean
     ns = []
     for o, g in zip(omegas, gains):
         s = abs(math.sin(o * tau / 2.0))
@@ -352,17 +365,18 @@ def fit_n_tau(freqs_hz, gains, phases_deg):
     }
 
 
-def assemble(per_freq):
+def assemble(per_freq, drive_amp=DRIVE_AMPLITUDE):
     """the transfer function and the resolve/unresolve verdict."""
     # |G(f)| = relative mass-flow response per unit relative pressure drive.
-    # the drive is a*sin(wt) on pt (relative amplitude a = 0.01); the
-    # response is the lock-in amplitude over the clean mean. the ratio is the
-    # dimensionless gain; the phase rides alongside.
+    # the drive is a*sin(wt) on pt (relative amplitude a); the response is
+    # the lock-in amplitude over the clean mean. the ratio is the dimensionless
+    # gain; the phase rides alongside. normalizing by --drive-amp keeps gains
+    # comparable across the 1% / 3% / 5% rungs.
     for rec in per_freq:
         amp = rec["lockin"]["amplitude_kg_s"]
         mean = rec["lockin"]["mean_mdot_kg_s"]
         rec["transfer"] = {
-            "gain_relative": (amp / mean) / DRIVE_AMPLITUDE,
+            "gain_relative": (amp / mean) / drive_amp,
             "phase_vs_drive_deg": rec["lockin"]["phase_vs_drive_deg"],
         }
 
@@ -403,11 +417,19 @@ def assemble(per_freq):
             f"(phase intercept {math.degrees(n_tau_fit['phase_intercept_rad']):.1f} deg)"
         )
     else:
+        # the withheld reason names the rung's own amplitude: the #65 sweep
+        # holds PR #61's 1% throughout, the high-amplitude rung drives at
+        # its commissioned 3% / 5% and says so instead of borrowing the
+        # 1% sentence.
+        if abs(drive_amp - 0.01) < 1e-12:
+            amp_note = "the amplitude is held at PR #61's 1% throughout"
+        else:
+            amp_note = f"this rung drives at a = {drive_amp * 100:.0f}%"
         n_tau = (
             "withheld: the response stays at the chamber's own broadband "
             "level at every swept frequency; resolving it needs a "
             "higher-amplitude or longer-record study that is a separate "
-            "decision (the amplitude is held at PR #61's 1% throughout)"
+            f"decision ({amp_note})"
         )
 
     return {
@@ -438,22 +460,43 @@ def assemble(per_freq):
 
 
 def main():
-    freqs = sweep_frequencies()
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--sweep-dir", default=SWEEP_DIR,
+                    help=f"receipts sweep dir holding per-frequency subdirs "
+                         f"(default {SWEEP_DIR})")
+    ap.add_argument("--drive-amp", type=float, default=DRIVE_AMPLITUDE,
+                    help=f"drive amplitude used to normalize |G| (default {DRIVE_AMPLITUDE})")
+    ap.add_argument("--case-template", default="case-sweep-{f}.toml",
+                    help="case toml pattern per frequency, {f} replaced by the "
+                         "integer frequency (default case-sweep-{f}.toml)")
+    args = ap.parse_args()
+
+    sweep_dir = args.sweep_dir
+    drive_amp = args.drive_amp
+    freqs = sweep_frequencies(sweep_dir)
     if not freqs:
-        print("no swept frequencies found under receipts/sweep/", file=sys.stderr)
+        print(f"no swept frequencies found under {sweep_dir}", file=sys.stderr)
         return 2
-    per_freq = [analyze_frequency(f) for f in freqs]
-    summary = assemble(per_freq)
+    per_freq = []
+    for f in freqs:
+        ftag = str(int(round(f)))
+        case_path = os.path.join(HERE, args.case_template.replace("{f}", ftag))
+        rows = read_history(os.path.join(sweep_dir, ftag, "history.csv"))
+        mod = read_modulation(case_path)
+        per_freq.append(compute_frequency(rows, mod, f, drive_amp))
+    summary = assemble(per_freq, drive_amp)
     sweep = {
         "case": "combustion-stability frequency sweep",
-        "drive_amplitude": DRIVE_AMPLITUDE,
+        "drive_amplitude": drive_amp,
         "transient_steps_dropped": TRANSIENT_STEPS,
         "frequencies_hz": freqs,
         "per_frequency": per_freq,
         "summary": summary,
     }
-    os.makedirs(SWEEP_DIR, exist_ok=True)
-    with open(SWEEP_JSON, "w") as handle:
+    os.makedirs(sweep_dir, exist_ok=True)
+    out = os.path.join(sweep_dir, "sweep.json")
+    with open(out, "w") as handle:
         json.dump(sweep, handle, indent=2)
         handle.write("\n")
     v = summary["verdict"]
@@ -463,7 +506,7 @@ def main():
           f"(threshold {RESOLVE_SNR})")
     print(f"  peak: {v['peak_criterion']} (threshold {RESOLVE_PEAK}x)")
     print(f"  n-tau: {v['n_tau']}")
-    print(f"wrote {SWEEP_JSON}")
+    print(f"wrote {out}")
     return 0
 
 
