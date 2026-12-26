@@ -1,0 +1,53 @@
+{
+  "binary": "/home/ebarleb/Bots/nuFor-meridian/target/release/nufor",
+  "ranks": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "repeats": 3,
+  "lanes": {
+    "body": {
+      "final_time": "0.004",
+      "rows": [
+        {
+          "ranks": 1,
+          "steps": [
+            547
+          ],
+          "best_s": 36.504,
+          "median_s": 36.525,
+          "speedup": 1.0
+        },
+        {
+          "ranks": 2,
+          "steps": [
+            547
+          ],
+          "best_s": 20.059,
+          "median_s": 20.131,
+          "speedup": 1.82
+        },
+        {
+          "ranks": 4,
+          "steps": [
+            547
+          ],
+          "best_s": 16.805,
+          "median_s": 16.872,
+          "speedup": 2.172
+        },
+        {
+          "ranks": 8,
+          "steps": [
+            547
+          ],
+          "best_s": 22.234,
+          "median_s": 23.022,
+          "speedup": 1.642
+        }
+      ]
+    }
+  }
+}
