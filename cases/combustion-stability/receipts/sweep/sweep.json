@@ -42,7 +42,11 @@
         "amplitude_kg_s": 0.0026793656994586685,
         "amplitude_pct_of_mean": 0.0700290293343788,
         "phase_vs_drive_deg": 261.11275980988813,
-        "fit_is_detrended": true
+        "fit_is_detrended": true,
+        "harmonic_2_kg_s": 0.0008727109134694744,
+        "harmonic_2_pct_of_mean": 0.02280953965042318,
+        "harmonic_3_kg_s": 0.001499338275336528,
+        "harmonic_3_pct_of_mean": 0.03918733605006288
       },
       "off_tail": {
         "samples": 48,
@@ -95,7 +99,11 @@
         "amplitude_kg_s": 0.0019377742958679408,
         "amplitude_pct_of_mean": 0.05084184574957214,
         "phase_vs_drive_deg": -37.82025772398532,
-        "fit_is_detrended": true
+        "fit_is_detrended": true,
+        "harmonic_2_kg_s": 0.005058700829852599,
+        "harmonic_2_pct_of_mean": 0.13272633857979824,
+        "harmonic_3_kg_s": 0.004397882777478581,
+        "harmonic_3_pct_of_mean": 0.11538829794267433
       },
       "off_tail": {
         "samples": 48,
@@ -148,7 +156,11 @@
         "amplitude_kg_s": 0.0033186068201878326,
         "amplitude_pct_of_mean": 0.08724764215537084,
         "phase_vs_drive_deg": 187.51338564992122,
-        "fit_is_detrended": true
+        "fit_is_detrended": true,
+        "harmonic_2_kg_s": 0.004137345946296377,
+        "harmonic_2_pct_of_mean": 0.10877265616389273,
+        "harmonic_3_kg_s": 0.009298532858527992,
+        "harmonic_3_pct_of_mean": 0.24446254448572785
       },
       "off_tail": {
         "samples": 48,

@@ -417,11 +417,19 @@ def assemble(per_freq, drive_amp=DRIVE_AMPLITUDE):
             f"(phase intercept {math.degrees(n_tau_fit['phase_intercept_rad']):.1f} deg)"
         )
     else:
+        # the withheld reason names the rung's own amplitude: the #65 sweep
+        # holds PR #61's 1% throughout, the high-amplitude rung drives at
+        # its commissioned 3% / 5% and says so instead of borrowing the
+        # 1% sentence.
+        if abs(drive_amp - 0.01) < 1e-12:
+            amp_note = "the amplitude is held at PR #61's 1% throughout"
+        else:
+            amp_note = f"this rung drives at a = {drive_amp * 100:.0f}%"
         n_tau = (
             "withheld: the response stays at the chamber's own broadband "
             "level at every swept frequency; resolving it needs a "
             "higher-amplitude or longer-record study that is a separate "
-            "decision (the amplitude is held at PR #61's 1% throughout)"
+            f"decision ({amp_note})"
         )
 
     return {
