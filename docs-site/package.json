@@ -53,7 +53,7 @@
     "@quartz-community/content-index": "^0.1.0",
     "@quartz-community/content-meta": "^1.0.2",
     "@quartz-community/content-page": "^0.1.0",
-    "@quartz-community/crawl-links": "^0.1.0",
+    "@quartz-community/crawl-links": "^1.1.2",
     "@quartz-themes/core": "^1.0.0",
     "@quartz-community/created-modified-date": "^0.1.0",
     "@quartz-community/darkmode": "^0.1.0",
