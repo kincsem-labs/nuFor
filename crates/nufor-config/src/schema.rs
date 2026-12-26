@@ -217,6 +217,13 @@ pub struct Physics {
     /// means a constant reservoir, the historic behaviour.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tank_feed: Option<TankFeedSpec>,
+    /// the Lagrangian liquid-injection (droplet) spray block: a dilute
+    /// point-particle carrier that evaporates on the Godsave/Spalding d^2
+    /// law and composes the vapor's mass, energy and species onto the
+    /// gas (`nufor_core::spray`). absent means no spray, the historic
+    /// behaviour. the lane rides the axisymmetric combustion march only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spray: Option<SpraySpec>,
 }
 
 impl Physics {
@@ -275,6 +282,162 @@ pub struct TankFeedSpec {
 
 fn default_polytrope() -> f64 {
     1.0
+}
+
+/// the coupling mode of a spray block.
+///
+/// - `inject`: the full two-way coupling — parcels evaporate on the d^2
+///   law and the vapor composes onto the gas (mass, energy, species).
+/// - `inert`: parcels are carried but do not evaporate. with no momentum
+///   channel (the note's honest gap), inert droplets produce no gas
+///   coupling at all, so this leg is bitwise equal to `no-inject`: the
+///   receipt that the momentum channel is absent.
+/// - `off`: the block is present but no parcels ride. the march is
+///   bitwise identical to a case with no spray block at all.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum SprayMode {
+    #[default]
+    #[serde(rename = "inject")]
+    Inject,
+    #[serde(rename = "inert")]
+    Inert,
+    #[serde(rename = "off")]
+    Off,
+}
+
+/// the liquid-injection (droplet) spray block of a case.
+///
+/// the lane is the Lagrangian point-particle carrier of
+/// `nufor_core::spray` (#67): each parcel holds a position, a diameter
+/// and a liquid temperature, evaporates on the Godsave/Spalding d^2 law
+/// with the TAB breakup oscillator, and the vapor composes onto the gas
+/// through the blown-in film's deposit-loop surface (`apply_spray_sources`).
+/// the momentum (drag) exchange is the note's honest open gap: not
+/// composed, and the inert-leg identity is the receipt that it is absent.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SpraySpec {
+    /// the coupling mode (see [`SprayMode`]). default `inject`.
+    #[serde(default)]
+    pub mode: SprayMode,
+    /// initial droplet diameter, m.
+    pub d0_m: f64,
+    /// the number of parcels on the injection lattice. the lattice is the
+    /// integer-square-root column count times itself, so a case that asks
+    /// for a non-square count gets the largest square lattice that fits;
+    /// the receipt reports the count that actually rode.
+    pub n_parcels: usize,
+    /// the gas-phase mass diffusivity of fuel vapour into the gas, m2/s.
+    /// enters the burning-rate constant K through the Spalding transfer.
+    pub diffusivity_m2_s: f64,
+    /// the fuel vapour mass fraction at the droplet surface. the Spalding
+    /// transfer number reads it; it must stay below one (the surface is
+    /// not pure fuel vapour, or the transfer number diverges).
+    pub y_surface: f64,
+    /// the mechanism species the vapor enters as, by name ("H2" by
+    /// default, so the vapor burns through the hydrogen mechanism the
+    /// chamber already runs).
+    #[serde(
+        default = "default_vapor_species",
+        skip_serializing_if = "is_default_vapor_species"
+    )]
+    pub vapor_species: String,
+    /// the liquid fuel's properties, held constant across the droplet's
+    /// life (the d^2-law and TAB both assume constant properties).
+    pub fuel: SprayFuelSpec,
+}
+
+fn default_vapor_species() -> String {
+    "H2".to_string()
+}
+
+fn is_default_vapor_species(s: &str) -> bool {
+    s == "H2"
+}
+
+/// the liquid fuel's properties of a spray block.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SprayFuelSpec {
+    /// liquid density, kg/m3.
+    pub rho_l: f64,
+    /// latent heat of vaporization, J/kg.
+    pub latent_heat: f64,
+    /// liquid specific heat at constant pressure, J/(kg K).
+    pub cp_l: f64,
+    /// surface tension, N/m. drives the TAB restoring force.
+    pub surface_tension: f64,
+    /// liquid viscosity, Pa s. drives the TAB damping.
+    pub viscosity_l: f64,
+    /// molar mass, kg/mol.
+    pub molar_mass: f64,
+    /// the boiling (surface) temperature, K.
+    pub boiling_temperature: f64,
+}
+
+impl SpraySpec {
+    /// the semantic problems with the spray block; empty means legal.
+    ///
+    /// every droplet quantity must be positive and finite, the surface
+    /// vapour fraction must stay below one (the Spalding transfer
+    /// number diverges at one), and the fuel's seven properties must
+    /// all be positive and finite, mirroring
+    /// `nufor_core::spray::LiquidFuel::validate`. the lane rejects a
+    /// case that would silently mis-evaporate rather than clamping it.
+    pub fn problems(&self) -> Vec<String> {
+        let mut problems = Vec::new();
+        if !self.d0_m.is_finite() || self.d0_m <= 0.0 {
+            problems.push(format!(
+                "physics.spray.d0_m must be a positive finite diameter in metres (got {})",
+                self.d0_m
+            ));
+        }
+        if self.n_parcels == 0 {
+            problems.push("physics.spray.n_parcels must be >= 1".to_owned());
+        }
+        if !self.diffusivity_m2_s.is_finite() || self.diffusivity_m2_s <= 0.0 {
+            problems.push(format!(
+                "physics.spray.diffusivity_m2_s must be a positive finite diffusivity in m2/s \
+                 (got {})",
+                self.diffusivity_m2_s
+            ));
+        }
+        if !self.y_surface.is_finite() || self.y_surface < 0.0 || self.y_surface >= 1.0 {
+            problems.push(format!(
+                "physics.spray.y_surface must be finite and in [0, 1) (got {}); the surface is \
+                 not pure fuel vapour, or the Spalding transfer number diverges",
+                self.y_surface
+            ));
+        }
+        if self.vapor_species.trim().is_empty() {
+            problems.push("physics.spray.vapor_species must name a mechanism species".to_owned());
+        }
+        self.fuel.problems("physics.spray.fuel", &mut problems);
+        problems
+    }
+}
+
+impl SprayFuelSpec {
+    /// the semantic problems with the fuel's seven properties; every one
+    /// must be positive and finite. the prefix names the stanza the
+    /// problems are reported under.
+    fn problems(&self, prefix: &str, problems: &mut Vec<String>) {
+        for (name, value) in [
+            ("rho_l", self.rho_l),
+            ("latent_heat", self.latent_heat),
+            ("cp_l", self.cp_l),
+            ("surface_tension", self.surface_tension),
+            ("viscosity_l", self.viscosity_l),
+            ("molar_mass", self.molar_mass),
+            ("boiling_temperature", self.boiling_temperature),
+        ] {
+            if !value.is_finite() || value <= 0.0 {
+                problems.push(format!(
+                    "{prefix}.{name} must be positive and finite (got {value})"
+                ));
+            }
+        }
+    }
 }
 
 /// the sa turbulence block of a rans_2d_sa case.

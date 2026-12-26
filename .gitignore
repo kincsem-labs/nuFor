@@ -60,6 +60,11 @@ cases/**/snapshots.csv
 # the curvilinear serial-twin byte gate audits its committed reference
 # field the same way, so that record stays in the tree.
 !cases/curv-axi-twin/receipts/reference.vtk
+# the CLI composed engine-injection gate audits the inert and off legs'
+# marched field for the momentum-gap identity (byte-identical vtk), so those
+# two committed fields stay in the tree, same precedent.
+!cases/liquid-injection/engine-injection-cli/engine-injection-cli-inert.vtk
+!cases/liquid-injection/engine-injection-cli/engine-injection-cli-off.vtk
 # the combustion-stability settle receipt audits the committed verdict of
 # its own run, so that record stays in the tree.
 !cases/combustion-stability/receipts/settle/run-log.csv
