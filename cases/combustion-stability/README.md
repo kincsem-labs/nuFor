@@ -74,10 +74,16 @@ floor (no peak is fabricated), and the Crocco n-tau round-trip (PROVENANCE
 section 8.4).
 
 What this case does NOT claim: a resolved resonant gain or an n-tau pair.
-The sweep ran at 1200, 2400 and 3600 Hz and the response stays at the
-chamber's own broadband level at every frequency (best SNR 0.56 against a
-2.0 threshold), so the gain and the pair stay withheld. Resolving them
-needs a separate higher-amplitude or longer-record study; the amplitude is
-not raised here. This rung gates the drive contract, the bounded response,
-the growth-rate sign, and the sweep's honest negative. The receipts and
-the full accounting live in PROVENANCE.md (section 8 for the sweep).
+The sweep ran at 1200, 2400 and 3600 Hz at a = 1% and the response stays
+at the chamber's own broadband level at every frequency (best SNR 0.56
+against a 2.0 threshold), so the gain and the pair stay withheld. The
+high-amplitude rung then ran the same contract at the commissioned
+a = 3% and 5% (1200/2400 Hz, 4 clean periods): still unresolved at both
+amplitudes — the 5% ring clears the SNR bar (2.25) but shows no peak,
+and the harmonic check certifies the response stays linear over
+3%..5% (harmonic amplitudes amplitude-invariant: no saturation at 5%).
+Resolving them needs a multi-frequency bracket at a = 5% or a longer
+record. This rung gates the drive contract, the bounded response, the
+growth-rate sign, and the sweeps' honest negatives. The receipts and the
+full accounting live in PROVENANCE.md (section 8 for the sweep, section 9
+for the high-amplitude rung).

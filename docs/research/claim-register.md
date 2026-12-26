@@ -245,6 +245,19 @@ bulk or feed-coupled, not the fundamental longitudinal mode, and its
 character is not identified here. No published mode frequency exists for
 this geometry, so the mode comparison stays own-derived.
 
+### Combustion stability: the high-amplitude rung (a = 3% / 5%)
+
+The same driven contract at the goal owner's commissioned amplitudes (3%
+headline, 5% nonlinear-probe bracket) at 1200/2400 Hz with 4 clean periods
+each. PROVENANCE.md section 9.
+
+| claim | value | source | state |
+|---|---|---|---|
+| ha transfer function | \|G\| = 0.0655/0.0516 (a=3%) and 0.0723/0.0559 (a=5%) at 1200/2400 Hz, phase +255/-87 and +263/-86 deg, lock-in over 4 clean periods | `cases/combustion-stability/receipts/ha-sweep/ha{3,5}/sweep.json` | measured |
+| ha resolve verdict | unresolved at both amplitudes: ha3 best SNR 1.40 < 2.0; ha5 ring SNR 2.25 >= 2.0 but peak fails (\|G\| 0.0723 vs median 0.0641, 1.13x < 1.5x); SNR scales with amplitude (ratio 1.61 vs 1.67), not a resonance | same | gated |
+| ha harmonic check: 5% linear | harmonic amplitudes amplitude-invariant across 3%->5% (h2 0.00126->0.00129, h3 0.00049->0.00044 kg/s at 1200 Hz): broadband floor, not distortion products; 5% does NOT saturate nonlinearly; response linear over the commissioned range | same + `cases/combustion-stability/PROVENANCE.md` sec 9.2 | measured |
+| fitted n-tau pair, ha rung | withheld: 2-point Crocco fit degenerate, phase intercept ~500 deg off pi/2 at both amplitudes; a 3+-point sweep at a=5% or a longer record would resolve | same | withheld |
+
 ## Scale and momentum
 
 Not published, tracked so the distinction is explicit.

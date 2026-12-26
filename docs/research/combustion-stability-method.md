@@ -19,7 +19,7 @@ Three buckets, each with a receipt. "Possible today" means the observable or mac
 | possible today | acoustic feedback through the real-gas inflow face | `solver2d.rs:172-176` |
 | possible today | absorbing sponge band | `SpongeSpec` `schema.rs:634` |
 | possible today | five wall conditions on one chamber | `cases/engine-wall-bracket/` |
-| swept, gain still open | driven n-tau gain and phase | drive ships (`boundaries.modulation`); three-frequency sweep ran, gain stays withheld: unresolved at a=1% `cases/combustion-stability/PROVENANCE.md` sec 8 |
+| swept, gain still open | driven n-tau gain and phase | drive ships (`boundaries.modulation`); three-frequency sweep ran at a=1% and the high-amplitude rung at a=3%/5%; gain stays withheld: unresolved at every amplitude tried, response linear over 3%..5% (harmonics amplitude-invariant) `cases/combustion-stability/PROVENANCE.md` sec 8-9 |
 | gated | growth-rate sign under drive | decay at the ring: off-tail qualifies, 1.05 sigma `cases/combustion-stability/gates.py` |
 | needs new physics | transverse modes | lane is 2D axisymmetric, no azimuth `combustion_march.rs:388` |
 | needs new physics | feedline / chug coupling | tank feed is a lumped blowdown, no line lag `main.rs:1563-1568` |
@@ -36,10 +36,16 @@ negative control is held bit-identically by
 sweep below has now run at three frequencies (1200, 2400, 3600 Hz), and
 the gain and the n-tau pair stay withheld: the response sits at the
 chamber's own broadband level at every swept frequency, so nothing
-resolves above the ring at a = 1% drive. That is an honest negative,
-not a stalled rung; resolving the gain needs a separate higher-amplitude
-or longer-record study (`cases/combustion-stability/PROVENANCE.md`
-sec 8).
+resolves above the ring at a = 1% drive. The higher-amplitude rung has
+now run too (a = 3% and 5%, 1200/2400 Hz, 4 clean periods): still
+unresolved at both amplitudes — the 5% ring clears the SNR bar (2.25 vs
+2.0) but shows no peak, the SNR gain tracks the amplitude (a linear
+response, not a resonance), and the harmonic check certifies the response
+stays linear over 3%..5% (harmonic amplitudes amplitude-invariant: no
+saturation at 5%). That is an honest negative, not a stalled rung;
+resolving the gain needs a multi-frequency bracket at a = 5% (three or
+more points for a non-degenerate Crocco phase line) or a longer record
+(`cases/combustion-stability/PROVENANCE.md` sec 8-9).
 
 ## Method: the response-function family
 
@@ -129,18 +135,23 @@ Negative controls, each must bite:
 
 Shape only, per the register's own header and vocabulary ([[research/claim-register|the register]]). No values until a gate exists; rows land in the same commit as their gate, never before.
 
-The driven rung and the frequency sweep have landed:
-`cases/combustion-stability/`. The register rows that exist now are in
-[[research/claim-register|the register]] (Combustion stability: the
-driven rung); the ring-frequency and n-tau rows below stay withheld, now
-on the sweep's own receipts: the response sits at the chamber's own
-broadband level at every swept frequency, so nothing resolves above the
-ring at a = 1% drive.
+The driven rung, the frequency sweep and the high-amplitude rung have
+landed: `cases/combustion-stability/`. The register rows that exist now
+are in [[research/claim-register|the register]] (Combustion stability:
+the driven rung and the high-amplitude rung); the ring-frequency and
+n-tau rows below stay withheld, now on the sweeps' own receipts: the
+response sits at the chamber's own broadband level at every swept
+frequency and every amplitude tried (1%, 3%, 5%), so nothing resolves
+above the ring. The 5% rung's harmonic check additionally certifies the
+response stays linear over 3%..5% (harmonic amplitudes
+amplitude-invariant), so the linear-fit machinery is not invalidated at
+the top of the commissioned range — it simply sees no resonance.
 
 | claim | value | source | state |
 |---|---|---|---|
-| chamber ring frequency, driven | withheld: the sweep ran (1200/2400/3600 Hz), best SNR 0.56 vs the 2.0 threshold; still unresolvable at a=1% drive | `cases/combustion-stability/receipts/sweep/sweep.json` | withheld |
-| fitted n-tau pair | withheld: the sweep found no resonant peak to fit; resolving it needs a separate higher-amplitude or longer-record study | same | withheld |
+| chamber ring frequency, driven | withheld: the sweep ran (1200/2400/3600 Hz at a=1%, 1200/2400 Hz at a=3%/5%), best SNR 0.56 (a=1%) / 1.40 (a=3%) / 2.25 (a=5%, peak fails) vs the 2.0 threshold + 1.5x peak rule; still unresolvable at every amplitude tried | `cases/combustion-stability/receipts/sweep/sweep.json`, `receipts/ha-sweep/ha{3,5}/sweep.json` | withheld |
+| fitted n-tau pair | withheld: no resonant peak to fit at any amplitude; the 2-point Crocco fit at a=3%/5% is degenerate (phase intercept ~500 deg off pi/2); resolving it needs a 3+-point sweep at a=5% or a longer record | same | withheld |
+| response linear over 3%..5% | harmonic amplitudes amplitude-invariant across the step (h2 0.00126->0.00129, h3 0.00049->0.00044 kg/s at 1200 Hz): broadband floor, not distortion; no saturation at 5%; \|G\| +10% over a +67% drive step | `cases/combustion-stability/PROVENANCE.md` sec 9.2 | measured |
 | growth-rate sign at the ring | decay: off-tail trailing 12 qualifies, 1.05 sigma vs 2.0 tolerance | `cases/combustion-stability/gates.py` | gated |
 
 ## Citations
