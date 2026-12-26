@@ -1,0 +1,20 @@
+viewer: http://127.0.0.1:8062/  (live case console)
+viewer: http://127.0.0.1:8063/  (live case console)
+GRIP    1 -6.91118762E+04 -4.04856958E-04 -6.08054785E+26 -1.74105307E+05
+GRIP    3 -1.96671894E+04  1.85142255E-02 -1.08379626E+06 -1.74105307E+05
+GRIP   61 -6.91118762E+04 -4.04856958E-04 -6.08054785E+26 -1.74105307E+05
+GRIP    1  2.34004200E+04 -8.29361579E-04 -4.46960763E+25 -1.74105307E+05
+GRIP   61  2.34004200E+04 -8.29361579E-04 -4.46960763E+25 -1.74105307E+05
+GRIP  121  2.34004200E+04 -8.29361579E-04 -4.46960763E+25 -1.74105307E+05
+case ramjet-duct (ramjet-20-nochem.toml) [mpi comb li2004]
+thin: 2d, 120x16
+steps: 20
+time: 0.0000
+wall: 2.033s
+wrote: ./ramjet-duct.vtk
+wrote: run-log.txt
+report: ramjet-duct-report.html
+viewer closed with the run; reopen: nufor watch ramjet-20-nochem.toml
+report: ramjet-duct-report.html
+viewer closed with the run; reopen: nufor watch ramjet-20-nochem.toml
+np=2 chem=off wall=2.17

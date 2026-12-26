@@ -902,9 +902,10 @@ thread_local! {
     static ADHOC_MAX_STEPS: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
 }
 
-/// set on engine-lane worker ranks (non-root under mpirun) before they
-/// leave the axi runner: the report belongs to the writer, so these ranks
-/// must not race rank 0 onto the same html path.
+/// set on worker ranks that stand down early under mpirun (the axi
+/// engine lane, the o-grid guard, the planar combustion fallback) before
+/// they leave the runner: the report belongs to the writer, so these
+/// ranks must not race rank 0 onto the same html path.
 static ENGINE_WORKER_EXIT: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
@@ -3121,7 +3122,35 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
     // annular+body stay refused on the serial rust lane.
     // the mpi combustion lane serves the li2004 9-species mechanism only;
     // gri30 stays on the serial rust lane and must refuse loudly here.
-    if mpi_launched() && matches!(model, ThermoModel::Combustion { .. }) {
+    // the lane's fortran core (nuforcombmpi.f90) is annular-only: its
+    // conservative update r-weights the radial flux by the face radii and
+    // carries a p/rc source. a planar grid's faces_y are y-coordinates, so
+    // the innermost face radius collapses toward zero and that source runs
+    // away -- measured on cases/ramjet-duct (euler_2d, y0 = 0), the np=1
+    // march blows peak pressure to 5.87e8 Pa (~26000x the 22.4 kPa seed,
+    // direct field readout in cases/mpi-hardening/receipts) and clamps
+    // negative density (the GRIP guard) at the inflow, at every rank
+    // count. there is no planar mpi combustion kernel, so a planar case is
+    // not claimed by this lane: it falls through to the serial rank-0 march
+    // below, the #56 one-writer idiom.
+    let comb_mpi = mpi_launched() && matches!(model, ThermoModel::Combustion { .. });
+    let comb_annular = g.faces_y.first().is_some_and(|r| *r > 0.0);
+    if comb_mpi && !comb_annular {
+        // the #56 one-writer idiom: rank 0 announces the fallback and
+        // marches; the non-root ranks stand down here, before they can
+        // race rank 0 onto the report html, and flag the exit so the
+        // outer report block stays the writer's alone.
+        if mpi_rank().unwrap_or(0) != 0 {
+            ENGINE_WORKER_EXIT.store(true, std::sync::atomic::Ordering::Release);
+            mpi_shutdown();
+            return 0;
+        }
+        eprintln!(
+            "no mpi lane serves planar combustion (the li2004 core is annular-only); \
+             falling back to the serial rank-0 march"
+        );
+    }
+    if comb_mpi && comb_annular {
         let mech = cfg.physics.mechanism_name();
         if mech != "li2004-h2" {
             eprintln!(

@@ -1,0 +1,56 @@
+viewer: http://127.0.0.1:8062/  (live case console)
+viewer: http://127.0.0.1:8063/  (live case console)
+viewer: http://127.0.0.1:8064/  (live case console)
+viewer: http://127.0.0.1:8065/  (live case console)
+viewer: http://127.0.0.1:8066/  (live case console)
+viewer: http://127.0.0.1:8067/  (live case console)
+viewer: http://127.0.0.1:8068/  (live case console)
+viewer: http://127.0.0.1:8069/  (live case console)
+GRIP  226  1.29292604E+04  1.09143685E-02  3.82210312E+05  2.12627395E+07
+GRIP  226  1.29292604E+04  1.09143685E-02  3.82210312E+05  2.12627395E+07
+GRIP    1 -6.91118761E+04 -4.04856951E-04 -6.08054784E+26 -1.74105307E+05
+GRIP    3 -1.96671893E+04  1.85142255E-02 -1.08379625E+06 -1.74105307E+05
+GRIP    1 -6.91118761E+04 -4.04856951E-04 -6.08054784E+26 -1.74105307E+05
+GRIP    1 -6.91118761E+04 -4.04856951E-04 -6.08054784E+26 -1.74105307E+05
+GRIP    3 -1.96671893E+04  1.85142255E-02 -1.08379625E+06 -1.74105307E+05
+GRIP    1 -6.91118761E+04 -4.04856951E-04 -6.08054784E+26 -1.74105307E+05
+GRIP    3 -1.96671893E+04  1.85142255E-02 -1.08379625E+06 -1.74105307E+05
+GRIP   16 -6.91118761E+04 -4.04856951E-04 -6.08054784E+26 -1.74105307E+05
+GRIP    3 -1.96671893E+04  1.85142255E-02 -1.08379625E+06 -1.74105307E+05
+GRIP   16 -6.91118761E+04 -4.04856951E-04 -6.08054784E+26 -1.74105307E+05
+GRIP    1 -6.91118761E+04 -4.04856951E-04 -6.08054784E+26 -1.74105307E+05
+GRIP    1 -6.91118761E+04 -4.04856951E-04 -6.08054784E+26 -1.74105307E+05
+GRIP    3 -1.96671893E+04  1.85142255E-02 -1.08379625E+06 -1.74105307E+05
+GRIP    3 -1.96671893E+04  1.85142255E-02 -1.08379625E+06 -1.74105307E+05
+GRIP   16 -6.91118761E+04 -4.04856951E-04 -6.08054784E+26 -1.74105307E+05
+GRIP   16 -6.91118761E+04 -4.04856951E-04 -6.08054784E+26 -1.74105307E+05
+GRIP    1 -6.91118761E+04 -4.04856951E-04 -6.08054784E+26 -1.74105307E+05
+GRIP    3 -1.96671893E+04  1.85142255E-02 -1.08379625E+06 -1.74105307E+05
+GRIP   16 -6.91118761E+04 -4.04856951E-04 -6.08054784E+26 -1.74105307E+05
+GRIP    1  2.34004200E+04 -8.29361572E-04 -4.46960761E+25 -1.74105307E+05
+GRIP   16  2.34004200E+04 -8.29361572E-04 -4.46960761E+25 -1.74105307E+05
+GRIP   31  2.34004200E+04 -8.29361572E-04 -4.46960761E+25 -1.74105307E+05
+case ramjet-duct (ramjet-20-nochem.toml) [mpi comb li2004]
+thin: 2d, 120x16
+steps: 20
+time: 0.0000
+wall: 2.298s
+wrote: ./ramjet-duct.vtk
+wrote: run-log.txt
+report: ramjet-duct-report.html
+viewer closed with the run; reopen: nufor watch ramjet-20-nochem.toml
+report: ramjet-duct-report.html
+viewer closed with the run; reopen: nufor watch ramjet-20-nochem.toml
+report: ramjet-duct-report.html
+viewer closed with the run; reopen: nufor watch ramjet-20-nochem.toml
+report: ramjet-duct-report.html
+viewer closed with the run; reopen: nufor watch ramjet-20-nochem.toml
+report: ramjet-duct-report.html
+viewer closed with the run; reopen: nufor watch ramjet-20-nochem.toml
+report: ramjet-duct-report.html
+viewer closed with the run; reopen: nufor watch ramjet-20-nochem.toml
+report: ramjet-duct-report.html
+viewer closed with the run; reopen: nufor watch ramjet-20-nochem.toml
+report: ramjet-duct-report.html
+viewer closed with the run; reopen: nufor watch ramjet-20-nochem.toml
+np=8 chem=off wall=2.46

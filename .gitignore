@@ -55,6 +55,9 @@ cases/**/__pycache__/
 !cases/cylinder-stagnation-fay/run-log-refined.csv
 # the ramjet-duct gate audits its committed run-log record the same way.
 !cases/ramjet-duct/receipts/run-log.csv
+# the ramjet-flowpath conservation audit re-derives its settledness verdict
+# from the committed run-log record, same as the duct.
+!cases/ramjet-flowpath/receipts/run-log.csv
 # the snapshots index only names gitignored vtk fields; keep it out.
 cases/**/snapshots.csv
 # the curvilinear serial-twin byte gate audits its committed reference

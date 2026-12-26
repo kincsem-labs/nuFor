@@ -1,0 +1,23 @@
+{
+  "tag": "ramjet-flowpath-thrust",
+  "convention": "momentum-plus-pressure thrust at the exit plane; ambient = flight freestream static p; Isp on the H2 fuel mass flow (air-breathing)",
+  "inlet_rho_kg_m3": 0.05807200929152149,
+  "inlet_u_m_s": 2083.132256963057,
+  "ambient_p_pa": 20000.0,
+  "exit_rho_check": null,
+  "exit_u_m_s": 1655.503,
+  "exit_p_pa": 50412.84,
+  "exit_area_m2": 0.031415926535897934,
+  "exit_col": 127,
+  "h2_mass_fraction": 0.008731,
+  "mass_flow_kg_s": 1.558625,
+  "mass_flow_inlet_check_kg_s": 2.374342,
+  "continuity_rel_error": 0.5233568048760927,
+  "gross_thrust_n": 3535.755910563018,
+  "ram_drag_n": 3246.8220140090443,
+  "net_thrust_n": 288.9338965539737,
+  "fuel_mass_flow_kg_s": 0.013608354874999997,
+  "specific_impulse_s": 2165.0712485183817,
+  "net_sign": "positive",
+  "note": "the honest march decides the sign; the doc (#58) expects positive net thrust once the nozzle expands, a bare duct (#60/#62) is net drag"
+}

@@ -258,6 +258,36 @@ each. PROVENANCE.md section 9.
 | ha harmonic check: 5% linear | harmonic amplitudes amplitude-invariant across 3%->5% (h2 0.00126->0.00129, h3 0.00049->0.00044 kg/s at 1200 Hz): broadband floor, not distortion products; 5% does NOT saturate nonlinearly; response linear over the commissioned range | same + `cases/combustion-stability/PROVENANCE.md` sec 9.2 | measured |
 | fitted n-tau pair, ha rung | withheld: 2-point Crocco fit degenerate, phase intercept ~500 deg off pi/2 at both amplitudes; a 3+-point sweep at a=5% or a longer record would resolve | same | withheld |
 
+## Ramjet flowpath (rung 3)
+
+Settled supersonic-inflow flowpath: inlet diffusion + reacting core + C-D
+nozzle, euler_axi (the planar combustion lane carries no solid restore;
+deviation logged in the case PROVENANCE). Anchors: feasibility note #58,
+bare duct #60/#62 (net drag -1894 N; this case adds the nozzle).
+
+| claim | value | source | state |
+|---|---|---|---|
+| net thrust | +288.934 N positive (gross 3535.756 N, ram 3246.822 N, Isp 2165.07 s on fuel flow); continuity caveat: the posted exit-vs-inlet mdot gap 0.5234 is a reference artifact (col 0 = inlet-shock column, subsonic at 15x freestream p); interior conserves mdot to 2.65%, exit matches interior mean to 0.62% | `cases/ramjet-flowpath/gates.py` (thrust.json re-derived bit-exactly, sign asserted) | gated |
+| exit supersonic, reacted | exit flux mach 1.596; OH max 0.035, exit H2O 0.045, N2 held at fill, species sums to 1 | same | gated |
+| energy ledger | bounded/partial, does NOT close like #62's 2.8e-5: h0 rises 38.5% freestream->col 0 (localized at the supersonic-inflow BC vs the shocked subsonic lip), col 0->exit flat 0.86% | `cases/ramjet-flowpath/receipts/audit.json`, re-derived bit-exactly by gates.py | gated (bounded verdict) |
+| settledness | quasi-steady at 8000 steps: tail rho_ratio and p_peak spreads ~1%, not converged | `cases/ramjet-flowpath/receipts/run-log.csv`, gated | gated |
+| wall heat duty | q_wall = 0 W/m^2 structural: adiabatic slip walls, inviscid, no wall temperature; not a measured heat transfer | `cases/ramjet-flowpath/receipts/wall-flux.json`, re-derived bit-exactly by gates.py | gated |
+| mesh and run record | 128x18 euler_axi, r(x) contour 81 stations (inlet throat 0.052, core 0.078, nozzle throat 0.060, exit 0.100), 8000 steps in 172.7 s wall | case files + run log | measured |
+
+## MPI hardening: planar combustion routing
+
+Narrative: `research/mpi-hardening.md`; receipts in `cases/mpi-hardening/receipts/`
+(md5 manifest `SOURCES.md5`). Pre-fix = the annular-only fortran core claimed a
+planar combustion case; post-fix = rank-0 serial fallback.
+
+| claim | value | source | state |
+|---|---|---|---|
+| pre-fix peak p on planar ramjet-duct at np=1 | 5.87e8 Pa vs serial 2.24e4 (~26000x); density clamped to GRIP floor 9.9e-6 | `combustion-bug-fields.json`, `before-np{1,2}.log`, `prefix-np1.log` | measured |
+| pre-fix wall at np=1 (chem on) | 188-295 s vs serial 0.42 s | `comb20-np1.log`, `prefix-np1.log`, `after-serial.log` | measured |
+| post-fix field vs serial | byte-identical VTK (md5 8d913cc6...) at np=1/2/4 | `combustion-bug-fields.json`, `after-np{1,2,4}.log` | measured |
+| guard contract at np=2 | exit 0, notice x1, no GRIP, one march summary, one report, field == serial; serial carries no notice | `crates/nufor-cli/tests/mpi_cli_comb_planar_guard.rs` | gated |
+| body-lane scaling (station probe, 3 repeats) | np=1 36.50 s; np=2 1.82x; np=4 2.17x; np=8 1.64x | `scaling-body.json` | measured |
+
 ## Scale and momentum
 
 Not published, tracked so the distinction is explicit.
