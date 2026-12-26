@@ -17,12 +17,17 @@ Rules and the rubric line each maps to:
   burstiness      near-uniform sentence length             (soft)
 
 A file is FLAGGED when it carries any hard finding (focal_word, em_dash,
-adverb_opener, filler) or more than --soft-max soft findings (tricolon,
-qa_pair, burstiness). The default gate is strict: hard findings must be
-zero. The soft ceiling exists so legitimate technical enumerations
-("mass, energy, and species") and the occasional genuine question do not
-fail a clean page; the negative-control fixtures in --selftest show the
-linter still bites on machine-drafted cadence.
+adverb_opener, filler) or more than --soft-max soft findings (qa_pair,
+burstiness). The default gate is strict: hard findings must be zero.
+Tricolons are ADVISORY: reported, never gating. Rubric P11 allows a
+genuine three-item enumeration of concrete nouns and forbids only the
+rhetorical praise triad; a mechanical proxy cannot tell the two apart,
+and this corpus is overwhelmingly concrete ("momentum shear, heat
+conduction, and species diffusion"). Gating on the pattern would fail
+clean technical pages, so the report carries tricolons for human review
+and the gate does not. The negative-control fixtures in --selftest show
+the linter still bites on machine-drafted cadence through the hard
+rules.
 
 docs/meta/ is exempt by default: those pages are the house-rule documents
 and necessarily quote the forbidden patterns as examples. Pass
@@ -130,7 +135,11 @@ BURST_MIN_SENTENCES = 12
 BURST_CV_FLOOR = 0.45
 
 HARD_RULES = ("focal_word", "em_dash", "adverb_opener", "filler")
-SOFT_RULES = ("tricolon", "qa_pair", "burstiness")
+# Tricolons are reported but never counted toward the gate: the pattern
+# cannot be told apart from a concrete technical enumeration mechanically,
+# and rubric P11 explicitly allows the latter. Advisory output only.
+ADVISORY_RULES = ("tricolon",)
+SOFT_RULES = ("qa_pair", "burstiness")
 
 # regexes for the structural soft rules
 TRICOLON_RE = re.compile(
@@ -256,13 +265,14 @@ def _word_count(sentence: str) -> int:
 # --------------------------------------------------------------------------
 
 class Finding:
-    __slots__ = ("rule", "line", "snippet", "hard")
+    __slots__ = ("rule", "line", "snippet", "hard", "advisory")
 
     def __init__(self, rule: str, line: int, snippet: str):
         self.rule = rule
         self.line = line
         self.snippet = snippet
         self.hard = rule in HARD_RULES
+        self.advisory = rule in ADVISORY_RULES
 
     def to_dict(self) -> dict:
         return {
@@ -270,6 +280,7 @@ class Finding:
             "line": self.line,
             "snippet": self.snippet,
             "hard": self.hard,
+            "advisory": self.advisory,
         }
 
 
@@ -369,15 +380,18 @@ def lint_text(text: str, soft_max: int = 2) -> list[Finding]:
 
 def is_flagged(findings: list[Finding], soft_max: int = 2) -> bool:
     hard = sum(1 for f in findings if f.hard)
-    soft = sum(1 for f in findings if not f.hard)
+    soft = sum(1 for f in findings if not f.hard and not f.advisory)
     return hard > 0 or soft > soft_max
 
 
 def lint_file(path: Path, soft_max: int = 2) -> tuple[bool, list[Finding]]:
+    """Lint one file. Returns (flagged, findings); flagged=True means the
+    file exceeds the threshold. An unreadable file is reported as flagged
+    with no findings so a decode error can never pass the gate silently."""
     try:
         text = path.read_text(encoding="utf-8")
     except (UnicodeDecodeError, OSError):
-        return False, []
+        return True, []
     findings = lint_text(text, soft_max)
     return is_flagged(findings, soft_max), findings
 
@@ -529,8 +543,12 @@ def main(argv: list[str] | None = None) -> int:
     total_findings = 0
     report: list[dict] = []
     for path in targets:
+        # Resolve before the ROOT comparison: relative CLI paths (e.g.
+        # "docs") fail relative_to() against an absolute ROOT, which would
+        # silently defeat the docs/meta exemption below.
+        resolved = path.resolve()
         try:
-            rel = path.relative_to(ROOT)
+            rel = resolved.relative_to(ROOT)
         except ValueError:
             rel = None
         if not args.include_meta and rel is not None \
@@ -538,7 +556,7 @@ def main(argv: list[str] | None = None) -> int:
             continue  # rule documents quote the forbidden patterns
         ok, findings = lint_file(path, args.soft_max)
         total_findings += len(findings)
-        rel = path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
+        rel = resolved.relative_to(ROOT) if resolved.is_relative_to(ROOT) else path
         if ok:
             flagged += 1
         report.append({

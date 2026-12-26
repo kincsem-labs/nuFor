@@ -176,9 +176,9 @@ def main() -> int:
     prose_flagged = 0
     prose_findings = 0
     for rel in prose_targets:
-        ok, findings = prose_lint.lint_file(rel)
+        flagged, findings = prose_lint.lint_file(rel)
         prose_findings += len(findings)
-        if not ok:
+        if flagged:
             prose_flagged += 1
             for f in findings:
                 errors.append(
