@@ -1,0 +1,23 @@
+# md5 manifest of the mpi-hardening audit receipts (2026-12-25, branch worker/meridian/mpi-hardening)
+# before-* / comb20-* / prefix-*: pre-fix binary (annular kernel on a planar grid);
+#   prefix-np1.log re-measured independently at base d8ef0f3 in a detached worktree.
+# after-* / combustion-bug-fields.json: fixed binary (rank-0 serial fallback).
+# scaling-body.json: tools/bench_mpi.py, body lane, 3 repeats, ranks 1/2/4/8, head binary.
+1249666fe2fa297b977b3f87f3fff076  after-np1.log
+0f4c1eca1561bb43d6d1b1dfa6ce80fb  after-np2.log
+38a0888398602e89a4e6427ea5419bde  after-np4.log
+3c14a5d7037a848faf3352ccbbebb978  after-np8.log
+fa2fc2f76cf4a5b6bb095e77368e1337  after-serial.log
+a433945debce004c4d8fd63795153796  before-np1.log
+a82a02054cec26d82194a6608eeca992  before-np2.log
+6dfa3b947b55f1a856ee279a1c29e919  comb20-nochem-np1.log
+a7185a7b2d74e9844e122d52bb0cee45  comb20-nochem-np2.log
+805516d9a40c6c05aa1849c0f361241f  comb20-nochem-np4.log
+8d5992062d6b2b117a449b0159d9e77d  comb20-nochem-np8.log
+a0038518b9cae55ba1887c776e7c1516  comb20-np1.log
+e120052ed16fa7e6952939acd28b81a7  comb20-np2.log
+ed8f9ce9d45fe407de5d303ba1837c71  comb20-np4.log
+3dba0b86257e709eef2390262424381e  comb20-np8.log
+b7c8bbfc2f88cf8fa03c285021467951  combustion-bug-fields.json
+a3d61888c9593c6472d2270473ae4f33  prefix-np1.log
+09af78c9e848e1f86a875bc4832bc89c  scaling-body.json

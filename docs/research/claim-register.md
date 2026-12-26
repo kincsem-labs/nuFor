@@ -261,6 +261,20 @@ bare duct #60/#62 (net drag -1894 N; this case adds the nozzle).
 | wall heat duty | q_wall = 0 W/m^2 structural: adiabatic slip walls, inviscid, no wall temperature; not a measured heat transfer | `cases/ramjet-flowpath/receipts/wall-flux.json`, re-derived bit-exactly by gates.py | gated |
 | mesh and run record | 128x18 euler_axi, r(x) contour 81 stations (inlet throat 0.052, core 0.078, nozzle throat 0.060, exit 0.100), 8000 steps in 172.7 s wall | case files + run log | measured |
 
+## MPI hardening: planar combustion routing
+
+Narrative: `research/mpi-hardening.md`; receipts in `cases/mpi-hardening/receipts/`
+(md5 manifest `SOURCES.md5`). Pre-fix = the annular-only fortran core claimed a
+planar combustion case; post-fix = rank-0 serial fallback.
+
+| claim | value | source | state |
+|---|---|---|---|
+| pre-fix peak p on planar ramjet-duct at np=1 | 5.87e8 Pa vs serial 2.24e4 (~26000x); density clamped to GRIP floor 9.9e-6 | `combustion-bug-fields.json`, `before-np{1,2}.log`, `prefix-np1.log` | measured |
+| pre-fix wall at np=1 (chem on) | 188-295 s vs serial 0.42 s | `comb20-np1.log`, `prefix-np1.log`, `after-serial.log` | measured |
+| post-fix field vs serial | byte-identical VTK (md5 8d913cc6...) at np=1/2/4 | `combustion-bug-fields.json`, `after-np{1,2,4}.log` | measured |
+| guard contract at np=2 | exit 0, notice x1, no GRIP, one march summary, one report, field == serial; serial carries no notice | `crates/nufor-cli/tests/mpi_cli_comb_planar_guard.rs` | gated |
+| body-lane scaling (station probe, 3 repeats) | np=1 36.50 s; np=2 1.82x; np=4 2.17x; np=8 1.64x | `scaling-body.json` | measured |
+
 ## Scale and momentum
 
 Not published, tracked so the distinction is explicit.

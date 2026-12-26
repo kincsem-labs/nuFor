@@ -1,0 +1,51 @@
+{
+  "_note": "before/after field readouts for the planar-combustion MPI routing bug. cases/ramjet-duct shape (euler_2d, y0=0, li2004-h2, 120x16, 20 steps, uniform inflow seed rho=0.05807 p=22417 t=1200). 'before' = the pre-fix binary (worktree at base d8ef0f3) under mpirun -np 1; the annular-only fortran core received the planar grid. 'serial' = the untouched serial march. 'after' = the fixed binary under mpirun; rank-0 serial fallback.",
+  "case": "cases/ramjet-duct (120x16, 20 steps, uniform inflow)",
+  "before_mpi_np1_pre_fix": {
+    "density": {
+      "min": 9.909443e-06,
+      "max": 0.4569845
+    },
+    "pressure": {
+      "min": 0.8088467,
+      "max": 586499600.0
+    },
+    "temperature": {
+      "min": 200.0,
+      "max": 6000.0
+    }
+  },
+  "serial_reference": {
+    "density": {
+      "min": 0.05807201,
+      "max": 0.05807201
+    },
+    "pressure": {
+      "min": 22417.0,
+      "max": 22417.0
+    },
+    "temperature": {
+      "min": 1200.0,
+      "max": 1200.0
+    }
+  },
+  "after_mpi_np1": {
+    "density": {
+      "min": 0.05807201,
+      "max": 0.05807201
+    },
+    "pressure": {
+      "min": 22417.0,
+      "max": 22417.0
+    },
+    "temperature": {
+      "min": 1200.0,
+      "max": 1200.0
+    },
+    "vtk_md5": "8d913cc6e06961e1a1babd5e06f123fe"
+  },
+  "after_mpi_np4": {
+    "vtk_md5": "8d913cc6e06961e1a1babd5e06f123fe"
+  },
+  "after_vtk_identical_to_serial": true
+}
