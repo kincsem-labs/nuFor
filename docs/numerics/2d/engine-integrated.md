@@ -2,7 +2,7 @@
 title: Integrated engine case
 ---
 
-One integrated march. Injector, chamber, converging, throat and Rao bell on a clustered wall grid, stopped by a settle detector instead of a fixed step count. The window qualifies at step 52, and the committed record plus the gate re-derive the same step.
+One integrated march. Injector, chamber, converging, throat and Rao bell on a clustered wall grid, stopped by the settle check instead of a fixed step count. The window qualifies at step 52; the gate re-derives the same step.
 
 ## What runs
 
@@ -15,7 +15,7 @@ A Rao parabolic bell, eps=4, 80% bell, on the P4 pilot's clustered grid. Cut-cel
 | grid | 110x60, clustered wall | first_cell 0.0002 m |
 | contour | Rao bell eps=4 | Rt 0.020605 m |
 | injector_area | 6.982337e-4 m^2 | precedent seed |
-| settle_window | 12, warm-up 40 | detector |
+| settle_window | 12, warm-up 40 | settle check |
 | settle_tolerance | 2.0 sigma | slope bound |
 | settle_decision | true | stop on qualify |
 | max_steps | 1200 | 23x the fire step |
@@ -58,8 +58,8 @@ Three independent marches wrote the same restart, md5 6338d80e…f8. The per-ste
 
 ## Honest negatives
 
-No thrust gate and no wall-duty gate ship. The settled field carries a momentum-plus-pressure thrust of ~9.6 kN (Cf ~ 0.24 against p_c=7 MPa), but the march ends at t=0.72 microseconds and the case is a settle demonstration, not a performance record. Wall heat flux needs a legged case. P4 deferred it, this case keeps slip walls, the deferral stands.
+No thrust gate and no wall-duty gate ship. The settled field carries a momentum-plus-pressure thrust of ~9.6 kN (Cf ~ 0.24 against p_c=7 MPa), but the march ends at t=0.72 microseconds and the case is a settle demonstration, not a performance record. Wall heat flux needs the [[numerics/2d/engine-integrated-legs|legged twin]]. P4 deferred it, this case keeps slip walls, the deferral stands.
 
-The injector seed carries a residual analytic tension. The precedent seed ships, measurement-supported. The flux-match reading is logged in the case's SEED_SCAN.md, not hidden. It moves no gated conclusion.
+The injector seed carries a residual analytic tension. The precedent seed ships, measurement-supported. The flux-match reading is logged in the case's SEED_SCAN.md. It moves no gated conclusion.
 
 Source. `cases/engine-integrated/`. Gate. `gates.py`, nine checks, negative control fails on a ramp-tampered series. Method chain and measured-vs-projected split in the case's PROVENANCE.md.

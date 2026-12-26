@@ -2,11 +2,11 @@
 title: Propellant tank blowdown
 ---
 
-Engine starts against finite vapour: tank empties as injector drinks; pressure falls; chamber answer changes mid-run. Page: blowdown coupling — tank law, march wiring, gate.
+Engine starts against finite vapour: tank empties as injector drinks; pressure falls; chamber answer changes mid-run. Page: blowdown coupling: tank law, march wiring, gate.
 
 ## The law
 
-Rigid vessel `V`, vapour rho/T, injector area `A`, downstream `p_down`. Flux depends on regime — chamber below tank p → choked, flux from tank state alone:
+Rigid vessel `V`, vapour rho/T, injector area `A`, downstream `p_down`. Flux depends on regime. Chamber below tank p → choked, flux from tank state alone:
 
 ```
 flux = rho * sqrt(gamma * R * T) * (2 / (gamma + 1))^((gamma + 1) / (2 (gamma - 1)))
@@ -66,7 +66,7 @@ Reservoir: 1.86588e7→1.32552e7 Pa (−29%), delivered 7.716e-3 of 3.0e-2 kg (2
 - tank p/ρ vs replay every row
 - drawn mass = level drop
 - polytropic invariant holds
-- record starts at declared state (no mass drawn) — damaged first row caught
+- record starts at declared state (no mass drawn); damaged first row caught
 - reservoir actually drained
 
 Gate reads committed `cases/tank-feed/record/` (CI-runnable w/o 5-min march); local march refreshes record, gate prefers fresh.

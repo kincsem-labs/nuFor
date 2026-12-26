@@ -5,9 +5,9 @@ title: nuFor
 nuFor is a CPU-first computational fluid dynamics code I've been building
 for my hypersonic re-entry work: finite-volume solvers for the compressible
 Euler and Navier-Stokes equations, written as Fortran numerical kernels
-behind a Rust application layer, with Python tooling for verification. It
-runs structured cases in 1D, 2D, and 3D, from the terminal or a web UI, with
-every numerical claim backed by a verification case.
+behind a Rust application layer. Python tooling drives verification. Cases
+run in 1D, 2D, and 3D, from the terminal or a web UI, with every numerical
+claim backed by a verification case.
 
 ## New here? Start with these
 

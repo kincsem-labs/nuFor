@@ -33,9 +33,9 @@ wall_liner_thickness = 0.005
 wall_liner_conductivity = 45.0
 ```
 
-Resistances aren't a linear chain: heat arrives as convection + gap radiation, leaves via radiation AND one series path (metal+coolant). Surface T solves that balance — no backing → stated T reproduces plain wall. Coolant-backed wall floats ABOVE nominal T (driving Δ needed for inward heat), warmer than plain isothermal at same nominal. Duty comes from solving that balance — why bracket split and surrogate disagreed.
+Resistances aren't a linear chain: heat arrives as convection + gap radiation, leaves via radiation AND one series path (metal+coolant). Surface T solves that balance; no backing → stated T reproduces plain wall. Coolant-backed wall floats ABOVE nominal T (driving Δ needed for inward heat), warmer than plain isothermal at same nominal. Duty comes from solving that balance, which is why bracket split and surrogate disagreed.
 
-Arithmetic: H2 at 2 kg/m²/s × 14.3 kJ/kg/K = 28.6 kW/m²/K → R = 3.5e-5 m²K/W vs 2000 W/m²/K gas film (R = 5e-4). Gas film dominates here; liner barely shifts result — a property of THIS point, not model. Bracket reports resistances alongside duty for that reason.
+Arithmetic: H2 at 2 kg/m²/s × 14.3 kJ/kg/K = 28.6 kW/m²/K → R = 3.5e-5 m²K/W vs 2000 W/m²/K gas film (R = 5e-4). Gas film dominates here; liner barely shifts result, a property of THIS point, not model. Bracket reports resistances alongside duty for that reason.
 
 ## What the correlations say
 
@@ -68,7 +68,7 @@ All five marches share mesh and clock.
 
 ![the bracket's steadiness](../../img/engine-wall-bracket-steadiness.png)
 
-Every limb holds flat residual; cooled limbs pass where older solver diverged ([[numerics/2d/engine-wall-bracket|wall bracket]] energy-bookkeeping repair). Density creeps (chamber charging), so settlement judged per limb vs adiabatic, not absolute — criterion/evidence there.
+Every limb holds flat residual; cooled limbs pass where older solver diverged ([[numerics/2d/engine-wall-bracket|wall bracket]] energy-bookkeeping repair). Density creeps (chamber charging), so settlement judged per limb vs adiabatic, not absolute; criterion/evidence there.
 
 ![how the bracket settles on each wall's own effect](../../img/engine-wall-bracket-settlement.png)
 
@@ -106,4 +106,4 @@ Radiating/film walls sit at BC (400 K IS the BC). Coolant-backed float above nom
 
 ## What this does not settle
 
-Conductance assumed steady; real liner grows BLayer (thins h along axis); regen tubes add roughness. Treatment bounds wall-circuit effect — first question, not last. Duty and gas response kept separate: gate measures wall claim from marched fields, checks near-wall gas agrees (a diagnostic repeating solver assumption can't falsify).
+Conductance assumed steady; real liner grows BLayer (thins h along axis); regen tubes add roughness. Treatment bounds wall-circuit effect; first question, not last. Duty and gas response kept separate: gate measures wall claim from marched fields, checks near-wall gas agrees (a diagnostic repeating solver assumption can't falsify).

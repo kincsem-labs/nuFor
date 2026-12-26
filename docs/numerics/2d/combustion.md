@@ -14,7 +14,7 @@ Li/Zhao/Kazakov/Dryer (2004) set: seven H2/O2 chain reactions, four dissociation
 
 $$k_f = A\,T^n \exp(-E / R T)$$
 
-A, n, E triplets transcribed from the mechanism table in SI units, third-body efficiencies folded in, duplicates summed. Reverse rates come over each reaction's equilibrium constant from the same NASA-7 polynomial fits that supply the thermodynamics, so forward and reverse are consistent by construction. Each species' enthalpy and specific heat are the NASA-7 polynomials: the standard 200 K to 6000 K curve fits with formation enthalpy baked into the low-temperature intercept. The fits clamp below 200 K and the closure matches that clamp exactly — an energy inversion that ignores the clamp turns non-monotone below the floor, and the bisection then walks off its bracket.
+A, n, E triplets transcribed from the mechanism table in SI units, third-body efficiencies folded in, duplicates summed. Reverse rates come over each reaction's equilibrium constant from the same NASA-7 polynomial fits that supply the thermodynamics, so forward and reverse are consistent by construction. Each species' enthalpy and specific heat are the NASA-7 polynomials: the standard 200 K to 6000 K curve fits with formation enthalpy baked into the low-temperature intercept. The fits clamp below 200 K and the closure matches that clamp exactly; an energy inversion that ignores the clamp turns non-monotone below the floor, and the bisection then walks off its bracket.
 
 ## The closure
 

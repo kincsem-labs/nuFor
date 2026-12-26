@@ -75,7 +75,7 @@ Filtered: peaks ~5%, never saturates; x=1.08 <5% (unfiltered <55%). Residual @t=
 
 ## Experimental cross-check
 
-Q: is filtered cf closer to real measurement? Analysis-only vs staged refs; all from frozen t=6 dumps (`cases/uplus-validation/`, md5, `analyze.py`, `gates.py`).
+Filtered cf against real measurement. Analysis-only vs staged refs; all from frozen t=6 dumps (`cases/uplus-validation/`, md5, `analyze.py`, `gates.py`).
 
 Coverage: both arms span Re_x 1.82e5-5.35e5 (VLE x=-0.2). Filtered Re_θ 303-821 published (-52..-54% certified low; corrected 666-1788), H 1.33-1.42. T3A overlaps numerically only (transitional, H>=2.5); ITTC-57-family lines sit ~2 dec below; in-band refs below.
 

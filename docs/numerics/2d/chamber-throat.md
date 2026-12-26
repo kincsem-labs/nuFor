@@ -56,7 +56,7 @@ p_throat low ≠ late chem / wrong closure. Low because marched GEOMETRY wrong; 
 
 ## Why the wall's representation is the loss
 
-Wall = polygon → staircase (fluid iff centre outside body). Neck r=20.605 mm, rows 2.5 mm, boundary 20.000. Staircase area 1.2566e-3 vs contour 1.3338e-3 (−5.79%); flow pays in p₀ (stag decay 1.0018→0.955). Same shortfall on 165×60/220×80 (neck divides identically). Grid-wall alignment matters (scans: 0.13% by luck, one +2.2%) — trap: phase-dependent result. Area steps: max col-jump 26.6% stair vs 11.8/8.9/6.5% cut-cell (falls w/ refinement).
+Wall = polygon → staircase (fluid iff centre outside body). Neck r=20.605 mm, rows 2.5 mm, boundary 20.000. Staircase area 1.2566e-3 vs contour 1.3338e-3 (−5.79%); flow pays in p₀ (stag decay 1.0018→0.955). Same shortfall on 165×60/220×80 (neck divides identically). Grid-wall alignment matters (scans: 0.13% by luck, one +2.2%); trap: phase-dependent result. Area steps: max col-jump 26.6% stair vs 11.8/8.9/6.5% cut-cell (falls w/ refinement).
 
 Axial refine (radial fixed) ≈ no gain; 2× radial → 2-4 pts recovery. Fingerprint → fix direction (`resolution.csv`):
 

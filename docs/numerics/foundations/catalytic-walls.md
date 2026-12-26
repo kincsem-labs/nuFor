@@ -2,7 +2,7 @@
 title: Catalytic walls
 ---
 
-The five-species lane advects a dissociated shock layer over an inviscid wall: composition rides the flow, never touches the surface. Real thermal protection is neither inviscid nor inert — atoms recombine on it, dropping formation enthalpy into the wall as heat. This page: diffusive species transport through the viscous shock layer, and the wall condition deciding what happens at the surface. Values and receipts live in [[research/claim-register|the claim register]]; campaign narrative in [[research/results|results]].
+The five-species lane advects a dissociated shock layer over an inviscid wall: composition rides the flow, never touches the surface. Real thermal protection is neither inviscid nor inert: atoms recombine on it, dropping formation enthalpy into the wall as heat. This page: diffusive species transport through the viscous shock layer, and the wall condition deciding what happens at the surface. Values and receipts live in [[research/claim-register|the claim register]]; campaign narrative in [[research/results|results]].
 
 ## The transport
 
@@ -18,7 +18,7 @@ Same rule carries conductivity $k_i$ (quartic in $z$) to the mixture. Below 1000
 
 $$J_s = -\rho D_{eff} \nabla Y_s$$
 
-with discrete fluxes built so $\sum_s J_s = 0$ exactly: divergence conserves $\sum_s Y_s = 1$ to roundoff without renormalization crutches (a sweep still renormalizes to kill accumulated drift). The march stays explicit, bounded by the diffusion number: rather than a global field minimum (which would let the near-vacuum freestream's huge $D/\rho$ crush the whole march), each face pairs with the local stability limit of its two cells — shock layer steps at its own diffusive pace, freestream at the acoustic one.
+with discrete fluxes built so $\sum_s J_s = 0$ exactly: divergence conserves $\sum_s Y_s = 1$ to roundoff without renormalization crutches (a sweep still renormalizes to kill accumulated drift). The march stays explicit, bounded by the diffusion number: rather than a global field minimum (which would let the near-vacuum freestream's huge $D/\rho$ crush the whole march), each face pairs with the local stability limit of its two cells; shock layer steps at its own diffusive pace, freestream at the acoustic one.
 
 ## The wall
 
@@ -40,9 +40,9 @@ A binary condition brackets but predicts nothing: metal oxides, nitrides, cerami
 
 $$Y^{wall}_s = (1-\eta)\,Y^{near}_s + \eta\,Y^{eq}_s(T_{wall}, \rho)$$
 
-$\eta = 0$ is the zero-gradient wall, $\eta = 1$ the fully catalytic one; unaccommodated fraction stays in the gas phase, so atom drain and formation enthalpy scale with $\eta$ together and the gas cools a little less. Mixing $\eta$ into the ghost (rather than scaling the flux afterwards) keeps atom mass balance and energy flux consistent at every value — a post-hoc factor on heat flux would not. It is the model's one surface-kinetics input: not fitted here, not tuned to a case; a measurement of a material's recombination efficiency supplies it, and a surface-kinetic closure could replace it later without disturbing the rest of the lane.
+$\eta = 0$ is the zero-gradient wall, $\eta = 1$ the fully catalytic one; unaccommodated fraction stays in the gas phase, so atom drain and formation enthalpy scale with $\eta$ together and the gas cools a little less. Mixing $\eta$ into the ghost (rather than scaling the flux afterwards) keeps atom mass balance and energy flux consistent at every value; a post-hoc factor on heat flux would not. It is the model's one surface-kinetics input: not fitted here, not tuned to a case; a measurement of a material's recombination efficiency supplies it, and a surface-kinetic closure could replace it later without disturbing the rest of the lane.
 
-Why not assume a constant: measurements put O/N atom surface loss probability at roughly $10^{-5}$ to $10^{-1}$ on realistic surfaces, moving factors of 3-100 with material and state (fused silica ~$10^{-4}$-$10^{-3}$; sintered alumina and SiC ~$10^{-3}$-$10^{-2}$; clean metals $10^{-3}$-$10^{-1}$; an oxide or adsorbate layer shifts a metal by an order of magnitude alone — oxidised Ti below $10^{-3}$, clean Ti above 0.05). Alumina carries an Arrhenius branch change near 1400 K, coated SiC systems another near 1500 K. Most data come from coupons in low-pressure plasmas and flow tubes between 300 and 1000 K; an arcjet coupon changes state while it flies. Transfer requires matched surface state, pressure, temperature — which is why the lane takes $\eta$ as an input. References below.
+Why not assume a constant: measurements put O/N atom surface loss probability at roughly $10^{-5}$ to $10^{-1}$ on realistic surfaces, moving factors of 3-100 with material and state (fused silica ~$10^{-4}$-$10^{-3}$; sintered alumina and SiC ~$10^{-3}$-$10^{-2}$; clean metals $10^{-3}$-$10^{-1}$; an oxide or adsorbate layer shifts a metal by an order of magnitude alone: oxidised Ti below $10^{-3}$, clean Ti above 0.05). Alumina carries an Arrhenius branch change near 1400 K, coated SiC systems another near 1500 K. Most data come from coupons in low-pressure plasmas and flow tubes between 300 and 1000 K; an arcjet coupon changes state while it flies. Transfer requires matched surface state, pressure, temperature, which is why the lane takes $\eta$ as an input. References below.
 
 References:
 
@@ -64,7 +64,7 @@ Mach 20 nitrogen cylinder, isothermal 1000 K wall (400x200, t = 3 ms), accommoda
 | 0.75 | 4.230 MW/m2 | 1.129 | (0.963, 0.315) |
 | 1 | 4.893 MW/m2 | 1.306 | (0.963, 0.315) |
 
-The ends reproduce the shipped wall-condition pair exactly (the gate checks this against the committed run logs); the peak grows monotonically with accommodation, fastest where atoms are coldest relative to the wall — where reflected atoms are worth the most formation enthalpy.
+The ends reproduce the shipped wall-condition pair exactly (the gate checks this against the committed run logs); the peak grows monotonically with accommodation, fastest where atoms are coldest relative to the wall, where reflected atoms are worth the most formation enthalpy.
 
 ![Wall heat flux along the surface for each wall accommodation](cyl-park5visc-accommodation-qw.png)
 
@@ -111,7 +111,7 @@ Model study, not a bracket of wall heat flux: near the wall the gradient-length 
 
 Two earlier attributions of the peak are WITHDRAWN (record in [[research/claim-register|the register]]): the boundary-row/cut-cell story (field does not support it; peak sits inside a smooth region, neighbours read 16137/13180/18791 K) and the constant-conductance story (the species lane conducts with Wilke-mixed species conductivities varying in T and composition, `crates/nufor-core/src/species_props.rs`; the constant form belongs to single-species lanes, and the walk-through number predating the far-field repair was never a comparable stream).
 
-What the series establishes: the SHAPE of surface-chemistry sensitivity — accommodation moves the peak by 1.31x smoothly across the ladder, so a measured $\eta$ converts straight into a quoted flux. What it cannot establish: the absolute number; the wall flow is out of the range where a continuum solution means anything. That cutoff is the declared closure for this capability. A denser stream or transition-regime resolution is what turns the series into a bracket.
+What the series establishes: the SHAPE of surface-chemistry sensitivity: accommodation moves the peak by 1.31x smoothly across the ladder, so a measured $\eta$ converts straight into a quoted flux. What it cannot establish: the absolute number; the wall flow is out of the range where a continuum solution means anything. That cutoff is the declared closure for this capability. A denser stream or transition-regime resolution is what turns the series into a bracket.
 
 Gates holding the series: ladder ends reproduce the shipped pair; peak grows monotonically with accommodation; every leg carries the continuum diagnostic.
 
@@ -132,4 +132,4 @@ catalytic_efficiency = 0.5      # accommodation, in [0, 1]
 
 Shipped pair: `cases/cylinder-m20-park5-visc/case-none.toml` and `case-full.toml`; `make_accommodation_cases.py` writes the whole ladder. Absent `catalytic_wall` means `"none"`; `"partial"` without `catalytic_efficiency` is an error, not a default.
 
-Limits: the blend interpolates limiting conditions rather than solving surface kinetics (Damkohler-type characterisation stands in); $\eta$ is one constant for the whole surface although real materials differ by species and move with temperature and oxidation state; the continuum criterion decides whether any wall number here means anything, and on this case they do not. The lane is laminar — turbulence does not see species fields yet.
+Limits: the blend interpolates limiting conditions rather than solving surface kinetics (Damkohler-type characterisation stands in); $\eta$ is one constant for the whole surface although real materials differ by species and move with temperature and oxidation state; the continuum criterion decides whether any wall number here means anything, and on this case they do not. The lane is laminar; turbulence does not see species fields yet.
