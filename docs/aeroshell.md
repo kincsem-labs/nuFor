@@ -9,13 +9,15 @@ exercises the masked-body and axisymmetric capabilities end to end.
 
 ## The case
 
-The capsule: spherical nose R_N = 1.90 m, tangent cone half-angle
-9.566 deg flaring to the base radius 2.365 m at x = 4.5 m, base area
-17.57 m^2. The trajectory point is peak dynamic pressure: about Mach 22
-at 30.1 km, 6675 m/s. The CFD run is perfect gas (gamma 1.4), alpha 0,
-on the 640x320 fine grid with the body rasterized as a solid-cell mask.
-No chemistry, no heat flux: above roughly Mach 8-10 only the pressure
-field is meaningful, which is exactly what this cross-check uses.
+| parameter | value |
+|---|---|
+| nose | spherical, R_N = 1.90 m |
+| cone | tangent, half-angle 9.566 deg |
+| base | radius 2.365 m at x = 4.5 m, area 17.57 m^2 |
+| trajectory point | peak dynamic pressure, about Mach 22 at 30.1 km, 6675 m/s |
+| CFD setup | perfect gas (gamma 1.4), alpha 0, 640x320, body as solid-cell mask |
+
+No chemistry, no heat flux: above roughly Mach 8-10 only the pressure field is meaningful, which is what this cross-check uses.
 
 ## What the CFD reproduces
 
@@ -36,22 +38,23 @@ field is meaningful, which is exactly what this cross-check uses.
 
 ## The cross-check numbers
 
-My modified-Newtonian panel method integrates to C_A = 0.573 with the
-entry Cp_max over the analytic meridian, 0.580 with the perfect-gas
-Cp_max, and 0.603 over the STL facets (the facet integral reproduces
-the table value exactly, 0.6031). The three agree
-within 5 percent, which validates the panel method and the analytic
-meridian against each other.
+Modified-Newtonian panel method, three integrations:
 
-The CFD profile-integrated C_A comes out 0.257 at 640 and 0.256 at
-1280 (0.247 at 320): flat across a 4x refinement, so the staircase
-sampling bias is systematic, not a resolution artifact. It is
-localized: 97 percent of the Newtonian axial force comes from the
-outer band of the spherical cap, and the staircase mask's sampled
-cells sit a full cell off the true surface there, reading
-already-expanded pressure instead of wall pressure (the sim
-reads Cp near 0.19 across that band where Newtonian expects 1.1 to
-1.7). The density field shows the shock layer hugging the body.
+| integration | C_A |
+|---|---|
+| entry Cp_max over the analytic meridian | 0.573 |
+| perfect-gas Cp_max | 0.580 |
+| STL facets (reproduces the table value exactly) | 0.603 |
+
+The three agree within 5 percent, which validates the panel method and the analytic meridian against each other.
+
+| quantity | value |
+|---|---|
+| CFD profile-integrated C_A (320 / 640 / 1280) | 0.247 / 0.257 / 0.256 |
+| spread across 4x refinement | flat; staircase sampling bias is systematic, not a resolution artifact |
+| share of Newtonian axial force from the outer band of the spherical cap | 97 percent |
+
+The bias is localized: the staircase mask's sampled cells sit a full cell off the true surface there, reading already-expanded pressure instead of wall pressure (the sim reads Cp near 0.19 across that band where Newtonian expects 1.1 to 1.7). The density field shows the shock layer hugging the body.
 
 Cut cells were built and tried on this case; the wall-pump and
 pool-straddle failures, their mechanism trace, and the shipped

@@ -69,17 +69,11 @@ when it is set, else the domain's x extent.
 
 ## Reading it
 
-The Casseau and capsule runs sit far below the threshold
-throughout ($\mathrm{Kn}_{GLL} \sim 10^{-2}$ at the worst shock
-cells, $\mathrm{Kn}_\infty$ six to seven orders lower), which is
-the expected verdict for those densities and no surprise. The
-probe earns its keep at the top of the atmosphere: the trajectory
-sweep's highest-altitude station is where the stagnation region
-first approaches the 0.05 line, and a reentry case run at skip-
-entry densities will state exactly which cells crossed it. That is
-the input a hybrid CFD-DSMC treatment would need, and the threshold
-is the industry-standard 0.05 so the numbers here compare directly
-with the hybrid-CFD literature.
+| case | worst Kn_GLL | Kn_inf | verdict |
+|---|---|---|---|
+| Casseau, capsule | ~1e-2 at the worst shock cells | six to seven orders lower | below threshold |
+
+The probe matters at the top of the atmosphere: the trajectory sweep's highest-altitude station is where the stagnation region first approaches the 0.05 line, and a reentry case at skip-entry densities states exactly which cells crossed it. That is the input a hybrid CFD-DSMC treatment would need. The threshold is the industry-standard 0.05, so the numbers compare directly with the hybrid-CFD literature.
 
 ## Module
 

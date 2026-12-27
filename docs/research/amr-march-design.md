@@ -62,29 +62,15 @@ unchanged on either level.
    cells take half increments inherently via the subcycling. Viscous lane
    unchanged: the wrapper adds its diffusive cap on both levels.
 
-## Verification ladder (what the gate proves, what remains)
+## Verification ladder
 
-- Proven by `amr_twolevel_gate.rs`, indicator, blocks, subcycled step, then
-  restrict agrees with the stepped coarse cell (< 1e-2); composite
-  prolongation agrees with uniform-fine away from interfaces (< 2e-2).
-- Third level landed: `promote_to_level2` nests a 2x2 quarter-spacing patch
-  inside promoted fine blocks, subcycled at cfl/4 and restricted back.
-  `amr_threelevel_gate.rs` passes: positive on all three levels after 51
-  steps, hierarchical mass within 3.7 percent, and measurable level-2
-  evolution (spread 1.4e-2 against the fine-parent mean). Prolongation had
-  to become bilinear from the coarse neighborhood; constant filling froze
-  transmissive fine patches at the initial state.
-- Hysteretic regridding landed and is now consumed by the march loop:
-  `maybe_regrid` consults `select_blocks_hyst(theta, keep_theta)` every
-  `regrid_every` steps, rebuilds the fine level only when the hysteretic
-  set actually moves, and re-invalidates so prolongation re-runs.
-  `amr_regrid_gate.rs` passes on a translating pulse: 5 block-set
-  migrations out of 15 regrid opportunities (steady regions held steady),
-  positivity on both levels, hierarchical mass drift 0.0023 over 60
-  steps. Standalone frontier churn: 2579 vs plain retriggering's 4482 on a
-  sliding noisy plateau (`amr_hyst_gate.rs`).
-- Remaining: conservation across coarse-fine faces on the real flux solver
-  (block seams are transmissive, hence the 3.7 percent figure); limiter
-  behavior at interfaces; load balancing when threading (`shard_slice`
-  extends trivially, since the blocks are disjoint); picking
-  `regrid_every` per physics case is still empirical.
+| gate | proves | result |
+|---|---|---|
+| `amr_twolevel_gate.rs` | indicator, blocks, subcycled step, then restrict agrees with the stepped coarse cell; composite prolongation vs uniform-fine away from interfaces | restrict < 1e-2; prolongation < 2e-2 |
+| `amr_threelevel_gate.rs` | `promote_to_level2` nests a 2x2 quarter-spacing patch inside promoted fine blocks, subcycled at cfl/4 and restricted back | positive on all three levels after 51 steps; hierarchical mass within 3.7 percent; level-2 spread 1.4e-2 against the fine-parent mean |
+| `amr_regrid_gate.rs` | hysteretic regrid (`maybe_regrid` / `select_blocks_hyst`) consumed by the march loop, rebuild only when the set moves | 5 block-set migrations of 15 opportunities; positivity both levels; mass drift 0.0023 over 60 steps |
+| `amr_hyst_gate.rs` | standalone frontier churn vs plain retriggering on a sliding noisy plateau | 2579 vs 4482 |
+
+Prolongation had to become bilinear from the coarse neighborhood; constant filling froze transmissive fine patches at the initial state.
+
+Remaining: conservation across coarse-fine faces on the real flux solver (block seams are transmissive, hence the 3.7 percent figure); limiter behavior at interfaces; load balancing when threading (`shard_slice` extends trivially, since the blocks are disjoint); picking `regrid_every` per physics case is still empirical.
