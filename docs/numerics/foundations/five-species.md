@@ -10,7 +10,7 @@ Species mass fractions $Y_s$ (N2, O2, NO, N, O), one field per species per cell,
 
 $$\frac{\partial \rho Y_s}{\partial t} + \nabla \cdot (\rho Y_s \mathbf{u}) = \dot{\omega}_s$$
 
-Upwind $Y_s$ at faces → contact-preserving (mass flux knows contact side; composition rides exactly; uniform stays uniform to roundoff).
+Upwind $Y_s$ at faces → contact-preserving (mass flux fixes the contact side; composition rides exactly; uniform stays uniform to roundoff).
 
 The reaction set is the Park (1990) five-reaction air model:
 
@@ -43,7 +43,7 @@ $$e = \sum_s Y_s \left( c_{v,s} T + h^0_s \right)$$
 
 Dissoc draws thermal pool (products carry more formation E); recomb returns it. Energy conserves by construction: conserved state unchanged during substep (only Y changes); T re-solves from same e at new composition.
 
-Closure: $R_{mix}=(\sum Y_s/M_s)^{-1}$, $c_{v,mix}=\sum Y_s c_{v,s}$, $p=\rho R_{mix}T$, $a=\sqrt{\gamma_{mix}p/\rho}$, $\gamma_{mix}=1+R_{mix}/c_{v,mix}$. Per-cell; flux sees composition via face-pair closure → composition contact bends wave speeds honestly.
+Closure: $R_{mix}=(\sum Y_s/M_s)^{-1}$, $c_{v,mix}=\sum Y_s c_{v,s}$, $p=\rho R_{mix}T$, $a=\sqrt{\gamma_{mix}p/\rho}$, $\gamma_{mix}=1+R_{mix}/c_{v,mix}$. Per-cell; flux reads composition via face-pair closure → composition contact bends wave speeds.
 
 ## March structure
 
@@ -91,4 +91,4 @@ gas = "n2"
 
 `gas = "air"` (0.767/0.233 N2/O2) or `"n2"` (pure, for dissociation gates). Snapshot writer adds y_N2..y_O + computes p/T/mach via closure.
 
-`mu > 0` → species viscous march (Wilke transport, eff-binary diffusion, isothermal catalytic wall): [[numerics/foundations/catalytic-walls|catalytic walls]]. Curvilinear/cut-cell/unstructured still reject park5 loudly (future work).
+`mu > 0` → species viscous march (Wilke transport, eff-binary diffusion, isothermal catalytic wall): [[numerics/foundations/catalytic-walls|catalytic walls]]. Curvilinear/cut-cell/unstructured still reject park5 (future work).

@@ -21,25 +21,13 @@ infrastructure against a small mesh.
 
 Three representations dominate practical CFD:
 
-1. **Cell-centered finite volume on arbitrary polygons/polyhedra.** The mesh is
-   a set of cells and the solver stores one conserved state per cell; the
-   convective flux across any face uses the two adjacent cell states with the
-   normal chosen by the face. Everything the solver already does -- HLLC with a
-   face-normal reconstruction, MUSCL via neighbours, a CFL time step -- carries
-   over essentially verbatim; what changes is the *topology* (who is adjacent to
-   whom) instead of the *geometry* (a fixed grid).
+| representation | description | cost |
+|---|---|---|
+| cell-centered FV on arbitrary polygons/polyhedra | one conserved state per cell; convective flux across any face uses the two adjacent cell states with the face normal; HLLC, MUSCL-via-neighbours and the CFL step carry over verbatim | topology change only, not geometry |
+| vertex/median-dual | control volumes built around mesh nodes | more accurate gradients; dual construction error-prone |
+| structured/blocked with a mapping | curvilinear grid mapped onto a body | keeps index bookkeeping; adds metric terms and a hard meshing problem for complex bodies |
 
-2. **Vertex/median-dual schemes.** Control volumes are built around mesh nodes.
-   More accurate gradients, but the dual construction is finicky to get right.
-
-3. **Structured/blocked with a mapping.** Curvilinear grids (a structured mesh
-   mapped onto a body). Keeps the index bookkeeping but adds metric terms and
-   a hard meshing problem for complex bodies.
-
-For this codebase the natural choice is **option 1, cell-centered FV on
-arbitrary polyhedra**: it is the smallest change from the finite-volume core,
-keeps the goal of "the same solver, a different mesh," and is the most common
-representation in open-source CFD.
+The choice for this codebase is cell-centered FV on arbitrary polyhedra: smallest change from the finite-volume core, keeps "the same solver, a different mesh", and the most common representation in open-source CFD.
 
 ## What an unstructured FV implementation needs
 

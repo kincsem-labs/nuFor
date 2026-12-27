@@ -157,7 +157,7 @@ mpirun -np 4 nufor run case.toml
 
 ## Distributed restart
 
-Run stops at chunk boundary → restart → resume same rank count. Conserved planes + `nu_tilde` broadcast after each chunk (else non-root re-carves from seed; output looks plausible but seam record = phantom march). Gates: exact equality all planes. Park-5 (5 mass fractions) → species restart layout (own magic: 4 planes + 1/species); plain/single-extra files stay readable. Gate: `park5_restart_gate.rs` (dissoc N carried, chem resumes).
+Run stops at chunk boundary → restart → resume same rank count. Conserved planes + `nu_tilde` broadcast after each chunk (else non-root re-carves from seed; output looks plausible but seam record = phantom march). Gates: exact equality all planes. Park-5 (5 mass fractions) → species restart layout (own magic number: 4 planes + 1/species); plain/single-extra files stay readable. Gate: `park5_restart_gate.rs` (dissoc N carried, chem resumes).
 
 ## Species and combustion lanes
 
@@ -169,7 +169,7 @@ Viscous (`visc=1`): shares `park5_viscous_update` (`nuforprops.f90:415`) w/ seri
 
 Axiym engine-cut lane (Rust, #31/#33): chemistry replication makes np>=2 net-negative; decomposition design study: `cases/engine-chem-design/`.
 
-9-sp combustion (`nuforcombmpi.f90`): 4 conserved + 9 Li2004 species; Heun RK2, MUSCL-HLLC, annular radial, donor-cell transport, split chem. Annular-only: a planar case falls back to the serial rank-0 march with a loud notice (gate: `mpi_cli_comb_planar_guard.rs`); the cost audit that settled this shape (annular kernel 6.4-96 s/step vs serial planar 0.03-0.48 s/step, receipts in `cases/mpi-hardening/receipts/planar-combustion-bench.json`) lives in [[research/mpi-hardening|mpi hardening]]. Known-divergent characterization gate (non-blocking ci.yml). Pinned residual:
+9-sp combustion (`nuforcombmpi.f90`): 4 conserved + 9 Li2004 species; Heun RK2, MUSCL-HLLC, annular radial, donor-cell transport, split chem. Annular-only: a planar case falls back to the serial rank-0 march with a notice (gate: `mpi_cli_comb_planar_guard.rs`); the cost audit that settled this shape (annular kernel 6.4-96 s/step vs serial planar 0.03-0.48 s/step, receipts in `cases/mpi-hardening/receipts/planar-combustion-bench.json`) lives in [[research/mpi-hardening|mpi hardening]]. Known-divergent characterization gate (non-blocking ci.yml). Pinned residual:
 - Worst `mx` rel diff ~4 at shock-crossing col (oracle mx=0 → degenerate denominator)
 - Probes (`COMB_FLAT/CALM/NOREACT`) localize: i=15,j=0, ref 0.0, mpi 4.046902; calm shrinks to i=2, doesn't remove
 - Unchanged by grid/visc/scheme/stage/np; bit-identical p/a/T on frozen inputs rules out closures
@@ -179,4 +179,4 @@ Axiym engine-cut lane (Rust, #31/#33): chemistry replication makes np>=2 net-neg
 
 - PG body-viscous stencil: residual on 1 fluid-fluid face beside body (rank-invariant = cross-language stencil diff, not seam). Suspects: solid-fill/momentum-restore conventions differ. 1e-7 tolerance stands until matched term-for-term.
 - SA body transport: report-only (Fortran reads body mask, Rust `advance_turb` doesn't → band cells diverge legitimately). Bands in gates.json (off-body 35.4, far-field 0.0776); no bound until transport gap understood. Rule: report before bound.
-- O-grid (`sphere-cone-o-grid`): no MPI lane. The runner guard stands non-root ranks down with a loud notice (one writer; np field byte-identical to serial, gate `mpi_cli_ogrid_guard.rs`). Future MPI work validates against the curv-axi-twin record (`cases/curv-axi-twin`).
+- O-grid (`sphere-cone-o-grid`): no MPI lane. The runner guard stands non-root ranks down with a notice (one writer; np field byte-identical to serial, gate `mpi_cli_ogrid_guard.rs`). Future MPI work validates against the curv-axi-twin record (`cases/curv-axi-twin`).

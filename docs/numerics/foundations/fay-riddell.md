@@ -90,7 +90,7 @@ Wide band = tangential under-resolution; resolve layer → conductor converges, 
 | CEA mixture mu, frozen Pr 0.726 | 10.36 W/cm2 |
 | the march, converged on the refined mesh | 10.7 to 11.2 W/cm2 |
 
-Corrected form lands at bottom of converged band (0-4% below mean). 27% gap ≠ solver, ≠ resolution: it was pure-N2 transport at >60% atomic gas. Honest residual: near-wall frozen (1000 K pure N2) → frozen-Pr bracket (10.36) arguably more physical; march 3-8% above corrected. Residual = one-sided wall gradient or frozen-vs-equil spread; resolves w/ 5-species composition-aware walls.
+Corrected form lands at bottom of converged band (0-4% below mean). 27% gap ≠ solver, ≠ resolution: it was pure-N2 transport at >60% atomic gas. Residual: near-wall frozen (1000 K pure N2) → frozen-Pr bracket (10.36) arguably more physical; march 3-8% above corrected. Residual = one-sided wall gradient or frozen-vs-equil spread; resolves w/ 5-species composition-aware walls.
 
 ![the gate: stagnation-line thermal structure and wall heat flux vs the planar closed form](fay-riddell-gate.png)
 

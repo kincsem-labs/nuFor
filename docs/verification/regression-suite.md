@@ -31,7 +31,7 @@ Heavy gates local only: tests marching real fields for 10k+ steps are `#[ignore]
 
 ## Counts
 
-Latest `cargo test --workspace` (exit 0): 78 executables (76 bin + 2 doctest), 541 pass, 22 ignored (= the heavy gates above; 563 total `#[test]`; 541+22 reconciles). Numbers read from a fresh run keep this honest as suite grows.
+Latest `cargo test --workspace` (exit 0): 78 executables (76 bin + 2 doctest), 541 pass, 22 ignored (= the heavy gates above; 563 total `#[test]`; 541+22 reconciles). Numbers are re-read from a fresh run as the suite grows.
 
 ## What the suites anchor
 

@@ -13,7 +13,7 @@ than merely staying stable:
 - Sod and Lax shock tubes: compared against the exact 1D Riemann solution,
   with error norms that shrink as the mesh refines.
 
-Each capability ships as a focused test with evidence; a successful run or a
+Each capability is covered by a focused test with evidence; a successful run or a
 screenshot is not verification.
 
 ## See also

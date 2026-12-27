@@ -3,11 +3,11 @@ title: Restart
 ---
 
 The run state can be saved to a compact binary restart file and loaded back
-exactly: a versioned header (magic, schema version, cell count, gamma, time,
+exactly: a versioned header (magic number, schema version, cell count, gamma, time,
 step) followed by the conserved arrays as little-endian f64. The loader
 validates the schema version, the exact file size, and the header physics, so
-a corrupt file - or one written by a newer build - is rejected loudly rather
-than silently misread.
+a corrupt file - or one written by a newer build - is rejected with an
+error rather than misread.
 
 Round-trip tested: a saved state comes back bit-for-bit identical, including the
 simulated time and the step count, which lets a run resume where it left off.
@@ -19,10 +19,10 @@ files are written as version 1, and `nufor inspect` reports the version a file
 was written with.
 
 - **Legacy reads.** Files saved by the pre-versioned format (the earlier
-  `NUFR1\0` magic) are still accepted and surfaced as version 0, so older
+  `NUFR1\0` magic number) are still accepted and surfaced as version 0, so older
   result files keep working.
-- **Forward rejection.** A file whose schema version is newer than this build
-  understands fails with an explicit `IncompatibleVersion` error instead of
+- **Forward rejection.** A file whose schema version is newer than this build's
+  supported version fails with an explicit `IncompatibleVersion` error instead of
   being parsed at the wrong layout - old builds never guess at new files.
 - **Strict shape.** The loader requires the exact expected byte count: a
   truncated file and one with trailing appended bytes are both rejected, so a

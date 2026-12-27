@@ -12,13 +12,14 @@ Rules and the rubric line each maps to:
   em_dash         em-dash characters in prose, U+2014      (rubric P4)
   adverb_opener   sentences opening with a discourse adverb (rubric P6)
   filler          signposting and connective filler        (rubric P6)
+  monotone        characterful/emotive wording, rubric P15 (hard)
   tricolon        "X, Y, and Z" rule-of-three cadence      (soft)
   qa_pair         a rhetorical question immediately answered (soft)
   burstiness      near-uniform sentence length             (soft)
 
 A file is FLAGGED when it carries any hard finding (focal_word, em_dash,
-adverb_opener, filler) or more than --soft-max soft findings (qa_pair,
-burstiness). The default gate is strict: hard findings must be zero.
+adverb_opener, filler, monotone) or more than --soft-max soft findings
+(qa_pair, burstiness). The default gate is strict: hard findings must be zero.
 Tricolons are ADVISORY: reported, never gating. Rubric P11 allows a
 genuine three-item enumeration of concrete nouns and forbids only the
 rhetorical praise triad; a mechanical proxy cannot tell the two apart,
@@ -92,6 +93,72 @@ FOCAL = [
     (r"plethora", None),
 ]
 
+# Monotone-register lexicon (rubric P15): characterful, emotional, or
+# rhetorical wording that must be replaced with plain factual statements.
+# Same (regex, guard) shape as FOCAL. Guards protect legitimate technical
+# uses: "bite" in a machining/physics sense, "honest" inside a quoted
+# receipt label ("honest settle FAIL" cites a PROVENANCE section title),
+# "quiet"/"loud" in an acoustics sense.
+MONOTONE = [
+    # gate rhetoric: "negative controls that bite", "drive bites"
+    (r"bite[sd]?\b", r"^\s*(?:angle|depth|cut|wheel|gear|mill)"),
+    (r"bite-proof", None),
+    # "honest read", "honest limits", "honest negative": the exemption is a
+    # quoted receipt label only ("honest settle FAIL" = PROVENANCE section).
+    (r"honest(?:y|ly)?", r"^\s*settle\s+FAIL"),
+    # characterful volume words; acoustics senses guarded
+    (r"loud(?:ly)?", r"^\s*(?:speaker|source|noise floor)"),
+    (r"quiet(?:ly)?", r"^\s*(?:wind tunnel|tunnel|anechoic|facility)"),
+    # emphasis adverbs / adjectives
+    (r"simply", None),
+    (r"crisp(?:ly)?", None),
+    (r"trick(?:y|s)?", None),
+    (r"niceties?", None),
+    (r"elegantly?", None),
+    (r"clever(?:ly)?", None),
+    # NOTE: "magic" (magic number), "clean" (clean checkout/tree/run),
+    # "ship" (shipped), "story" (in history) and "refuse" (bad read
+    # refused) all carry legitimate technical senses in this corpus and
+    # are deliberately NOT in the lexicon; the rhetorical uses are swept
+    # by hand, not gated.
+    (r"beauti(?:ful|fully)", None),
+    (r"gorgeous(?:ly)?", None),
+    (r"stunning(?:ly)?", None),
+    (r"wonderful(?:ly)?", None),
+    (r"amazing(?:ly)?", None),
+    (r"awesome", None),
+    (r"delightful(?:ly)?", None),
+    (r"painstaking(?:ly)?", None),
+    (r"frankly", None),
+    (r"obviously", None),
+    (r"nasty", None),
+    (r"brutal(?:ly)?", None),
+    (r"magic(?:ally)?", r"^\s*(?:number|numbers|byte|bytes|word|value|header|"
+                       r"signature|constant)"),
+]
+
+# Personification of code (rubric P15): "the gate knows", "the lane wants",
+# "the mass balance forgot". High precision only: a code-noun subject within
+# ~15 characters of an unambiguously mental verb. Verbs like "refuse",
+# "see", "agree", "swallow", "like" carry legitimate technical senses in
+# this corpus ("bad read refused", "rates still see all 53 species",
+# "maze-like states", "the closure assumes local near-equilibrium") and are
+# swept manually, not flagged.
+_PERSONIFY_SUBJECTS = (
+    "nuFor", "solver", "gate", "lane", "kernel", "code", "suite", "test",
+    "runner", "march", "page", "register", "linter", "case", "chamber",
+    "balance", "closure", "runner", "report", "receipt", "ledger",
+)
+PERSONIFICATION_RE = re.compile(
+    r"\b(?:" + "|".join(_PERSONIFY_SUBJECTS) + r")\b"
+    r"(?:'?s)?(?:\s+(?:that|which|itself|it|then|also|itself))?"
+    r"[^.\n|]{0,15}?"
+    r"\b(knows?|knows|wants?|cares?|thinks?|thought|believes?|complains?|"
+    r"remembers?|forgot|forgets?|understands?|realizes?|apologiz\w+|"
+    r"loves?|hates?|prefers?)\b",
+    re.IGNORECASE,
+)
+
 # connective filler and signposting (rubric P6). Plain substrings, matched
 # case-insensitively on word boundaries.
 FILLER = [
@@ -134,7 +201,7 @@ EM_DASH = "\u2014"
 BURST_MIN_SENTENCES = 12
 BURST_CV_FLOOR = 0.45
 
-HARD_RULES = ("focal_word", "em_dash", "adverb_opener", "filler")
+HARD_RULES = ("focal_word", "em_dash", "adverb_opener", "filler", "monotone")
 # Tricolons are reported but never counted toward the gate: the pattern
 # cannot be told apart from a concrete technical enumeration mechanically,
 # and rubric P11 explicitly allows the latter. Advisory output only.
@@ -300,6 +367,26 @@ def lint_text(text: str, soft_max: int = 2) -> list[Finding]:
                 Finding("focal_word", _line_of(m.start(), prose),
                         _snippet(prose, m.start(), m.end()))
             )
+
+    # --- monotone register (rubric P15) ---
+    for pattern, guard in MONOTONE:
+        for m in re.finditer(r"\b(" + pattern + r")\b", prose, re.IGNORECASE):
+            if guard is not None:
+                tail = prose[m.end():m.end() + 48]
+                head = prose[max(0, m.start() - 48):m.start()]
+                if re.search(guard, tail, re.IGNORECASE) or \
+                        re.search(guard, head, re.IGNORECASE):
+                    continue
+            findings.append(
+                Finding("monotone", _line_of(m.start(), prose),
+                        _snippet(prose, m.start(), m.end()))
+            )
+    sp_mono = blank_headings_tables(prose)
+    for m in PERSONIFICATION_RE.finditer(sp_mono):
+        findings.append(
+            Finding("monotone", _line_of(m.start(), sp_mono),
+                    _snippet(sp_mono, m.start(), m.end()))
+        )
 
     # --- em dashes ---
     for m in re.finditer(re.escape(EM_DASH), prose):

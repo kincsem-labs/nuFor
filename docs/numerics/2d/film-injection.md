@@ -15,8 +15,8 @@ This page records the sealing of that crossing.
 
 The film's injection sat inside the wall's stated-temperature branch.
 A wall that stated no temperature therefore injected nothing: the
-coolant simply vanished, the chamber's mass balance forgot it, and the
-leg the film was supposed to dominate looked like an adiabatic one.
+coolant mass was not accounted for, and the leg the film was supposed
+to dominate matched an adiabatic wall.
 
 The book's own counters did not help. They accumulated the film's area
 and mass flow and were never read, so nothing checked the coolant's

@@ -32,7 +32,7 @@ graph LR
     GATE --> RECEIPTS[receipts + md5]
 ```
 
-Every gate carries negative controls that bite.
+Each gate includes negative controls; a doctored input must fail the gate.
 
 ## Where the detail lives
 

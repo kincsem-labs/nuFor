@@ -35,7 +35,7 @@ $$c_f^{power} = 0.0592\, Re_x^{-1/5}, \qquad c_f^{ITTC} = \frac{0.075}{(\log_{10
 
 In the transition band the references disagree with each other beyond any
 agreement tolerance (CFL3D SA runs 12-15 percent below the power law near
-Re_x 1e6); the honest comparison is against the model reference, correlations
+Re_x 1e6); the comparison is against the model reference, correlations
 as context.
 
 ## Results

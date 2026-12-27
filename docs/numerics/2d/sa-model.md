@@ -21,14 +21,13 @@ $$\mu_t = \rho\,\tilde\nu\, f_{v1}(\chi), \qquad \chi = \frac{\tilde\nu}{\nu}$$
 
 <!-- src: crates/nufor-core/src/sa.rs closures/constants:11-108; transport turb2d.rs advance_turb:162 -->
 
-Per step: (1) inviscid Euler update (HLLC, MUSCL); (2) viscous fluxes with
-molecular plus eddy viscosity, turbulent Prandtl carrying the eddy heat
-flux; (3) `nu_tilde` transported: upwind advection on mean-flow face
-velocities, central diffusion at $(\nu + \tilde\nu)/\sigma$ plus the
-$c_{b2}/\sigma\,|\nabla\tilde\nu|^2$ cross term, source from the velocity
-gradients the viscous pass already has. Stage two re-evaluates everything at
-the stage-one state; the Heun average closes the step at the laminar
-stepper's order.
+Per step:
+
+1. inviscid Euler update (HLLC, MUSCL)
+2. viscous fluxes with molecular plus eddy viscosity; turbulent Prandtl carries the eddy heat flux
+3. `nu_tilde` transport: upwind advection on mean-flow face velocities, central diffusion at $(\nu + \tilde\nu)/\sigma$ plus the $c_{b2}/\sigma\,|\nabla\tilde\nu|^2$ cross term, source from the velocity gradients the viscous pass already has
+
+Stage two re-evaluates everything at the stage-one state; the Heun average closes the step at the laminar stepper's order.
 
 ## Closures
 
@@ -89,8 +88,8 @@ the operator never amplifies.
 <!-- src: crates/nufor-core/src/turb2d.rs even_odd_smooth:92-110, sampling branch:262-268 -->
 
 Serial-rust lane only: under mpirun the SA march runs in the Fortran core,
-which samples production itself; a non-default value exits with a loud
-refusal instead of marching unfiltered numerics under the flag.
+which samples production itself; a non-default value exits with an
+error instead of marching unfiltered numerics under the flag.
 
 ## Verification
 
@@ -112,7 +111,7 @@ Validation verdict, including what remains open:
 [[numerics/2d/turbulent-plate|the turbulent plate page]]. Two defects the
 validation caught along the way: a stray `+1` in the `fw` denominator (found
 by constant-by-constant audit against the published model) and a Blasius
-inflow that refused to anchor at the singular leading edge.
+inflow that failed to anchor at the singular leading edge.
 
 ## See also
 

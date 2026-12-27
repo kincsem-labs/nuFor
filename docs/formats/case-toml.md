@@ -56,7 +56,7 @@ fields = ["rho", "u", "p"]
 
 ## Field reference
 
-Unlisted keys rejected (misspelling = loud failure). Behavior links → owning page.
+Unlisted keys rejected (misspelling = parse error). Behavior links → owning page.
 
 | Key | Type | Required | Constraint | Meaning |
 |-----|------|----------|------------|---------|
@@ -79,7 +79,7 @@ Unlisted keys rejected (misspelling = loud failure). Behavior links → owning p
 | `physics.pr` | float | no (default 0.72) | > 0 | Molecular Prandtl number. |
 | `physics.turbulence.nu_tilde_inf` | float | with rans_2d_sa | > 0 | Freestream SA variable; usual: 3x kinematic viscosity. |
 | `physics.turbulence.pr_t` | float | no (default 0.9) | > 0 | Turbulent Prandtl number. |
-| `physics.turbulence.sa_production_filter` | string | no (default `off`) | `off` \| `even_odd` | Parity-selective filter breaking the u+ checkerboard. See [[numerics/2d/sa-model]]. Serial lane only; refuses under mpirun. |
+| `physics.turbulence.sa_production_filter` | string | no (default `off`) | `off` \| `even_odd` | Parity-selective filter breaking the u+ checkerboard. See [[numerics/2d/sa-model]]. Serial lane only; not served under mpirun. |
 | `mesh.nx` | int | yes | >= 2 | Cells (x for 2D/3D). |
 | `mesh.x0`, `mesh.x1` | float | yes | x1 > x0 | Domain edges. |
 | `mesh.ny` / `nz` | int | no | >= 1 | y/z cells; default `nx`; required per dimension. |
@@ -113,7 +113,7 @@ Unlisted keys rejected (misspelling = loud failure). Behavior links → owning p
 | `time.settle_enabled` | bool | no (default false) | | Run the in-loop settle check. Off = no behaviour change. See Termination. |
 | `time.settle_warmup_steps` | int | no (default 0) | >= 0 | Steps excluded from the verdict before judging starts. |
 | `time.settle_window` | int | no (default 0) | >= 0 | Judged window in samples; 0 disables the check. |
-| `time.settle_slope_tolerance` | float | no | | Standard errors the fitted slope may stand from flat before the window counts as trending; unset judges drift against noise only. A small value only ever refuses qualification. |
+| `time.settle_slope_tolerance` | float | no | | Standard errors the fitted slope may stand from flat before the window counts as trending; unset judges drift against noise only. A small value only ever blocks qualification. |
 | `time.settle_decision` | bool | no (default false) | | Whether a qualified window may end the march; false reports only. |
 | `body` | table | no | | Immersed body; shapes + keys in [[formats/case-body]]. |
 | `output.interval_steps` | int | yes | >= 1 | Write cadence, steps. |

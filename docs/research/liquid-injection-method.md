@@ -27,8 +27,8 @@ Mass loss scales with diameter; the differential form the gate re-derives.
 | quasi-steady gas | fast transients, finite liquid heat-up | reference case holds gas fixed |
 | spherical, isolated | dense spray, drop interaction | dilute point-particle only |
 | Stefan flow exact | high blowing, strong convection | Spalding number carries it |
-| constant properties | large property swings | honest limit, stated |
-| Lewis near unity | preferential diffusion | honest limit, stated |
+| constant properties | large property swings | limit, stated |
+| Lewis near unity | preferential diffusion | limit, stated |
 
 ## Breakup model
 
@@ -58,7 +58,7 @@ The momentum row was the gap as of the method note. The film loop writes density
 
 ## The two gates
 
-Both cases ship with negative controls that must bite.
+Both cases include negative controls; a doctored input must fail the gate.
 
 | gate | identity re-derived | controls |
 |---|---|---|
@@ -68,7 +68,7 @@ Both cases ship with negative controls that must bite.
 The composed case injects droplets into the settled chamber geometry and
 re-derives the chamber response bitwise from receipts.
 
-## Honest limits
+## Limits
 
 | claim | status |
 |---|---|
@@ -76,7 +76,7 @@ re-derives the chamber response bitwise from receipts.
 | a two-way coupling surface exists | true for mass, energy, species; momentum composed since, closure-audited on the CLI lane (see the case receipts) |
 | the d^2-law gate is falsifiable | true, zero-dimensional against an analytic form |
 | a published K value is checked | false, this gate checks the law, not a tabulated K |
-| spray marches under mpirun | true, but single-rank: the case falls to the loud rank-0 serial writer at every rank count, field byte-identical to serial, no speedup (measurement and verdict in [[research/mpi-hardening]], spray section) |
+| spray marches under mpirun | true, but single-rank: the case falls to the rank-0 serial writer at every rank count, field byte-identical to serial, no speedup (measurement and verdict in [[research/mpi-hardening]], spray section) |
 
 Full rows in [[research/claim-register|the register]].
 

@@ -8,7 +8,7 @@ Scope: MPI multi-rank for combustion-class body cases (chamber-throat cut, eos=c
 
 1. **Serial cut+chem exists, deterministic.** `cutcell_combustion::advance2d_combustion_axi_cut_rk2` (main.rs, `wall_representation="cut"`). 2× np=1 wall-regen (50 steps) → byte-identical VTK (sha256 332cfcd…) + same `wall-duty.csv`. Planar species kernel rejects Park5/Combustion (`gamma_of` → InvalidArgs) → axi kernel sole live path.
 2. **Defect: zero MPI dispatch in axiym runner.** All ranks ran full serial march, raced on shared outputs (np=2: 69.3 s vs 35.3 s ≈ 2× dup; both wrote same `.vtk`, no notice). Rank-invariance was luck (duplicate compute), not construction; output race = real corruption vector.
-3. **#24's window unsound here** (corrected below): #24 needs bounded stencil reach (4-col halo = all contamination). Axiym cut kernel's SRD pooling reach is placement-dependent (not flow-data-dependent) → no fixed halo contains every placement. Same class that made #24 refuse planar viscous (drift 3.1e-11 at np≥2 → loud serial). Loud fallback correct at time (don't hide error).
+3. **#24's window unsound here** (corrected below): #24 needs bounded stencil reach (4-col halo = all contamination). Axiym cut kernel's SRD pooling reach is placement-dependent (not flow-data-dependent) → no fixed halo contains every placement. Same class that caused #24 to reject planar viscous (drift 3.1e-11 at np≥2 → serial fallback). The serial fallback was correct at the time (the error is not hidden).
 
 ## What ships (v1)
 
@@ -40,7 +40,7 @@ Reach 1-9 cells, finite (edge saturation; overshoot ≤1 ring past target, worst
 
 `gather_fields_mpi` gathers any nf plane-major field (same decomp as conserved); `mpi_bcast_field` broadcasts any f64. Zero new Fortran; prerequisite dissolved into existing generics.
 
-### What shipped: replication + split-merge (#24's trick, extended)
+### What shipped: replication + split-merge (#24's method, extended)
 
 Every rank holds full state + species; one kernel splits:
 
@@ -50,7 +50,7 @@ Every rank holds full state + species; one kernel splits:
 4. **HALF B** (windowed): aperture-weighted species on post-tail slices, riding HALF A's immutable mass fluxes; species strips merge via same collectives.
 5. rk2 wrapper mirrors serial (clone/kernel×2/avg/dt probe/chem substep); full-state identical by induction; stop decisions agree.
 
-Shared impl of every bounded stage (`c6e01df`): drift structurally impossible. Gate @ committed geom, OpenMPI 5.0.2: np=1 sha256 stable (`e1f6e821…`); np=2 notice-free, marker `axisymmetric-mpi-cut`; np=2..4 restart BYTE-IDENTICAL (gate `engine_cut_merges_…serial_bytes`); tests/clippy/fmt clean. Uncovered: curvilinear axiym (non-root guard, no gate); Park5/2T/SA cuts keep #24 refusals; non-Li2004 falls back loudly.
+Shared impl of every bounded stage (`c6e01df`): drift structurally impossible. Gate @ committed geom, OpenMPI 5.0.2: np=1 sha256 stable (`e1f6e821…`); np=2 notice-free, marker `axisymmetric-mpi-cut`; np=2..4 restart BYTE-IDENTICAL (gate `engine_cut_merges_…serial_bytes`); tests/clippy/fmt clean. Uncovered: curvilinear axiym (non-root guard, no gate); Park5/2T/SA cuts keep #24 rejections; non-Li2004 falls back to serial.
 
 ## Perf follow-up (release build): net-negative at every rank count; chemistry pays
 
@@ -69,7 +69,7 @@ Efficiency = t(np=1)/t(np)/ranks. Baseline (plain serial) changes nothing (np=1 
 
 Verdict: net-negative even in release. np=2 ~1.6×, np=4 ~3.2× (eff 0.31/0.078). Cause: 9-sp chem (~78-85% of step, A/B below) replicated every rank, required for bit-parity. Lane earns keep as correctness (byte-identical restarts), not speed. Win needs different chem decomposition, not halo tuning.
 
-Chem A/B (`chemistry_substep9`, others fixed, 20 steps, quiet window):
+Chem A/B (`chemistry_substep9`, others fixed, 20 steps, no-contention window):
 
 | arm | np | chemistry on | chemistry off | chemistry share |
 |---|---|---|---|---|

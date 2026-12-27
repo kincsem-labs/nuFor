@@ -7,7 +7,16 @@ from, and how a case selects it.
 
 ## What it is
 
-Above ~800 K air stops being calorically perfect: vibrational modes excite, then O2 dissociates (~2500 K), then N2 (~4500 K), then ionization. Energy otherwise raising temperature goes into breaking molecules, changing post-shock temperature, the density jump across a strong shock, sound speed, and effective gamma (1.4 -> ~1.1 dissociated).
+Above ~800 K air stops being calorically perfect. Energy that would raise temperature goes into breaking molecules, which changes post-shock temperature, the density jump across a strong shock, sound speed, and effective gamma.
+
+| threshold | process |
+|---|---|
+| ~800 K | vibrational modes excite |
+| ~2500 K | O2 dissociates |
+| ~4500 K | N2 dissociates |
+| higher | ionization |
+
+Effective gamma falls from 1.4 to about 1.1 dissociated.
 
 The `eqair` closure models this as thermodynamic equilibrium air: composition at each (density, internal energy) minimizing free energy, folded into two functions:
 
@@ -32,7 +41,15 @@ Both are enforced in `crates/nufor-core/tests/eqair.rs`.
 
 ## The CEA grid behind the 2D march
 
-The planar and axisymmetric 2D marches close from a tabulated grid instead of the fits: `nufor-core/data/cea_eqair_table.tsv`, generated with NASA CEA release 2024 (Gibbs free-energy minimization over N2/O2/NO/N/O) over 101 pressures (0.01 Pa to 10.1 MPa) and 30 temperatures (200-30000 K), inverted onto a uniform 40x60 grid in (log10 rho, log10 e). Energy axis is sensible internal energy: CEA's `u` shifted by its 298.15 K reference (+299.6 kJ/kg) so the table reads the march's conserved variable `e = p/((gamma-1) rho)`. The march bilinearly interpolates (rho, e) -> (p, T) per cell and face state, sound speed from finite differences on the same grid. Parity gates (`crates/nufor-core/tests/mpi_parity.rs`) pin Fortran and Rust readers to identical numbers (sod/uniform exact, capsule-body 4e-15 relative).
+The planar and axisymmetric 2D marches close from a tabulated grid instead of the fits: `nufor-core/data/cea_eqair_table.tsv`.
+
+| element | value |
+|---|---|
+| generator | NASA CEA release 2024, Gibbs free-energy minimization over N2/O2/NO/N/O |
+| grid | 101 pressures (0.01 Pa to 10.1 MPa) x 30 temperatures (200-30000 K), inverted onto a uniform 40x60 grid in (log10 rho, log10 e) |
+| energy axis | sensible internal energy: CEA's `u` shifted by its 298.15 K reference (+299.6 kJ/kg), so the table reads the march's conserved variable `e = p/((gamma-1) rho)` |
+| march use | bilinear interpolation (rho, e) -> (p, T) per cell and face state; sound speed from finite differences on the same grid |
+| parity gates | `crates/nufor-core/tests/mpi_parity.rs`: Fortran and Rust readers identical (sod/uniform exact, capsule-body 4e-15 relative) |
 
 ## Selecting it in a case
 
@@ -42,7 +59,20 @@ equations = "euler_axi"
 eos = "eqair"
 ```
 
-Default is `eos = "perfect"`. Under `eqair` the case's initial/inflow pressures invert to internal energies through the fits; the march closes p and a per cell (and face state) from (rho, e); HLLC wave speeds use the closure's own sound speed. `gamma` stays as the perfect-gas fallback for degenerate cells; the fits carry the real gamma. Shipped example: `cases/capsule-reentry-eqair`, sphere-cone capsule at Mach 22 in 40 km air (rho = 0.004 kg/m^3, p = 287 Pa), axisymmetric. Against the perfect-gas capsule at the same Mach: bow shock stands closer (colder denser layer thinner) and the shock density jump reaches 10.7x on 320x160 where perfect gas caps at 6x. Jump = ratio between the two cells straddling the shock; the local gate (`crates/nufor-cli/tests/capsule_eqair_artifact.rs`) reads the case's snapshot and holds it inside the measured band (gate needs that snapshot on disk).
+Default is `eos = "perfect"`. Under `eqair`:
+
+- the case's initial/inflow pressures invert to internal energies through the fits
+- the march closes p and a per cell (and face state) from (rho, e); HLLC wave speeds use the closure's own sound speed
+- `gamma` stays as the perfect-gas fallback for degenerate cells; the fits carry the real gamma
+
+Shipped example: `cases/capsule-reentry-eqair`, sphere-cone capsule at Mach 22 in 40 km air (rho = 0.004 kg/m^3, p = 287 Pa), axisymmetric.
+
+| quantity | eqair | perfect gas |
+|---|---|---|
+| bow shock standoff | closer (colder denser layer thinner) | farther |
+| shock density jump (320x160) | 10.7x | 6x cap |
+
+Jump = ratio between the two cells straddling the shock. The local gate (`crates/nufor-cli/tests/capsule_eqair_artifact.rs`) reads the case's snapshot and holds it inside the measured band (the gate needs that snapshot on disk).
 
 ## A way to run viscous
 

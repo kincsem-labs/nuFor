@@ -2,7 +2,15 @@
 title: "Diagnosis: the reflected-ghost wall Riemann pump at Mach 22 (since fixed)"
 ---
 
-Scope: the cut-cell lane's wall Riemann pump overreading near-wall cells at hypersonic Mach (rung 11's open defect: stagnation Cp 3.91-3.99 vs physical ~1.7-1.9, C_A 1.86-1.91 vs Newtonian 0.603 at 160 cells; field destruction within 700 steps at 640). RESOLVED: candidate 1 from (b) shipped as the supersonic-wall branch in `cutcell_march.rs` (wall-frame normal speed above local sound speed switches the EB wall to the exact slip flux `(0, p n, 0)`), plus an h-box donor cap limiting redistribution to the post-shock layer. After the fix: pump ratio exactly 1.0 at every Mach 2-22 (`cases/wallpump/gate.json`); Mach 22 capsule peaks 822 Pa vs Rayleigh-pitot 624 Pa, ratio 1.32 (`cases/capsule-peak-q/gate-mach22-fixed.json`). Recipe below still demonstrates the unfixed branch.
+Scope: the cut-cell lane's wall Riemann pump overreading near-wall cells at hypersonic Mach (rung 11's open defect):
+
+| quantity | unfixed | reference |
+|---|---|---|
+| stagnation Cp (160 cells) | 3.91-3.99 | physical ~1.7-1.9 |
+| C_A (160 cells) | 1.86-1.91 | Newtonian 0.603 |
+| field destruction | within 700 steps at 640 cells | n/a |
+
+RESOLVED: candidate 1 from (b) shipped as the supersonic-wall branch in `cutcell_march.rs` (wall-frame normal speed above local sound speed switches the EB wall to the exact slip flux `(0, p n, 0)`), plus an h-box donor cap limiting redistribution to the post-shock layer. After the fix: pump ratio exactly 1.0 at every Mach 2-22 (`cases/wallpump/gate.json`); Mach 22 capsule peaks 822 Pa vs Rayleigh-pitot 624 Pa, ratio 1.32 (`cases/capsule-peak-q/gate-mach22-fixed.json`). Recipe below still demonstrates the unfixed branch.
 
 ## (a) Mechanism, traced in code
 
@@ -25,13 +33,24 @@ p_star = 0.5(pl + pr) - 0.5 (un_r - un_l) rho_bar a_bar
        = p - un * rho * a          (since pl = pr = p, un_r = -un_l = -un)
 ```
 
-At Mach 22 the post-shock near-wall cell carries large post-normal-shock `un ≈ u∞ cosθ` and strong compression, so `rho·a·un` is huge and `p_star ≫ p`. `ql`/`qr` (89-98) exceed 1, wave speeds `sl, sr` (99-100) widen, but the contact `sstar` (102) and star-region momentum flux route the inflated `p_star`-scale momentum back into the cell via `wmx/wmy` (268-269). The two states differ only in `un` sign, a symmetric collision whose physical answer is `p_star → p_wall` with zero mass/energy flux; yet the HLLC PVRS estimate with supersonic `|un|/a` approaches the RAM scale `rho u²`, not static pressure. Receiving `dt · A_eb · (ρ u_n²-scale momentum flux)` every global step pumps near-wall cut cells toward stagnation/ram pressure ≈ 2x physical once SRD shares the post-shock compression. Hence measured Cp ≈ 2x physical.
+At Mach 22 the post-shock near-wall cell carries large post-normal-shock `un ≈ u∞ cosθ` and strong compression:
 
-Amplifier (not root cause): divergence divide `(...)/vol` (276-279) multiplies pumped wall impulse by `1/α_V` on small cut cells; pass-2 SRD (303+) averages the pumped state across the 9-15-cell neighborhood straddling the 1-2-cell shock layer, spreading overpressure along the flank (>10⁴ negative densities at 640 cells). H-box donor cap (`hbox_redist.rs`, max donor distance 2) limits the straddle but not the pump. Viscous lane `cutcell_viscous.rs:242-295` applies the wall via one-sided SDF-distance derivatives (shear `-ut/dist`, Fourier `-k(T_cell - T_wall)/dist`), dissipates correctly, not implicated; overpressure originates in the inviscid EB flux.
+1. `rho·a·un` is huge, so `p_star ≫ p`.
+2. `ql`/`qr` (89-98) exceed 1; wave speeds `sl, sr` (99-100) widen.
+3. The contact `sstar` (102) and star-region momentum flux route the inflated `p_star`-scale momentum back into the cell via `wmx/wmy` (268-269).
+
+The two states differ only in `un` sign, a symmetric collision whose physical answer is `p_star → p_wall` with zero mass/energy flux. The HLLC PVRS estimate with supersonic `|un|/a` instead approaches the RAM scale `rho u²`, not static pressure. Receiving `dt · A_eb · (ρ u_n²-scale momentum flux)` every global step pumps near-wall cut cells toward stagnation/ram pressure ≈ 2x physical once SRD shares the post-shock compression. Hence measured Cp ≈ 2x physical.
+
+| element | role | evidence |
+|---|---|---|
+| divergence divide `(...)/vol` (276-279) | amplifier, not root cause: multiplies pumped wall impulse by `1/α_V` on small cut cells | n/a |
+| pass-2 SRD (303+) | spreads overpressure along the flank by averaging the pumped state across the 9-15-cell neighborhood straddling the 1-2-cell shock layer | >10⁴ negative densities at 640 cells |
+| H-box donor cap (`hbox_redist.rs`, max donor distance 2) | limits the straddle but not the pump | n/a |
+| viscous lane `cutcell_viscous.rs:242-295` | not implicated: one-sided SDF-distance derivatives (shear `-ut/dist`, Fourier `-k(T_cell - T_wall)/dist`), dissipates correctly | overpressure originates in the inviscid EB flux |
 
 ## (b) Candidate fixes, ranked
 
-1. **Wall-pressure-clamped ghost (SHIPPED).** Keep the reflected-ghost pair for dissipation, but bound the star pressure at the source: after rotating to the wall frame, clip pair normal velocities to small slip (|un| ≤ ε·a_wall, e.g. ±0.05·a) before `hllc_flux`, or evaluate exact slip flux `(0, p n, 0)` blended with Rusanov/HLL so `p_star ≲ p`. Bounding `un_r - un_l` bounds `p_star` via hllc2d.rs:88. Change confined to `cutcell_march.rs:230-265`; retains stability (genuine two-state solve), kills Mach-dependent overpressure analytically.
+1. **Wall-pressure-clamped ghost (SHIPPED).** Keep the reflected-ghost pair for dissipation, but bound the star pressure at the source: after rotating to the wall frame, clip pair normal velocities to small slip (|un| ≤ ε·a_wall, e.g. ±0.05·a) before `hllc_flux`, or evaluate exact slip flux `(0, p n, 0)` blended with Rusanov/HLL so `p_star ≲ p`. Bounding `un_r - un_l` bounds `p_star` via hllc2d.rs:88. Change confined to `cutcell_march.rs:230-265`; retains stability (genuine two-state solve), removes the Mach-dependent overpressure analytically.
 2. **Local wall-timestep / impulse limiter.** Cap wall momentum impulse per step at physical wall-pressure impulse `min(|wm|, α_V·Δx·p_max)·sign`, `p_max` = max plausible wall pressure. Fallback if (1) worsens stagnation accuracy; heuristic clamp needs per-regime tuning.
 3. **Shock-layer-aware redistribution.** Shrink SRD neighborhoods inside the 1-2 cell post-shock layer (h-box radius 1, or delta-redistribution for non-axisymmetric flank avoiding the documented near-axis vacuum failure at 296-302). Treats symptom downstream, not the ~2x pump at the wall cell; necessary eventually, insufficient alone.
 

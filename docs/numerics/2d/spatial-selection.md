@@ -47,7 +47,7 @@ Divergence at this level is dominated by the frozen trace species'
 feedback into the Jacobian conditioning, not by missing chemistry: the
 majors track the dense trajectory essentially exactly.
 
-## Honesty note
+## Limits
 
 Seven active species is what the activity-ranked threshold earns at
 these states. It is not a 53-species-accurate reduced mechanism in the

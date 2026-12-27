@@ -33,7 +33,7 @@ Template = 1D Sod. Set `equations` to `euler_2d`/`euler_3d` + mesh dims → same
 
 Each run also writes `run-log.txt` (human summary: grid, steps, wall clock, freestream, peak p/T) + `run-log.csv` (one row/run for diffing). Non-finite march → divergence on stderr (no panic); log skips peak rather than reporting garbage-cell values.
 
-| What you want | Key fields to change |
+| Goal | Key fields to change |
 |---|---|
 | A 2D/3D blast | `equations = "euler_2d"` or `"euler_3d"`, add `mesh.ny`/`nz`, `initial_condition.type = "blast"` |
 | A custom mesh | `mesh.source = "file"` + `mesh.path` to a mesh file |
@@ -71,7 +71,7 @@ Layout/API: [[numerics/tools/web-ui]]. Post-run: standalone HTML report (everyth
 
 Console may read half-written fields during march: bad read refused, run continues (viewer glitch ≠ march failure).
 
-## Bring your own mesh
+## Custom meshes
 
 2D/3D structured mesh: `mesh.source = "file"` + `mesh.path` → ascii VTK `RECTILINEAR_GRID`/`STRUCTURED_POINTS` or plain `coordinates` file (face coord/line; `#`/blank between groups). Non-uniform spacing OK ("stretched"); mesh overlay renders faithfully:
 

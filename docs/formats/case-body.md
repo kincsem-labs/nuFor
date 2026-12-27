@@ -6,7 +6,9 @@ Two case.toml additions extend the format beyond empty boxes: an optional `[body
 
 ## The body section
 
-`[body]` is optional; without it the domain is empty. With it, the runner masks solid cells each step: any cell center inside the body carries the freestream state, and the flow solves around it. Body of revolution in axisymmetric runs, 2D solid in planar runs. Solid cells hold the FREESTREAM, not a quiescent reference: a quiescent fill puts a cold dense slug next to the wall, the MUSCL stencil at the first fluid row reads it, and the boundary layer starts from a pressure/density step the freestream never had. Wall fluxes own the braking instead: no-slip removes normal momentum, shear removes tangential velocity.
+`[body]` is optional; without it the domain is empty. With it, the runner masks solid cells each step: any cell center inside the body carries the freestream state, and the flow solves around it. Body of revolution in axisymmetric runs, 2D solid in planar runs.
+
+Solid cells hold the FREESTREAM, not a quiescent reference: a quiescent fill puts a cold dense slug next to the wall, the MUSCL stencil at the first fluid row reads it, and the boundary layer starts from a pressure/density step the freestream never had. Wall fluxes own the braking instead: no-slip removes normal momentum, shear removes tangential velocity.
 
 The section is tagged by `type`:
 

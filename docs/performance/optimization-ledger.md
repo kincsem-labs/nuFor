@@ -2,8 +2,8 @@
 title: Optimization ledger
 ---
 
-A running record of solver performance work. The goal is one honest,
-reproducible measurement per change rather than ad-hoc hand-waving.
+A running record of solver performance work. The goal is one
+reproducible measurement per change.
 
 ## Entry 1 - baseline
 

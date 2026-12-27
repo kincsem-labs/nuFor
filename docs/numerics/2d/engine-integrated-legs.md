@@ -63,5 +63,5 @@ Sweep rows and gate shape: [[research/claim-register|the register]].
 ## Gate
 
 `cases/engine-integrated-legs/gates.py`: fourteen checks on the committed
-text artifacts. The thrust post re-derives bit-exactly; four negative controls
-bite. Method chain: the case's PROVENANCE.md.
+text artifacts. The thrust post re-derives bit-exactly; four negative controls fail
+the gate on doctored input. Method chain: the case's PROVENANCE.md.

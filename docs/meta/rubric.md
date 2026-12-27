@@ -34,6 +34,7 @@ Sources: dealii.org/9.8.0/doxygen/deal.II/Tutorial.html + step_17/step_53; mfem.
 - **P12** No question-immediately-answered. Ask only a question the page then answers with evidence, or drop it.
 - **P13** Sentence length varies with content. A page whose sentence lengths are all near-equal reads flat; break the monotony where the content allows.
 - **P14** Em-dash density (U+2014) is a P4 violation at any count in prose. Zero per page; period or comma.
+- **P15** Monotone register. Zero emotion, zero character, zero rhetorical color. No personification of code ("the gate knows", "the lane refuses"); state what the code does ("the runner exits non-zero"). No characterful adjectives or colloquialisms ("controls that bite", "honest read", "loud failure", "simply vanishes", "a crisp contact", "a later nicety"); the enforced lexicon lives in `tools/prose_lint.py` (MONOTONE). Correct form: "Each gate includes negative controls; a doctored input must fail the gate." Technical meaning stays identical; only the coloring is removed. Quoted receipt labels that carry the word (e.g. the `honest settle FAIL` rows in the claim register, which cite a PROVENANCE section title) are the one exemption and are guarded in the linter.
 
 ## C. Equations, figures, tables
 
