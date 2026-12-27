@@ -21,8 +21,8 @@ was written with.
 - **Legacy reads.** Files saved by the pre-versioned format (the earlier
   `NUFR1\0` magic number) are still accepted and surfaced as version 0, so older
   result files keep working.
-- **Forward rejection.** A file whose schema version is newer than this build
-  understands fails with an explicit `IncompatibleVersion` error instead of
+- **Forward rejection.** A file whose schema version is newer than this build's
+  supported version fails with an explicit `IncompatibleVersion` error instead of
   being parsed at the wrong layout - old builds never guess at new files.
 - **Strict shape.** The loader requires the exact expected byte count: a
   truncated file and one with trailing appended bytes are both rejected, so a

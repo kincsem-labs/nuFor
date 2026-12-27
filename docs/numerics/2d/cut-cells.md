@@ -2,7 +2,7 @@
 title: Cut cells
 ---
 
-Cut cells replace the staircase mask's frozen-block wall with fractional geometry: a cell straddling the wall carries a fluid volume fraction and an open aperture per face; the update sees how much of the cell and each face is fluid. Fractions live in `crates/nufor-core/src/cutcell.rs`, the axisymmetric march in `cutcell_march.rs`; the staircase path stays as control.
+Cut cells replace the staircase mask's frozen-block wall with fractional geometry: a cell straddling the wall carries a fluid volume fraction and an open aperture per face; the update uses the fraction of the cell and each face that is fluid. Fractions live in `crates/nufor-core/src/cutcell.rs`, the axisymmetric march in `cutcell_march.rs`; the staircase path stays as control.
 
 ## Fractions from the signed distance
 

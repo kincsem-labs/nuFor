@@ -10,7 +10,7 @@ Species mass fractions $Y_s$ (N2, O2, NO, N, O), one field per species per cell,
 
 $$\frac{\partial \rho Y_s}{\partial t} + \nabla \cdot (\rho Y_s \mathbf{u}) = \dot{\omega}_s$$
 
-Upwind $Y_s$ at faces → contact-preserving (mass flux knows contact side; composition rides exactly; uniform stays uniform to roundoff).
+Upwind $Y_s$ at faces → contact-preserving (mass flux fixes the contact side; composition rides exactly; uniform stays uniform to roundoff).
 
 The reaction set is the Park (1990) five-reaction air model:
 

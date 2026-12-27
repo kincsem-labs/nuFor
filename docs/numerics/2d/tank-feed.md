@@ -35,7 +35,7 @@ polytrope = 1.15
 r_gas = 518.3
 ```
 
-Injector area from `boundaries.injector_area` (shared with chamber mass-flow → same number both seams). Per step: average chamber-side p over inflow column → step tank → mirror stagnation state into west-face ghost. Chamber sees decaying, not constant, reservoir. Omit stanza → historic constant.
+Injector area from `boundaries.injector_area` (shared with chamber mass-flow → same number both seams). Per step: average chamber-side p over inflow column → step tank → mirror stagnation state into west-face ghost. Chamber state follows a decaying, not constant, reservoir. Omit stanza → historic constant.
 
 Marched case: `cases/tank-feed` (chamber-throat geom+seed, 40×16, 1530 steps).
 
@@ -69,7 +69,7 @@ Reservoir: 1.86588e7→1.32552e7 Pa (−29%), delivered 7.716e-3 of 3.0e-2 kg (2
 - record starts at declared state (no mass drawn); damaged first row caught
 - reservoir actually drained
 
-Gate reads committed `cases/tank-feed/record/` (CI-runnable w/o 5-min march); local march refreshes record, gate prefers fresh.
+Gate reads committed `cases/tank-feed/record/` (CI-runnable w/o 5-min march); local march refreshes record, gate uses the fresh record when present.
 
 Failed tank step ends run (nonzero exit + printed time). Previously swallowed → reservoir pumped unsuppliable mass; now surfaces.
 

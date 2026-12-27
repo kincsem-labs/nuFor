@@ -44,8 +44,8 @@ the 1D HLL path shows a visibly broadened density plateau.
 Default to HLLC whenever contact/interface resolution matters -- which is most
 real aerodynamics, and everything involving boundaries between species or
 states. Reach for HLL when the per-interface cost is everything, the flow is
-highly supersonic with no resolved contacts, or you want the cheapest possible
-scheme for a code with a tight budget. The two live side by side in the solver
+highly supersonic with no resolved contacts, or the cheapest possible
+scheme is the requirement for a code with a tight budget. The two live side by side in the solver
 precisely so that cost and accuracy can be traded per use rather than fixed.
 
 ## See also

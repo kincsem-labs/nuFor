@@ -11,7 +11,7 @@ claim backed by a verification case.
 
 ## New here? Start with these
 
-- [[getting-started|Getting started]] - install, run your first case, see a result
+- [[getting-started|Getting started]] - install, run a first case, view a result
 - [[architecture|Architecture]] - how the Rust/Fortran/Python layers fit together
 - [[formats/case-toml|Case format]] - the `case.toml` file that drives every run
 - [[formats/case-body|Immersed bodies]] - the `[body]` section, axisymmetric runs, the boundary kinds

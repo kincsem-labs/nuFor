@@ -142,7 +142,8 @@ MONOTONE = [
 # ~15 characters of an unambiguously mental verb. Verbs like "refuse",
 # "see", "agree", "swallow", "like" carry legitimate technical senses in
 # this corpus ("bad read refused", "rates still see all 53 species",
-# "maze-like states") and are swept manually, not flagged.
+# "maze-like states", "the closure assumes local near-equilibrium") and are
+# swept manually, not flagged.
 _PERSONIFY_SUBJECTS = (
     "nuFor", "solver", "gate", "lane", "kernel", "code", "suite", "test",
     "runner", "march", "page", "register", "linter", "case", "chamber",
@@ -154,7 +155,7 @@ PERSONIFICATION_RE = re.compile(
     r"[^.\n|]{0,15}?"
     r"\b(knows?|knows|wants?|cares?|thinks?|thought|believes?|complains?|"
     r"remembers?|forgot|forgets?|understands?|realizes?|apologiz\w+|"
-    r"loves?|hates?|prefers?|assumes?)\b",
+    r"loves?|hates?|prefers?)\b",
     re.IGNORECASE,
 )
 

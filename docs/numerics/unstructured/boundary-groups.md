@@ -2,7 +2,7 @@
 title: Boundary groups
 ---
 
-Boundary faces now know what they are. A gmsh mesh carries physical groups on
+Boundary faces carry their group identity. A gmsh mesh carries physical groups on
 its line elements, and the parser maps every boundary segment to the face that
 shares its two nodes. Three groups drive the solver by convention:
 
@@ -11,7 +11,7 @@ shares its two nodes. Three groups drive the solver by convention:
   ghost state pushed through HLLC reads a few percent high at the wall because
   the sharpened wave speeds break the mirror cancellation, so the exact flux is
   both cheaper and correct.
-- group 2, supersonic inflow. The face sees the freestream as its outside
+- group 2, supersonic inflow. The face takes the freestream as its outside
   state; `ug.freestream` holds the case's initial condition.
 - group 3, outflow. The outside state copies the owning cell, which is the
   supersonic outflow behavior.
