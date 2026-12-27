@@ -17,15 +17,26 @@ Measured on cases/ramjet-duct (120x16, li2004-h2, 20 steps, uniform inflow rho=0
 | mpirun np=1, post-fix | 0.63 s | 2.242e4 Pa | uniform | byte-identical to serial |
 | mpirun np=2/4, post-fix | 0.6–1.2 s | 2.242e4 Pa | uniform | byte-identical to serial (md5 in the receipt json) |
 
-Mechanism: the planar grid's `faces_y` are y-coordinates, so the innermost face radius collapses to zero; the p/rc source runs away, density goes negative, the GRIP guard clamps it, and the stiff chemistry then eats ~98% of the wall (chem-off np=1: 2.7 s vs chem-on 188 s). The pre-fix numbers were re-measured independently at base d8ef0f3 in a detached worktree (`prefix-np1.log`: 265.2 s, GRIP lines, `thin: 2d` marker = the mpi-comb lane) so the receipt does not rest on the pre-fix session alone.
+Mechanism: the planar grid's `faces_y` are y-coordinates, so the innermost face radius collapses to zero; the p/rc source runs away, density goes negative, the GRIP guard clamps it, and the stiff chemistry then consumes ~98% of the wall time (chem-off np=1: 2.7 s vs chem-on 188 s). The pre-fix numbers were re-measured independently at base d8ef0f3 in a detached worktree (`prefix-np1.log`: 265.2 s, GRIP lines, `thin: 2d` marker = the mpi-comb lane) so the receipt does not rest on the pre-fix session alone.
 
 The bug receipt outranks the hardening, per the dispatch rule; the fix ships with it.
 
 ## The fix
 
-`crates/nufor-cli/src/main.rs`, `run_case_2d` combustion dispatch: a discriminator on the innermost face radius (`comb_annular = g.faces_y.first().is_some_and(|r| *r > 0.0)`, the same idiom the park5 dispatch already uses at line 3268) refuses the planar shape for the MPI lane. Non-annular: rank 0 announces ("no mpi lane serves planar combustion (the li2004 core is annular-only); falling back to the serial rank-0 march") and marches on the untouched serial rust lane; the non-root ranks stand down with `ENGINE_WORKER_EXIT` set, the #56 one-writer idiom, which also keeps them off the report html (they previously raced rank 0 there; measured `report: 2` at np=2 pre-fix on the same fall-through path). Annular shapes keep the MPI lane unchanged, including the existing refusals (gri30 → 2, mu>0 → 2, body → 2).
+`crates/nufor-cli/src/main.rs`, `run_case_2d` combustion dispatch: a discriminator on the innermost face radius (`comb_annular = g.faces_y.first().is_some_and(|r| *r > 0.0)`, the same idiom the park5 dispatch already uses at line 3268) rejects the planar shape for the MPI lane.
 
-Gate: `crates/nufor-cli/tests/mpi_cli_comb_planar_guard.rs` (runs in `cargo test --workspace`, like the #56 ogrid guard). At np=2 on a tiny planar blast-seeded li2004 case: exit 0, notice exactly once naming the cause, no GRIP line anywhere, one march summary, one report, field byte-identical to the serial field, and the serial run carries no notice (the guard is a no-op outside mpirun). Liveness: the blast seed makes the march move the field, so the byte comparison is not trivial.
+- non-annular: rank 0 announces ("no mpi lane serves planar combustion (the li2004 core is annular-only); falling back to the serial rank-0 march") and marches on the untouched serial rust lane; the non-root ranks stand down with `ENGINE_WORKER_EXIT` set, the #56 one-writer idiom, which also keeps them off the report html (they previously raced rank 0 there; measured `report: 2` at np=2 pre-fix on the same fall-through path)
+- annular: the MPI lane is unchanged, including the existing rejections (gri30 → 2, mu>0 → 2, body → 2)
+
+Gate: `crates/nufor-cli/tests/mpi_cli_comb_planar_guard.rs` (runs in `cargo test --workspace`, like the #56 ogrid guard). At np=2 on a tiny planar blast-seeded li2004 case:
+
+- exit 0
+- notice exactly once naming the cause; no GRIP line anywhere
+- one march summary, one report
+- field byte-identical to the serial field
+- the serial run carries no notice (the guard is a no-op outside mpirun)
+
+Liveness: the blast seed makes the march move the field, so the byte comparison is not trivial.
 
 No new Fortran surface, no solver rewrite. A planar MPI combustion kernel is a research item, not a hardening item; the current state is "planar combustion is a serial march", stated as such.
 
