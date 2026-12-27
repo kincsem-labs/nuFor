@@ -3,6 +3,11 @@
 #   prefix-np1.log re-measured independently at base d8ef0f3 in a detached worktree.
 # after-* / combustion-bug-fields.json: fixed binary (rank-0 serial fallback).
 # scaling-body.json: tools/bench_mpi.py, body lane, 3 repeats, ranks 1/2/4/8, head binary.
+# planar-combustion-* (2026-12-26, branch worker/meridian/planar-mpi-combustion):
+#   planar-vs-annular cost audit; bench_mpi.py idiom, nice -19, head 631e69e binary.
+1110af7e889a701bd2a18c26a4634b34  planar-combustion-bench.json
+46c5d60fc941b443fbbfbc6ac1fccb0d  planar-combustion-campaign.log
+e174331c8f8484b3aaa8b21d5f8889f9  planar-combustion-ann-grip.log
 1249666fe2fa297b977b3f87f3fff076  after-np1.log
 0f4c1eca1561bb43d6d1b1dfa6ce80fb  after-np2.log
 38a0888398602e89a4e6427ea5419bde  after-np4.log

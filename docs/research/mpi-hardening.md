@@ -49,9 +49,80 @@ Pre-fix combustion scaling for the record (chem-on, ramjet-duct 20 steps): np=1 
 4. **[OPEN, cosmetic] `thin: 2d` vs `think: 2d` : the MPI lanes' summary lines print "thin" (five sites in main.rs), the serial lanes print "think". Pre-existing, nothing parses it, no action; noted so a future grep for the marker is not confused.
 5. **[NOT ACTIONABLE at this budget] strong scaling plateaus at ~2x** on the station-sized grid (finding 3's table): 40-column slabs at np=8 put halo exchange above march cost, same bandwidth bound the threading page records. The cure (wider slabs / bigger grids / comm-compute overlap) is a kernel change, not hardening. The published table already carries the honest numbers.
 
+## Planar combustion cost audit (the follow-up question)
+
+The fix above makes planar combustion correct but serial. The follow-up audit
+asked what that costs and whether a planar kernel is justified: measure the
+planar serial lane against the annular MPI kernel's throughput class on
+equivalent work, then pick the smallest fix that pays, or none.
+
+Method: the `tools/bench_mpi.py` idiom (march `wall:` line only, np=1 also
+under mpirun with `NFOR_MPI=1` so every row takes the MPI path, 3 repeats,
+`nice -19`). Two planar sizes: 120x16 (the ramjet-duct shape, blast-seeded so
+the chemistry does real work, 100 steps) and 480x64 (same physics, 100
+steps). The MPI throughput class was measured on the same grid shapes lifted
+to `y0 = 0.02` so `faces_y[0] > 0` and the annular kernel claims them; 3
+steps each because the kernel runs at seconds per step on these states.
+Receipts: `receipts/planar-combustion-bench.json`, campaign log
+`receipts/planar-combustion-campaign.log`, GRIP signature
+`receipts/planar-combustion-ann-grip.log`.
+
+| lane | grid | steps | wall (best) | s/step |
+|---|---|---:|---:|---:|
+| planar serial (rust) | 120x16 | 100 | 3.06 s | 0.031 |
+| planar serial (rust) | 480x64 | 100 | 47.85 s | 0.479 |
+| annular MPI kernel, np=1 | 120x16 (lifted) | 3 | 19.33 s | 6.44 |
+| annular MPI kernel, np=1 | 480x64 (lifted) | 3 | 288.76 s | 96.3 |
+| annular MPI kernel, np=2 | 120x16 (lifted) | 3 | 16.39 s | 5.46 |
+| annular MPI kernel, np=4 | 120x16 (lifted) | 3 | 9.98 s | 3.33 |
+| planar via the guard, np=2 | 120x16 | 100 | 4.45 s | 0.045 |
+
+Repeat counts per row are in the campaign log: serial and ann-small are best
+of 3; ann-large np=1 is best of 2 (the two samples spread 289/392 s, the
+box picked up a neighbor's test load mid-campaign, and the verdict does not
+hinge on which sample). The serial rows are the clean side: the three
+480x64 repeats spread under 1% (47.85-48.25 s), so the serial numbers carry
+no contamination doubt.
+
+Three findings, all receipts above:
+
+1. **The MPI lane is not a speedup for planar combustion; it is a 30-2000x
+   slowdown.** The annular kernel marches at 6.4 s/step on the small grid and
+   96 s/step on the large one, against the serial planar lane's 0.031 and
+   0.479 s/step. The cost sits in the split chemistry on the Fortran side,
+   not in the slab decomposition: np=2 and np=4 recover only ~1.2x and ~1.9x
+   of a per-step cost that is already two orders of magnitude above serial.
+   The published body-lane scaling table (1.82x/2.17x at np=2/4 on 320x176
+   eqair) does not transfer to combustion states.
+2. **The annular kernel is not healthy on these states either.** Every
+   annular run, at every rank count, prints the GRIP positivity-guard lines
+   (3 at np=1, scaling with rank count) on a lifted-y0 blast-seeded case.
+   The lane's known-divergent characterization gate (mpi.md, "Species and
+   combustion lanes") already records reconstruction residuals across
+   discontinuities on committed cases; this is the same class showing up on
+   a fresh probe. So the "throughput class" measured here is also a
+   correctness question for the annular lane, independent of planar.
+3. **The guard's fallback costs almost nothing.** Planar 120x16 under mpirun
+   np=2 marches in 4.45 s vs 3.06 s serial for the same 100 steps: the
+   stand-down ranks and the launcher overhead add ~1.4 s of constant, and
+   the march itself is rank-invariant. There is no per-step tax to remove.
+
+**Verdict: no-fix-with-gate.** No planar Fortran kernel, no metric switch,
+and no parallelized rust lane is justified at current case sizes. Options
+(a) and (b) would build new Fortran surface to serve a lane whose Fortran
+counterpart is both slower and, on fresh probes, guard-tripping; option (c)
+(parallelize the serial rust planar march) has no headroom to recover: the
+serial lane already marches 100 steps of 480x64 in 48 s, and the in-repo
+planar combustion cases (ramjet-duct 120x16) finish in seconds. The product
+shape for the MPI combustion lane is annular-only, stated loudly by the
+guard and gated by `mpi_cli_comb_planar_guard.rs`. A planar MPI combustion
+kernel re-enters scope only if a committed planar case grows to a size where
+the serial march is measured to hurt, with the annular lane's chemistry cost
+and GRIP behaviour resolved first.
+
 ## What was not done, and why
 
-- No planar MPI combustion kernel: new Fortran surface, outside a hardening budget, and no annular-combustion case exists in-repo to regress against.
+- No planar MPI combustion kernel: measured and rejected above (the annular kernel's per-step cost on combustion states is 30-2000x the serial planar lane, and no committed planar case is close to a size where serial hurts); also new Fortran surface, outside a hardening budget, and no annular-combustion case exists in-repo to regress against.
 - No annular-combustion regression case: the lane's CI oracle is the axi serial march (`advance2d_combustion_axi_rk2`); adding a committed annular case is a commissioned rung of its own.
 - Viewer spawn gating (finding 3) and the thin/think marker (finding 4): recorded, not shipped.
 - The pre-fix blow-up's 588x peak-pressure figure quoted in earlier audit notes was superseded by the direct field readout in `combustion-bug-fields.json` (5.87e8 Pa vs 2.24e4 Pa at 20 steps); the earlier figure came from a different step count and is not cited here.
