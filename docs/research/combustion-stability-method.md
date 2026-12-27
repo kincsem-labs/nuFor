@@ -24,7 +24,7 @@ Three buckets, each with a receipt. "Possible today" means the observable or mac
 | possible today | acoustic feedback through the real-gas inflow face | `solver2d.rs:172-176` |
 | possible today | absorbing sponge band | `SpongeSpec` `schema.rs:634` |
 | possible today | five wall conditions on one chamber | `cases/engine-wall-bracket/` |
-| swept, gain still open | driven n-tau gain and phase | drive ships (`boundaries.modulation`); three-frequency sweep ran at a=1% and the high-amplitude rung at a=3%/5%; gain stays withheld: unresolved at every amplitude tried, response linear over 3%..5% (harmonics amplitude-invariant) `cases/combustion-stability/PROVENANCE.md` sec 8-9 |
+| swept, gain still open | driven n-tau gain and phase | drive ships (`boundaries.modulation`); three-frequency sweep ran at a=1%, the high-amplitude rung at a=3%/5%, and the a=5% bracket now has its 3rd point (3600 Hz); gain stays withheld at every amplitude tried and on a non-degenerate 3-point fit at a=5%; response linear over 3%..5% (harmonics amplitude-invariant) `cases/combustion-stability/PROVENANCE.md` sec 8-10 |
 | gated | growth-rate sign under drive | decay at the ring: off-tail qualifies, 1.05 sigma `cases/combustion-stability/gates.py` |
 | needs new physics | transverse modes | lane is 2D axisymmetric, no azimuth `combustion_march.rs:388` |
 | needs new physics | feedline / chug coupling | tank feed is a lumped blowdown, no line lag `main.rs:1563-1568` |
@@ -47,10 +47,15 @@ unresolved at both amplitudes: the 5% ring clears the SNR bar (2.25 vs
 2.0) but shows no peak, the SNR gain tracks the amplitude (a linear
 response, not a resonance), and the harmonic check certifies the response
 stays linear over 3%..5% (harmonic amplitudes amplitude-invariant: no
-saturation at 5%). That is an honest negative, not a stalled rung;
-resolving the gain needs a multi-frequency bracket at a = 5% (three or
-more points for a non-degenerate Crocco phase line) or a longer record
-(`cases/combustion-stability/PROVENANCE.md` sec 8-9).
+saturation at 5%). That is an honest negative, not a stalled rung. The
+a = 5% bracket has now run at three frequencies (1200, 2400, 3600 Hz),
+the resolver the 2-point rung named: the verdict stays withheld. The
+SNR bar passes at the ring (amplitude scaling, as at 2 points) and the
+peak leg fails (best |G| 0.0723 vs median 0.0630, 1.15x against the 1.5x
+threshold), and the now non-degenerate 3-point Crocco phase line is
+incoherent anyway (residuals to 234 deg, fitted tau -10.6 us unphysical).
+The remaining stated resolver, a longer record at fixed amplitude, is
+unrun (`cases/combustion-stability/PROVENANCE.md` sec 8-10).
 
 
 ## Method: the response-function family
@@ -123,8 +128,8 @@ the top of the commissioned range; it simply sees no resonance.
 
 | claim | value | source | state |
 |---|---|---|---|
-| chamber ring frequency, driven | withheld: the sweep ran (1200/2400/3600 Hz at a=1%, 1200/2400 Hz at a=3%/5%), best SNR 0.56 (a=1%) / 1.40 (a=3%) / 2.25 (a=5%, peak fails) vs the 2.0 threshold + 1.5x peak rule; still unresolvable at every amplitude tried | `cases/combustion-stability/receipts/sweep/sweep.json`, `receipts/ha-sweep/ha{3,5}/sweep.json` | withheld |
-| fitted n-tau pair | withheld: no resonant peak to fit at any amplitude; the 2-point Crocco fit at a=3%/5% is degenerate (phase intercept ~500 deg off pi/2); resolving it needs a 3+-point sweep at a=5% or a longer record | same | withheld |
+| chamber ring frequency, driven | withheld: the sweep ran (1200/2400/3600 Hz at a=1%, 1200/2400 Hz at a=3%, 1200/2400/3600 Hz at a=5%), best SNR 0.56 (a=1%) / 1.40 (a=3%) / 2.25 (a=5%, peak fails) vs the 2.0 threshold + 1.5x peak rule; still unresolvable at every amplitude tried | `cases/combustion-stability/receipts/sweep/sweep.json`, `receipts/ha-sweep/ha{3,5}/sweep.json` | withheld |
+| fitted n-tau pair | withheld: no resonant peak to fit at any amplitude; the 3-point a=5% bracket {1200, 2400, 3600} fits a non-degenerate phase line that is incoherent anyway (residuals to 234 deg, fitted tau -10.6 us unphysical); the other stated resolver, a longer record at fixed amplitude, is unrun | `cases/combustion-stability/receipts/ha-sweep/ha5/sweep.json`, `PROVENANCE.md` sec 10 | withheld |
 | response linear over 3%..5% | harmonic amplitudes amplitude-invariant across the step (h2 0.00126->0.00129, h3 0.00049->0.00044 kg/s at 1200 Hz): broadband floor, not distortion; no saturation at 5%; \|G\| +10% over a +67% drive step | `cases/combustion-stability/PROVENANCE.md` sec 9.2 | measured |
 | growth-rate sign at the ring | decay: off-tail trailing 12 qualifies, 1.05 sigma vs 2.0 tolerance | `cases/combustion-stability/gates.py` | gated |
 
