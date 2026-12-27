@@ -22,13 +22,23 @@ Conserved state carries total energy; march subtracts kinetic part, hands intern
 
 $$p = \rho R_{mix} T, \quad a = \sqrt{\gamma_s p / \rho}, \quad \gamma_s = c_p / (c_p - R_{mix})$$
 
-with $R_{mix}$ the mass-weighted mixture gas constant and $c_p$ the mass-weighted NASA-7 specific heat, both evaluated at the temperature solved from the energy. That inversion is a Newton iteration on the energy curve with the analytic derivative (the mixture $c_v$), falling back to bisection inside the 200 K to 6000 K fit window when Newton stalls. The frozen sound speed (composition held fixed through the wave) is the acoustic closure used for a finite-rate gas: equilibrium speed would need the composition derivative through the mechanism; the frozen form avoids it.
+$R_{mix}$ is the mass-weighted mixture gas constant and $c_p$ the mass-weighted NASA-7 specific heat, both evaluated at the temperature solved from the energy.
 
-The internal energy carries the formation offset, so an unburned fill's specific internal energy at 298 K sits near minus 206 kJ/kg relative to the elements' zero. That offset is exactly the reaction heat: burning the mix at fixed energy converts the offset into temperature, and no other part of the march conditions on flame presence. It also sets the positivity-guard floor. The guard compares the cell's internal energy against the composition's energy at the fits' lower temperature bound, not against zero; the floor moves with the composition, so a cell that dissociates as it cools keeps its own bound. Only the reacting lane has such a floor: a hypersonic flow's internal energy is negative by construction, and a zero floor would stop it dead on the first step.
+- the inversion is a Newton iteration on the energy curve with the analytic derivative (the mixture $c_v$), falling back to bisection inside the 200 K to 6000 K fit window when Newton stalls
+- the sound speed is frozen (composition held fixed through the wave): the equilibrium speed would need the composition derivative through the mechanism; the frozen form avoids it
+
+The internal energy carries the formation offset, so an unburned fill's specific internal energy at 298 K sits near minus 206 kJ/kg relative to the elements' zero. That offset is exactly the reaction heat: burning the mix at fixed energy converts the offset into temperature, and no other part of the march conditions on flame presence.
+
+The offset also sets the positivity-guard floor. The guard compares the cell's internal energy against the composition's energy at the fits' lower temperature bound, not against zero; the floor moves with the composition, so a cell that dissociates as it cools keeps its own bound. Only the reacting lane has such a floor: a hypersonic flow's internal energy is negative by construction, and a zero floor would stop the run on the first step.
 
 ## The march
 
-The step mirrors the park5 lane: a Heun two-stage update of the conserved state with the species transported on the same face mass fluxes, then the reaction source as an operator-split substep at the post-step state. Species advection is the upwind-on-HLLC transport the park lane uses, generalized to any species count; the chemistry substep adapts its internal substep to the fastest reaction timescale and caps the substep count per step, which keeps the stiff ignition transient inside the step budget. One limitation: the near-face cell feeds itself back through an inflow unless the case overrides it. The `[physics.injection]` block names the species mass fractions the case injects, and an inflow face carries those fractions instead of the near-face cell. The block also sets the initial state, so a chamber running on burned gas starts at that composition's own energy rather than the premix's.
+The step mirrors the park5 lane:
+
+1. Heun two-stage update of the conserved state, species transported on the same face mass fluxes (upwind-on-HLLC transport, generalized to any species count).
+2. Reaction source as an operator-split substep at the post-step state; the substep adapts to the fastest reaction timescale and caps the substep count per step, which keeps the stiff ignition transient inside the step budget.
+
+One limitation: the near-face cell feeds itself back through an inflow unless the case overrides it. The `[physics.injection]` block names the species mass fractions the case injects, and an inflow face carries those fractions instead of the near-face cell. The block also sets the initial state, so a chamber running on burned gas starts at that composition's own energy rather than the premix's.
 
 ## Verification
 
@@ -78,10 +88,20 @@ p = 7.0e6
 t = 1600.0
 ```
 
-A real chamber carries a pilot or a spark; this solver has neither, so the stated temperature stands in for the ignition source. Leave it out and the mix sits frozen at its own temperature however long the march runs, which looks like a working case and measures nothing.
+A real chamber carries a pilot or a spark; this solver has neither, so the stated temperature stands in for the ignition source. Without it the mix stays frozen at its own temperature for any march length: the case appears to run and measures nothing.
 
 ## Walls and transport
 
-With `physics.mu` set, the lane carries molecular transport: momentum shear, heat conduction, and species diffusion. Per-species data is the GRI-Mech 3.0 transport database (Lennard-Jones pairs), viscosity by the Chapman-Enskog form with the Neufeld collision integrals, conductivity by the Eucken correlation, and mixtures by the Wilke rules. Binary diffusivities use the classic Bird-Stewart-Lightfoot form; the H2 pair's known 35-50 percent overprediction of light-gas diffusivities is a documented database property, carried not patched.
+With `physics.mu` set, the lane carries molecular transport: momentum shear, heat conduction, and species diffusion.
+
+| element | source |
+|---|---|
+| per-species data | GRI-Mech 3.0 transport database (Lennard-Jones pairs) |
+| viscosity | Chapman-Enskog form, Neufeld collision integrals |
+| conductivity | Eucken correlation |
+| mixtures | Wilke rules |
+| binary diffusivities | Bird-Stewart-Lightfoot form |
+
+The H2 pair's known 35-50 percent overprediction of light-gas diffusivities is a documented database property; it is carried, not patched.
 
 A no-slip isothermal wall (`wall_temperature` set) carries one-sided quadratic shear, Fourier conduction at the wall temperature, and zero-gradient species (a non-catalytic wall). Two limits apply: the wall flux sits at the resolution of the first cell, so a thermal boundary layer much thinner than the near-wall cell barely moves the mean field (the cooled-wall bracket at 70 bar with 1.5 mm by 2.5 mm cells cools the first cell by degrees per flow-through, not hundreds of kelvin); and the film-cooling enthalpy-injection wall rides the same species-plus-enthalpy flux machinery the transport already carries, with no separate model.
