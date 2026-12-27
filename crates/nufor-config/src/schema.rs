@@ -288,10 +288,11 @@ fn default_polytrope() -> f64 {
 ///
 /// - `inject`: the full two-way coupling — parcels evaporate on the d^2
 ///   law and the vapor composes onto the gas (mass, energy, species).
-/// - `inert`: parcels are carried but do not evaporate. with no momentum
-///   channel (the note's honest gap), inert droplets produce no gas
-///   coupling at all, so this leg is bitwise equal to `no-inject`: the
-///   receipt that the momentum channel is absent.
+/// - `inert`: parcels are carried but do not evaporate. the momentum
+///   (drag) channel still couples: a parcel with an injection velocity
+///   relative to the gas feels drag and pushes the gas, so the inert leg
+///   diverges from `no-inject` through momentum alone (the two-way
+///   coupling the method note scoped).
 /// - `off`: the block is present but no parcels ride. the march is
 ///   bitwise identical to a case with no spray block at all.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -312,8 +313,11 @@ pub enum SprayMode {
 /// and a liquid temperature, evaporates on the Godsave/Spalding d^2 law
 /// with the TAB breakup oscillator, and the vapor composes onto the gas
 /// through the blown-in film's deposit-loop surface (`apply_spray_sources`).
-/// the momentum (drag) exchange is the note's honest open gap: not
-/// composed, and the inert-leg identity is the receipt that it is absent.
+/// the momentum (drag) exchange composes through the per-cell momentum
+/// source rates: the parcel feels Schiller-Naumann drag against the gas's
+/// relative velocity, the gas receives the equal-and-opposite impulse, and
+/// the evaporating vapor carries its momentum with it. the momentum
+/// closure (parcel-side vs gas-side change) is the gate's receipt.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SpraySpec {
@@ -330,6 +334,18 @@ pub struct SpraySpec {
     /// the gas-phase mass diffusivity of fuel vapour into the gas, m2/s.
     /// enters the burning-rate constant K through the Spalding transfer.
     pub diffusivity_m2_s: f64,
+    /// the gas-phase dynamic viscosity, Pa s. the droplet drag force the
+    /// two-way coupling composes onto the gas reads it (Schiller-Naumann
+    /// drag with the Stokes creeping-flow limit). the lane carries no gas
+    /// transport model, so the case states the value it marches with.
+    pub gas_viscosity_pa_s: f64,
+    /// the injection speed every parcel is seeded with, m/s, along +x.
+    /// zero (the default) seeds the lattice at rest against the gas. a
+    /// quiescent chamber with parcels at rest has no relative velocity and
+    /// therefore no drag; a case that wants the momentum channel exercised
+    /// seeds an injection velocity.
+    #[serde(default, skip_serializing_if = "is_default_injection_velocity")]
+    pub injection_velocity_m_s: f64,
     /// the fuel vapour mass fraction at the droplet surface. the Spalding
     /// transfer number reads it; it must stay below one (the surface is
     /// not pure fuel vapour, or the transfer number diverges).
@@ -353,6 +369,10 @@ fn default_vapor_species() -> String {
 
 fn is_default_vapor_species(s: &str) -> bool {
     s == "H2"
+}
+
+fn is_default_injection_velocity(v: &f64) -> bool {
+    *v == 0.0
 }
 
 /// the liquid fuel's properties of a spray block.
@@ -400,6 +420,19 @@ impl SpraySpec {
                 "physics.spray.diffusivity_m2_s must be a positive finite diffusivity in m2/s \
                  (got {})",
                 self.diffusivity_m2_s
+            ));
+        }
+        if !self.gas_viscosity_pa_s.is_finite() || self.gas_viscosity_pa_s <= 0.0 {
+            problems.push(format!(
+                "physics.spray.gas_viscosity_pa_s must be a positive finite gas viscosity in Pa s \
+                 (got {}); the droplet drag force divides through by it",
+                self.gas_viscosity_pa_s
+            ));
+        }
+        if !self.injection_velocity_m_s.is_finite() || self.injection_velocity_m_s < 0.0 {
+            problems.push(format!(
+                "physics.spray.injection_velocity_m_s must be finite and non-negative (got {})",
+                self.injection_velocity_m_s
             ));
         }
         if !self.y_surface.is_finite() || self.y_surface < 0.0 || self.y_surface >= 1.0 {

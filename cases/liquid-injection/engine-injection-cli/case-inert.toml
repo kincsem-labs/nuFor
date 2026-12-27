@@ -21,7 +21,7 @@ schema_version = 1
 
 [metadata]
 name = "engine-injection-cli-inert"
-description = "CLI composed engine-injection: droplets present, no evaporation (momentum-gap receipt)"
+description = "CLI composed engine-injection: droplets present, no evaporation (momentum-only coupling receipt)"
 case_revision = 1
 
 [physics]
@@ -50,6 +50,14 @@ n_parcels = 29929
 # the evaporation closure: the gas-phase diffusivity and the surface fuel
 # fraction the Spalding number reads.
 diffusivity_m2_s = 2.0e-5
+# the two-way coupling's gas-side viscosity: a representative hot O2/N2
+# oxidizer mixture (Sutherland order at the 1300 K fill), stated as a
+# constant because the lane carries no gas transport model.
+gas_viscosity_pa_s = 3.5e-5
+# the seed injection speed along +x: a quiescent chamber with parcels at
+# rest has no relative velocity and therefore no drag, so the lattice is
+# seeded with a speed and the momentum channel is exercised.
+injection_velocity_m_s = 20.0
 y_surface = 0.5
 vapor_species = "H2"
 

@@ -8,6 +8,16 @@ but marched by the `nufor run` CLI through the Lagrangian spray wiring
 (crates/nufor-cli/src/spray_wiring.rs), so the gate proves the case file and the
 CLI march agree -- the drift the #67 deviation log had to state is gone.
 
+since the two-way coupling shipped (branch worker/requiem/spray-coupling) the
+momentum (drag) channel composes: each parcel feels Schiller-Naumann drag
+against the gas's relative velocity, the gas receives the equal-and-opposite
+impulse through the per-cell momentum rates, and the evaporating vapor leaves at
+the parcel's post-drag velocity carrying its momentum. the inert leg is no
+longer bitwise equal to the no-injection leg: it couples momentum alone. the
+receipts carry the audit's three legs -- the parcel-side momentum change, the
+gas-side change measured across the deposit, and the deposited claim from the
+per-cell rates -- and the gate re-derives the closure from them.
+
 the chamber is CLOSED (slip walls on every face), so the gas march conserves
 mass and energy exactly and the spray deposit is the only source/sink. the
 legs vary one knob each from the full-coupling `inject` leg:
@@ -17,26 +27,29 @@ legs vary one knob each from the full-coupling `inject` leg:
              (carries no spray block, so the CLI writes it no receipt; the
              no-spray baseline is carried by the `off` leg, which IS
              bit-identical to no-spray by construction -- zero parcels.)
-- inert:     mode = "inert". droplets present, no evaporation. with no momentum
-             channel (the note's honest gap) inert droplets couple nothing, so
-             this leg is bitwise equal to the off leg: the momentum-gap receipt.
+- inert:     mode = "inert". droplets present, no evaporation, but the drag
+             channel rides: momentum-only coupling, and this leg diverges
+             from `off` through the momentum audit (the coupling receipt).
 - chem-off:  mode = "inject", chemistry off. evaporate and deposit, burn none.
 - off:       mode = "off". the block is present but no parcels ride; the march
-             is bitwise identical to the no-spray baseline.
+             is bitwise identical to the no-spray baseline and every momentum
+             audit field is exactly zero.
 
 the identities the gate re-derives, on the standard library alone, from the
 committed receipts (receipts/*.json) and the committed vtk fields:
 
 - the burn-out accounting: the vapor the chamber gained equals the injected
   liquid mass (the note's gate: "total vapor equals injected liquid mass").
-- the momentum gap: the inert leg is bitwise equal to the off leg on every
-  receipt field AND the two legs' marched vtk fields are byte-identical. this
-  is the receipt that the momentum channel is absent: with no evaporation and
-  no drag source, inert droplets cannot touch the gas, so the two no-coupling
-  legs are the same march. a gate that cannot show this identity has not proven
-  the momentum channel absent.
-- the off-mode accounting: the off leg rides zero parcels and deposits zero
-  liquid, so its march is the no-spray one bit for bit.
+- the momentum closure: per marching leg, the gas's momentum gain plus the
+  parcels' momentum change is zero to round-off (the drag pair is equal and
+  opposite per parcel per step), and the gas's measured change equals the
+  deposited claim from the per-cell rates to round-off. the band sits orders
+  above the measured residuals, never tuned to pass.
+- the channel is live: the marching legs' gas momentum audit is nonzero and
+  the inert leg couples momentum with zero evaporation (total_vapor == 0,
+  momentum nonzero): momentum-only coupling, the #63 note's line made real.
+- the off leg is the no-coupling baseline: every momentum audit field exactly
+  zero, the march bitwise equal to the no-spray one.
 - the chemistry burns the vapor: the inject leg's water fraction is above the
   frozen-chemistry leg's (which is exactly zero), so the vapor did not just sit
   in the chamber, it burned.
@@ -53,11 +66,17 @@ committed receipts (receipts/*.json) and the committed vtk fields:
   but a case file can).
 
 negative controls, each verified to bite (2026-12-26):
-- a doctored inert receipt -> the inert==off identity FAILS.
+- a doctored gas momentum audit -> the momentum closure FAILS.
+- a doctored deposited claim -> the deposited-identity check FAILS.
+- a nonzero off-leg momentum audit -> the off-baseline check FAILS.
 - a zeroed inject water fraction -> the chemistry-burns check FAILS.
 - a nonzero chem-off water fraction -> the frozen control FAILS.
 - a nonzero off-mode parcel count -> the off-mode accounting FAILS.
 - a doctored case-file d0 -> the case-agreement check FAILS.
+- a CODE-level control: flipping the sign of the gas-side drag reaction in
+  spray_wiring.rs, re-marching and re-running this gate fails the closure
+  (the receipt's parcel and gas sides both flip and no longer cancel); the
+  restore re-marches green. the code control lives in PROVENANCE.md.
 
 usage:
     python3 gates.py
@@ -75,9 +94,22 @@ SOURCES = os.path.join(RECEIPTS, "SOURCES.md5")
 # the relative bands. the deposit identities close to the march's own round-off.
 # the bands are set orders above the measured residuals, never tuned to pass.
 IDENTITY_BAND = 1.0e-6
+# the momentum closure band, relative to the larger side's magnitude. the
+# measured residuals ride at ~4e-10 relative on the x (drag) component and
+# exactly zero on the legs whose audit is zero; the band is set above the
+# measured worst, not tuned to it.
+MOMENTUM_BAND = 1.0e-6
 # the chemistry-burns band: the inject leg's water must be clearly above the
 # frozen leg's zero.
 WATER_MIN = 1.0e-6
+
+# the momentum audit field triples: (gas measured, gas deposited, parcel).
+MOMENTUM_FIELDS = [
+    ("gas_spray_momentum_x_kg_m_s", "gas_spray_momentum_deposited_x_kg_m_s",
+     "parcel_momentum_x_kg_m_s"),
+    ("gas_spray_momentum_y_kg_m_s", "gas_spray_momentum_deposited_y_kg_m_s",
+     "parcel_momentum_y_kg_m_s"),
+]
 
 
 def md5(path):
@@ -142,42 +174,100 @@ def gate(failures):
     if not ok:
         failures.append("the burn-out accounting")
 
-    # --- the momentum gap: inert equals off, bitwise, on every field. ---
-    # the two no-coupling legs must be the same march: with no evaporation
-    # (inert) and no parcels (off), and no momentum channel, nothing touches
-    # the gas. any difference would mean the leg leaks coupling.
-    fields = [
-        "chamber_mass_kg",
-        "chamber_energy_j",
-        "mean_temperature_k",
-        "mean_pressure_pa",
-        "mean_y_h2",
-        "mean_y_o2",
-        "mean_y_h2o",
-        "steps",
-        "march_time_s",
-    ]
-    identical = all(inert[f] == off[f] for f in fields)
+    # --- the momentum closure: the drag pair sums to zero per leg. ---
+    # the gas's measured momentum gain plus the parcels' change is zero to
+    # round-off, and the gas's measured change equals the deposited claim
+    # from the per-cell rates. both legs of the audit, both components, on
+    # every marching leg. the band scales with the leg's drag magnitude
+    # (the x component): the y component of these cases carries only the
+    # closure's own round-off noise (the chamber is symmetric in y and the
+    # seeded velocity is along x), and a per-component relative band on a
+    # near-zero signal would be meaningless, so the y audit is bounded
+    # against the same x-scaled floor.
+    worst_closure = 0.0
+    worst_deposited = 0.0
+    for leg in (inject, inert, chem_off):
+        scale = max(abs(leg["gas_spray_momentum_x_kg_m_s"]), 1.0e-30)
+        for gas_m, gas_d, parcel_m in MOMENTUM_FIELDS:
+            closure = abs(leg[gas_m] + leg[parcel_m]) / scale
+            deposited = abs(leg[gas_m] - leg[gas_d]) / scale
+            worst_closure = max(worst_closure, closure)
+            worst_deposited = max(worst_deposited, deposited)
+    ok = worst_closure < MOMENTUM_BAND and worst_deposited < MOMENTUM_BAND
     print(
-        ("PASS " if identical else "FAIL ")
-        + "the inert leg is bitwise equal to the off leg (the momentum channel is absent)"
+        ("PASS " if ok else "FAIL ")
+        + f"the momentum closure holds: worst residual rel {worst_closure:.3e}, "
+        + f"worst measured-vs-deposited rel {worst_deposited:.3e} (band {MOMENTUM_BAND:.0e})"
     )
-    if not identical:
-        failures.append("the inert-leg identity")
+    if not ok:
+        failures.append("the momentum closure")
 
-    # --- the marched field identity: inert and off vtk fields byte-identical. ---
-    inert_vtk = os.path.join(HERE, "engine-injection-cli-inert.vtk")
+    # --- the channel is live: the marching legs push the gas. ---
+    ok = (
+        abs(inject["gas_spray_momentum_x_kg_m_s"]) > 0.0
+        and abs(inert["gas_spray_momentum_x_kg_m_s"]) > 0.0
+        and abs(chem_off["gas_spray_momentum_x_kg_m_s"]) > 0.0
+    )
+    print(
+        ("PASS " if ok else "FAIL ")
+        + f"the drag channel is live: gas momentum x inject {inject['gas_spray_momentum_x_kg_m_s']:.6e}, "
+        + f"inert {inert['gas_spray_momentum_x_kg_m_s']:.6e}, chem-off {chem_off['gas_spray_momentum_x_kg_m_s']:.6e}"
+    )
+    if not ok:
+        failures.append("the live momentum channel")
+
+    # --- momentum-only coupling: the inert leg evaporates nothing but
+    # still pushes the gas. this is the #63 note's line made real. ---
+    ok = inert["total_vapor_kg"] == 0.0 and abs(
+        inert["gas_spray_momentum_x_kg_m_s"]
+    ) > 0.0
+    print(
+        ("PASS " if ok else "FAIL ")
+        + f"the inert leg couples momentum only: vapor {inert['total_vapor_kg']:.3e}, "
+        + f"gas momentum x {inert['gas_spray_momentum_x_kg_m_s']:.6e}"
+    )
+    if not ok:
+        failures.append("the momentum-only inert coupling")
+
+    # --- the off leg is the no-coupling baseline: every audit field
+    # exactly zero, the march bitwise equal to the no-spray one. ---
+    audit_fields = (
+        ["parcel_momentum_x_kg_m_s", "parcel_momentum_y_kg_m_s",
+         "gas_spray_momentum_x_kg_m_s", "gas_spray_momentum_y_kg_m_s",
+         "gas_spray_momentum_deposited_x_kg_m_s",
+         "gas_spray_momentum_deposited_y_kg_m_s",
+         "momentum_closure_residual_x_kg_m_s",
+         "momentum_closure_residual_y_kg_m_s",
+         "momentum_closure_residual_rel"]
+    )
+    ok = off["params"]["n_parcels"] == 0 and all(
+        off[f] == 0.0 for f in audit_fields
+    )
+    print(
+        ("PASS " if ok else "FAIL ")
+        + "the off leg rides no parcels and its momentum audit is exactly zero"
+    )
+    if not ok:
+        failures.append("the off-mode momentum baseline")
+
+    # --- the marched field identity: off vtk byte-identical to the
+    # committed no-coupling baseline (the pre-coupling md5 the PROVENANCE
+    # carries). the zero-parcel path must not drift with the coupling. ---
     off_vtk = os.path.join(HERE, "engine-injection-cli-off.vtk")
-    if os.path.exists(inert_vtk) and os.path.exists(off_vtk):
-        same = md5(inert_vtk) == md5(off_vtk)
-        print(
-            ("PASS " if same else "FAIL ")
-            + "the inert and off legs' marched vtk fields are byte-identical"
-        )
-        if not same:
-            failures.append("the marched-field identity")
+    if os.path.exists(off_vtk):
+        want = off.get("no_coupling_field_md5")
+        if want:
+            same = md5(off_vtk) == want
+            print(
+                ("PASS " if same else "FAIL ")
+                + "the off leg's marched vtk field matches the pre-coupling baseline"
+            )
+            if not same:
+                failures.append("the off-leg field baseline")
+        else:
+            print("SKIP the off-leg field baseline: the receipt names no baseline md5")
     else:
-        print("SKIP the marched-field identity: the vtk fields are not committed")
+        print("SKIP the off-leg field baseline: the vtk field is not committed")
 
     # --- the chemistry burns the vapor. ---
     ok = inject["mean_y_h2o"] > WATER_MIN and chem_off["mean_y_h2o"] == 0.0
@@ -255,7 +345,7 @@ def gate_case_file(failures):
         # mode carries no parcels, so its ridden count is zero while the
         # requested count still matches the case. the agreement check is on
         # the requested count; the mode-specific ridden count is the gate's
-        # own evidence (the inert==off identity above), not a case-field match.
+        # own evidence (the off-baseline check above), not a case-field match.
         pairs = [
             ("d0_m", params["d0_m"], spray["d0_m"]),
             (
@@ -264,6 +354,16 @@ def gate_case_file(failures):
                 spray["n_parcels"],
             ),
             ("diffusivity", params["diffusivity_m2_s"], spray["diffusivity_m2_s"]),
+            (
+                "gas_viscosity",
+                params["gas_viscosity_pa_s"],
+                spray["gas_viscosity_pa_s"],
+            ),
+            (
+                "injection_velocity",
+                params["injection_velocity_m_s"],
+                spray.get("injection_velocity_m_s", 0.0),
+            ),
             ("y_surface", params["y_surface"], spray["y_surface"]),
             ("fuel_rho_l", params["fuel_rho_l"], spray["fuel"]["rho_l"]),
             (

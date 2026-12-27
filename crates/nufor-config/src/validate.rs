@@ -786,7 +786,7 @@ fields = ["rho", "u", "p"]
                 "left = \"wall\"\nright = \"wall\"",
                 "left = \"slip_wall\"\nright = \"slip_wall\"",
             );
-        base + "\n[physics.spray]\nd0_m = 2.0e-5\nn_parcels = 64\ndiffusivity_m2_s = 2.0e-5\ny_surface = 0.5\n\n[physics.spray.fuel]\nrho_l = 800.0\nlatent_heat = 4.0e5\ncp_l = 2400.0\nsurface_tension = 0.02\nviscosity_l = 5.0e-4\nmolar_mass = 0.100\nboiling_temperature = 400.0\n"
+        base + "\n[physics.spray]\nd0_m = 2.0e-5\nn_parcels = 64\ndiffusivity_m2_s = 2.0e-5\ngas_viscosity_pa_s = 2.0e-5\ny_surface = 0.5\n\n[physics.spray.fuel]\nrho_l = 800.0\nlatent_heat = 4.0e5\ncp_l = 2400.0\nsurface_tension = 0.02\nviscosity_l = 5.0e-4\nmolar_mass = 0.100\nboiling_temperature = 400.0\n"
     }
 
     #[test]
@@ -835,6 +835,21 @@ fields = ["rho", "u", "p"]
                 "diffusivity_m2_s = 2.0e-5",
                 "diffusivity_m2_s = -1.0",
                 "diffusivity",
+            ),
+            (
+                "gas_viscosity_pa_s = 2.0e-5",
+                "gas_viscosity_pa_s = 0.0",
+                "gas_viscosity",
+            ),
+            (
+                "gas_viscosity_pa_s = 2.0e-5",
+                "gas_viscosity_pa_s = -3.0e-5",
+                "gas_viscosity",
+            ),
+            (
+                "gas_viscosity_pa_s = 2.0e-5",
+                "gas_viscosity_pa_s = 2.0e-5\ninjection_velocity_m_s = -1.0",
+                "injection_velocity",
             ),
             ("rho_l = 800.0", "rho_l = -800.0", "rho_l"),
             ("latent_heat = 4.0e5", "latent_heat = 0.0", "latent_heat"),
