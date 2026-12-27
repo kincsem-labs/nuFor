@@ -17,7 +17,7 @@ Measured on cases/ramjet-duct (120x16, li2004-h2, 20 steps, uniform inflow rho=0
 | mpirun np=1, post-fix | 0.63 s | 2.242e4 Pa | uniform | byte-identical to serial |
 | mpirun np=2/4, post-fix | 0.6–1.2 s | 2.242e4 Pa | uniform | byte-identical to serial (md5 in the receipt json) |
 
-Mechanism: the planar grid's `faces_y` are y-coordinates, so the innermost face radius collapses to zero; the p/rc source runs away, density goes negative, the GRIP guard clamps it, and the stiff chemistry then consumes ~98% of the wall time (chem-off np=1: 2.7 s vs chem-on 188 s). The pre-fix numbers were re-measured independently at base d8ef0f3 in a detached worktree (`prefix-np1.log`: 265.2 s, GRIP lines, `thin: 2d` marker = the mpi-comb lane) so the receipt does not rest on the pre-fix session alone.
+Mechanism: the planar grid's `faces_y` are y-coordinates, so the innermost face radius collapses to zero; the p/rc source runs away, density goes negative, the GRIP guard clamps it, after which the stiff chemistry consumes ~98% of the wall time (chem-off np=1: 2.7 s vs chem-on 188 s). The pre-fix numbers were re-measured independently at base d8ef0f3 in a detached worktree (`prefix-np1.log`: 265.2 s, GRIP lines, `thin: 2d` marker = the mpi-comb lane) so the receipt does not rest on the pre-fix session alone.
 
 The bug receipt outranks the hardening, per the dispatch rule; the fix ships with it.
 
@@ -118,14 +118,14 @@ Three findings, all receipts above:
    stand-down ranks and the launcher overhead add ~1.4 s of constant, and
    the march itself is rank-invariant. There is no per-step tax to remove.
 
-**Verdict: no-fix-with-gate.** No planar Fortran kernel, no metric switch,
-and no parallelized rust lane is justified at current case sizes. Options
+**Verdict: no-fix-with-gate.** No planar Fortran kernel, metric switch,
+or parallelized rust lane is justified at current case sizes. Options
 (a) and (b) would build new Fortran surface to serve a lane whose Fortran
 counterpart is both slower and, on fresh probes, guard-tripping; option (c)
 (parallelize the serial rust planar march) has no headroom to recover: the
 serial lane already marches 100 steps of 480x64 in 48 s, and the in-repo
 planar combustion cases (ramjet-duct 120x16) finish in seconds. The product
-shape for the MPI combustion lane is annular-only, stated loudly by the
+shape for the MPI combustion lane is annular-only, stated by the
 guard and gated by `mpi_cli_comb_planar_guard.rs`. A planar MPI combustion
 kernel re-enters scope only if a committed planar case grows to a size where
 the serial march is measured to hurt, with the annular lane's chemistry cost
@@ -133,7 +133,7 @@ and GRIP behaviour resolved first.
 
 ## What was not done, and why
 
-- No planar MPI combustion kernel: measured and rejected above (the annular kernel's per-step cost on combustion states is 30-2000x the serial planar lane, and no committed planar case is close to a size where serial hurts); also new Fortran surface, outside a hardening budget, and no annular-combustion case exists in-repo to regress against.
+- No planar MPI combustion kernel: measured and rejected above (the annular kernel's per-step cost on combustion states is 30-2000x the serial planar lane, and no committed planar case is close to a size where serial hurts); also new Fortran surface outside a hardening budget, with no annular-combustion case in-repo to regress against.
 - No annular-combustion regression case: the lane's CI oracle is the axi serial march (`advance2d_combustion_axi_rk2`); adding a committed annular case is a commissioned rung of its own.
 - Viewer spawn gating (finding 3) and the thin/think marker (finding 4): recorded, not shipped.
 - The pre-fix blow-up's 588x peak-pressure figure quoted in earlier audit notes was superseded by the direct field readout in `combustion-bug-fields.json` (5.87e8 Pa vs 2.24e4 Pa at 20 steps); the earlier figure came from a different step count and is not cited here.
