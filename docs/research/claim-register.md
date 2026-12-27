@@ -287,6 +287,10 @@ planar combustion case; post-fix = rank-0 serial fallback.
 | post-fix field vs serial | byte-identical VTK (md5 8d913cc6...) at np=1/2/4 | `combustion-bug-fields.json`, `after-np{1,2,4}.log` | measured |
 | guard contract at np=2 | exit 0, notice x1, no GRIP, one march summary, one report, field == serial; serial carries no notice | `crates/nufor-cli/tests/mpi_cli_comb_planar_guard.rs` | gated |
 | body-lane scaling (station probe, 3 repeats) | np=1 36.50 s; np=2 1.82x; np=4 2.17x; np=8 1.64x | `scaling-body.json` | measured |
+| planar serial throughput (li2004, blast-seeded, 100 steps) | 120x16: 3.06 s (0.031 s/step); 480x64: 47.85 s (0.479 s/step), best of 3 | `planar-combustion-bench.json` | measured |
+| annular MPI kernel throughput class (lifted-y0 probe, 3 steps) | 120x16: 6.44 s/step np=1 (5.46 np=2, 3.33 np=4); 480x64: 96.3 s/step; GRIP lines at every rank count | `planar-combustion-bench.json`, `planar-combustion-ann-grip.log` | measured |
+| planar guard fallback cost at np=2 | 4.45 s vs 3.06 s serial for the same 100 steps; constant launcher tax, rank-invariant march | `planar-combustion-bench.json` | measured |
+| planar kernel verdict | no-fix-with-gate: annular-only is the product shape for the MPI combustion lane; no planar Fortran kernel, metric switch, or parallel rust lane pays at current case sizes | `research/mpi-hardening.md` cost-audit section + the receipts above | stated |
 
 ## Scale and momentum
 

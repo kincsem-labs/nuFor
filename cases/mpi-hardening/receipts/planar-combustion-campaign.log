@@ -1,0 +1,15 @@
+2026-12-26T21:49:41Z CAMPAIGN START
+2026-12-26T21:49:45Z SERIAL planar-small-r1 case=small.toml steps=100 rc=0 wall=3.060 elapsed=3.12728
+2026-12-26T21:50:33Z SERIAL planar-large-r1 case=large.toml steps=100 rc=0 wall=48.248 elapsed=48.5624
+2026-12-26T21:50:36Z SERIAL planar-small-r2 case=small.toml steps=100 rc=0 wall=3.172 elapsed=3.25218
+2026-12-26T21:51:25Z SERIAL planar-large-r2 case=large.toml steps=100 rc=0 wall=48.073 elapsed=48.4076
+2026-12-26T21:51:29Z SERIAL planar-small-r3 case=small.toml steps=100 rc=0 wall=3.755 elapsed=3.8269
+2026-12-26T21:52:17Z SERIAL planar-large-r3 case=large.toml steps=100 rc=0 wall=47.852 elapsed=48.1636
+2026-12-26T21:52:37Z MPI ann-small-r1 case=ann_small.toml steps=3 np=1 rc=0 wall=19.595 grip=3 elapsed=19.7333
+2026-12-26T21:57:26Z MPI ann-large-r1 case=ann_large.toml steps=3 np=1 rc=0 wall=288.762 grip=3 elapsed=289.16
+2026-12-26T21:57:45Z MPI ann-small-r2 case=ann_small.toml steps=3 np=1 rc=0 wall=19.332 grip=3 elapsed=19.4762
+2026-12-26T22:25:37Z MPI ann-large-r2 case=ann_large.toml steps=3 np=1 rc=0 wall=391.982 grip=3 elapsed=392.451
+2026-12-26T22:25:53Z MPI ann-small-np2-r1 case=ann_small.toml steps=3 np=2 rc=0 wall=16.388 grip=6 elapsed=16.5647
+2026-12-26T22:26:03Z MPI ann-small-np4-r1 case=ann_small.toml steps=3 np=4 rc=0 wall=9.977 grip=12 elapsed=10.1629
+2026-12-26T22:26:09Z MPI planar-fallback-np2 case=small.toml steps=100 np=2 rc=0 wall=4.452 grip=0 elapsed=5.8925
+2026-12-26T22:26:09Z CAMPAIGN3 DONE
