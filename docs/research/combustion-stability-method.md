@@ -32,30 +32,15 @@ Three buckets, each with a receipt. "Possible today" means the observable or mac
 
 The wall-bracket campaign ([[numerics/2d/engine-wall-bracket|engine wall bracket]]) found a common-mode ripple on the throat mass flow that the march already carries. The ring is measured, not forced. Period 7085 steps, band 6709 to 7531 at 1 percent fit tolerance (`gates.json:1371-1373`), phase agreement 0.9977 across the five legs, amplitude 0.29 to 0.42 percent of the throat level (`gates.json:1378-1379`).
 
-The driven half now exists: `cases/combustion-stability/` drives the
-bracket's adiabatic leg at its re-derived ring frequency and gates the
-drive contract, the bounded response, and the growth-rate sign
-(`cases/combustion-stability/PROVENANCE.md`). The zero-amplitude
-negative control is held bit-identically by
-`crates/nufor-cli/tests/combustion_stability_gate.rs`. The frequency
-sweep below has now run at three frequencies (1200, 2400, 3600 Hz), and
-the gain and the n-tau pair stay withheld: the response sits at the
-chamber's own broadband level at every swept frequency, so nothing
-resolves above the ring at a = 1% drive. The higher-amplitude rung has
-now run too (a = 3% and 5%, 1200/2400 Hz, 4 clean periods): still
-unresolved at both amplitudes: the 5% ring clears the SNR bar (2.25 vs
-2.0) but shows no peak, the SNR gain tracks the amplitude (a linear
-response, not a resonance), and the harmonic check certifies the response
-stays linear over 3%..5% (harmonic amplitudes amplitude-invariant: no
-saturation at 5%). That is a negative result, not a stalled rung. The
-a = 5% bracket has now run at three frequencies (1200, 2400, 3600 Hz),
-the resolver the 2-point rung named: the verdict stays withheld. The
-SNR bar passes at the ring (amplitude scaling, as at 2 points) and the
-peak leg fails (best |G| 0.0723 vs median 0.0630, 1.15x against the 1.5x
-threshold), and the now non-degenerate 3-point Crocco phase line is
-incoherent anyway (residuals to 234 deg, fitted tau -10.6 us unphysical).
-The remaining stated resolver, a longer record at fixed amplitude, is
-unrun (`cases/combustion-stability/PROVENANCE.md` sec 8-10).
+The driven half exists: `cases/combustion-stability/` drives the bracket's adiabatic leg at its re-derived ring frequency and gates the drive contract, the bounded response, and the growth-rate sign (`cases/combustion-stability/PROVENANCE.md`). The zero-amplitude negative control is held bit-identically by `crates/nufor-cli/tests/combustion_stability_gate.rs`.
+
+| rung | state | result |
+|---|---|---|
+| frequency sweep, 1200/2400/3600 Hz, a = 1% | ran | response at the chamber's own broadband level at every swept frequency; nothing resolves above the ring; gain and n-tau withheld |
+| higher-amplitude rung, a = 3% and 5%, 1200/2400 Hz, 4 clean periods | ran | unresolved at both amplitudes: the 5% ring clears the SNR bar (2.25 vs 2.0) but shows no peak; SNR gain tracks amplitude (linear response, not resonance); harmonic check certifies linearity over 3%..5% (harmonic amplitudes amplitude-invariant, no saturation at 5%) |
+| a = 5% bracket, 1200/2400/3600 Hz, the 3-point resolver | ran | verdict withheld: SNR bar passes at the ring (amplitude scaling, as at 2 points), peak leg fails (best \|G\| 0.0723 vs median 0.0630, 1.15x against the 1.5x threshold); the non-degenerate 3-point Crocco phase line is incoherent anyway (residuals to 234 deg, fitted tau -10.6 us unphysical) |
+
+That is a negative result, not a stalled rung. The remaining stated resolver, a longer record at fixed amplitude, is unrun (`cases/combustion-stability/PROVENANCE.md` sec 8-10).
 
 
 ## Method: the response-function family
@@ -114,17 +99,7 @@ Negative controls; each must fail:
 
 Shape only, per the register's own header and vocabulary ([[research/claim-register|the register]]). No values until a gate exists; rows land in the same commit as their gate, never before.
 
-The driven rung, the frequency sweep and the high-amplitude rung have
-landed: `cases/combustion-stability/`. The register rows that exist now
-are in [[research/claim-register|the register]] (Combustion stability:
-the driven rung and the high-amplitude rung); the ring-frequency and
-n-tau rows below stay withheld, now on the sweeps' own receipts: the
-response sits at the chamber's own broadband level at every swept
-frequency and every amplitude tried (1%, 3%, 5%), so nothing resolves
-above the ring. The 5% rung's harmonic check certifies the
-response stays linear over 3%..5% (harmonic amplitudes
-amplitude-invariant), so the linear-fit machinery is not invalidated at
-the top of the commissioned range; the sweep records no resonance.
+The driven rung, the frequency sweep and the high-amplitude rung have landed: `cases/combustion-stability/`. The register rows that exist now are in [[research/claim-register|the register]] (Combustion stability: the driven rung and the high-amplitude rung). The ring-frequency and n-tau rows below stay withheld, on the sweeps' own receipts: the response sits at the chamber's own broadband level at every swept frequency and every amplitude tried (1%, 3%, 5%), so nothing resolves above the ring. The 5% rung's harmonic check certifies the response stays linear over 3%..5% (harmonic amplitudes amplitude-invariant), so the linear-fit machinery is not invalidated at the top of the commissioned range; the sweep records no resonance.
 
 | claim | value | source | state |
 |---|---|---|---|

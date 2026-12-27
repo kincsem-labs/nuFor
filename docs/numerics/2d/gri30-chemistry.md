@@ -56,9 +56,26 @@ Same mixture, two panels: generic spreads the bath over nine species (two majors
 
 ## Marching a parcel
 
-Rate agreement checks the mechanism; burning something checks the kinetic chain, thermodynamics, and energy coupling together; a mechanism can reproduce every frozen-state rate and still integrate to the wrong flame. A zero-dimensional parcel makes that check possible: 1 kg gas, rigid vessel, no losses, no geometry, Cantera's own reactor as trajectory oracle. Case: `cases/chemistry/gri30-stoich-ignition/`: stoichiometric CH4/air at 2000 K, 1 atm, horizon 2 ms, samples every 2 µs, max step 0.5 µs; `nufor ignite <case.toml>` writes trace + summary beside the case file.
+Rate agreement checks the mechanism; burning something checks the kinetic chain, thermodynamics, and energy coupling together; a mechanism can reproduce every frozen-state rate and still integrate to the wrong flame. A zero-dimensional parcel makes that check possible: 1 kg gas, rigid vessel, no losses, no geometry, Cantera's own reactor as trajectory oracle.
 
-Cost note: each Newton iteration assembles its Jacobian by forward differences (one rate evaluation per species per iteration), so runs over long cool induction periods are expensive by construction; shorten the horizon rather than assume slow chemistry. Nothing downstream adjusts fitted rates. Cooler starts follow the same physics, slower: no ignition at all at 1000 K over a full second; 43 ms at 1200 K, where our march gives 43.251 ms against Cantera's 43.35 ms (-0.23%) over 2,361,362 steps (`cases/chemistry/gri30-stoich-ignition-1200k/`; scan re-checkable via `tools/scan_ignition_delays.py`).
+| parcel parameter | value |
+|---|---|
+| mixture | stoichiometric CH4/air |
+| state | 2000 K, 1 atm |
+| horizon / sampling / max step | 2 ms / 2 µs / 0.5 µs |
+| case | `cases/chemistry/gri30-stoich-ignition/` |
+| command | `nufor ignite <case.toml>` (trace + summary beside the case file) |
+
+Cost note: each Newton iteration assembles its Jacobian by forward differences (one rate evaluation per species per iteration), so runs over long cool induction periods are expensive by construction; shorten the horizon rather than assume slow chemistry. Nothing downstream adjusts fitted rates.
+
+Cooler starts follow the same physics, slower:
+
+| start temperature | ignition delay | march vs Cantera |
+|---|---|---|
+| 1000 K | no ignition over a full second | n/a |
+| 1200 K | 43 ms | 43.251 ms vs 43.35 ms (-0.23%) over 2,361,362 steps |
+
+Case `cases/chemistry/gri30-stoich-ignition-1200k/`; scan re-checkable via `tools/scan_ignition_delays.py`.
 
 ![the parcel's temperature history against cantera's own reactor](../../img/gri30-ignition-temperature.png)
 
@@ -81,7 +98,10 @@ Settled parcel, both reactors taken at the same instant (end of march, not each 
 
 A tenth of a milliKelvin on a methane-flame equilibrium temperature, with no fitted constants anywhere in the chain.
 
-Two details decide convergence: the Jacobian is scaled by step size (the residual is state minus evolved state over that step; unscaled solves are ill-conditioned exactly where stiffness peaks), and finite differences are relative, skipping species with no measurable mass (an absolute epsilon on a vanishing radical fabricates one the chemistry then reacts with). Found by watching a convergent-looking march refuse to light.
+Two details decide convergence, both found by watching a convergent-looking march fail to ignite:
+
+- the Jacobian is scaled by step size (the residual is state minus evolved state over that step; unscaled solves are ill-conditioned exactly where stiffness peaks)
+- finite differences are relative, skipping species with no measurable mass (an absolute epsilon on a vanishing radical fabricates one the chemistry then reacts with)
 
 ## What is not wired yet
 
