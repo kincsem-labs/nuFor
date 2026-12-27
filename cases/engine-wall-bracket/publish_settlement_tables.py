@@ -148,10 +148,10 @@ def search_table(payload):
 
 
 def search_yield(payload):
-    """what each arm accepts of a quiet record."""
+    """what each arm accepts of a drift-free record."""
     first = payload["cells"][0]["arms"]
     return (
-        "On a quiet record the unrestricted scan certifies {} percent of "
+        "On a drift-free record the unrestricted scan certifies {} percent of "
         "surrogates, the scan capped at the horizon's width certifies {} "
         "percent, and the registered horizon certifies {} percent.".format(
             percent(first["scan_full"]["yield_on_quiet_record"]),

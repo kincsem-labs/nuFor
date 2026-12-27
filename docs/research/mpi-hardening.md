@@ -145,7 +145,7 @@ and GRIP behaviour resolved first.
 ## Spray lane under mpirun: single-rank is the product shape
 
 The Lagrangian spray leg (`[physics.spray]`, `crates/nufor-cli/src/spray_wiring.rs`)
-refuses the replicated all-rank march under `mpirun` and falls to the loud
+refuses the replicated all-rank march under `mpirun` and falls to the
 rank-0 serial writer. This section records why that is the correct product
 shape and not a gap to close, with the measurement that justifies it.
 
@@ -156,7 +156,7 @@ PLANAR lane (`run_case_2d`), not the axisymmetric runner (`run_case_axi`).
 The axisymmetric lane's only all-rank MPI path is the windowed cut-cell lane,
 which requires `wall_representation = "cut"`; the spray chamber never
 qualifies. So even with the spray guard lifted, a non-cut spray case falls to
-the SAME loud rank-0 fallback through the `engine_mpi` non-cut branch. The
+the SAME rank-0 fallback through the `engine_mpi` non-cut branch. The
 spray guard (`run_case_axi`, the `!spray_serial` term) is an announcer, not
 the mechanism: it names the single-writer cause instead of the generic
 "no mpi lane serves this axisymmetric class" line.
@@ -206,13 +206,13 @@ np=2 on a tiny closed-chamber spray case: exit 0, the spray fallback notice
 appears exactly once and names the single-writer cause, no GRIP line (the
 annular kernel never ran), one march summary, one report, and the np field is
 bitwise equal to the serial field. The serial run carries no notice (the guard
-is a no-op outside mpirun). Two negative controls verified to bite: removing
+is a no-op outside mpirun). Two negative controls verified to fire: removing
 the `!spray_serial` term makes the notice generic (the cause-token assertion
 fails); removing the `ENGINE_WORKER_EXIT` stand-down makes non-root ranks race
 rank 0 onto the report html (the one-report assertion fails). Both restores
 re-green the gate.
 
-**Verdict: single-rank spray is the product shape for now, stated loudly by
+**Verdict: single-rank spray is the product shape for now, stated by
 the guard and gated by `mpi_cli_spray_guard.rs`.** A parallel spray lane
 re-enters scope only when (a) a committed spray case grows to a size where
 the serial march is measured to hurt, AND (b) a parcel-to-rank affinity scheme
