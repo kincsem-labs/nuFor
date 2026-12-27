@@ -130,3 +130,80 @@ and GRIP behaviour resolved first.
 ## Verification
 
 `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` (725 passed, 0 failed, 49 ignored; the new gate included) all green at head. Existing MPI gates re-run at head: `park5_restart_gate`, `mpi_cli_ogrid_guard`, `mpi_cli_comb_planar_guard` pass.
+
+## Spray lane under mpirun: single-rank is the product shape
+
+The Lagrangian spray leg (`[physics.spray]`, `crates/nufor-cli/src/spray_wiring.rs`)
+refuses the replicated all-rank march under `mpirun` and falls to the loud
+rank-0 serial writer. This section records why that is the correct product
+shape and not a gap to close, with the measurement that justifies it.
+
+**Why spray cannot ride the MPI lane today.** The spray case is `euler_axi` +
+combustion eos, a closed slip-wall chamber with no cut wall. The li2004
+fortran combustion core (`nuforcombmpi.f90`) is annular-only and serves the
+PLANAR lane (`run_case_2d`), not the axisymmetric runner (`run_case_axi`).
+The axisymmetric lane's only all-rank MPI path is the windowed cut-cell lane,
+which requires `wall_representation = "cut"`; the spray chamber never
+qualifies. So even with the spray guard lifted, a non-cut spray case falls to
+the SAME loud rank-0 fallback through the `engine_mpi` non-cut branch. The
+spray guard (`run_case_axi`, the `!spray_serial` term) is an announcer, not
+the mechanism: it names the single-writer cause instead of the generic
+"no mpi lane serves this axisymmetric class" line.
+
+The parcels themselves are also single-writer serial state: the lattice,
+their per-step evaporation against the gas cell they sit in, and the deposit
+are one rank's work. A parallel spray would need parcel-to-rank affinity
+(a cell-ownership scheme the gas march does not carry) and a parallel gas
+march for the axisymmetric staircase-combustion shape. The #63 method note
+(`docs/research/liquid-injection-method.md`) scopes both as "needs new code".
+
+**Measurement: the rank count is pure launcher tax.** `tools/bench_spray_mpi.py`
+(bench_mpi.py idiom: march `wall:` line only, every rank count including np=1
+under mpirun with `NFOR_MPI=1` so all rows take the mpi dispatch path; the
+serial reference sets neither, so it is the true serial path; 3 repeats,
+`nice -19`; per-run external busy-core score). Two case sizes: the committed
+12x12 closed chamber (29929 parcels, 600 steps) and a larger 24x24 probe
+(119716 parcels, same physics, 600 steps). Receipts in
+`cases/liquid-injection/engine-injection-cli/receipts/spray-np-*.json`.
+
+| case | np=1 best | np=2 | np=4 | np=8 | field == serial |
+|---|---:|---:|---:|---:|---|
+| 12x12 serial (reference) | 10.04 s | - | - | - | - |
+| 12x12 mpirun | 10.08 s (0.996x) | 10.31 s (0.974x) | 10.76 s (0.933x) | 11.52 s (0.871x) | byte-identical, all ranks |
+| 24x24 serial (reference) | 40.30 s | - | - | - | - |
+| 24x24 mpirun | 40.58 s (0.993x) | 41.53 s (0.970x) | 43.91 s (0.918x) | 47.09 s (0.856x) | byte-identical, all ranks |
+
+The marched vtk field is byte-identical across every rank count at both case
+sizes (md5 `d1af6755...` at 12x12, `94a94882...` at 24x24, carried in the
+receipts). The speedup is ~1.0 and DEGRADES with rank count: np=8 is slower
+than np=1 at both sizes. This is the launcher's stand-down and finalize tax,
+not parallel work: the single writer marches the untouched serial kernel at
+every rank count, so the only thing a higher rank count adds is the cost of
+spinning up and tearing down the extra ranks. There is no per-step tax to
+remove and no parallel speedup to recover.
+
+**The guard is an announcer, not the mechanism.** A negative control removed
+the `!spray_serial` term from the `engine_mpi` discriminator and re-marched at
+np=2: the spray case STILL fell to the rank-0 fallback (the generic "no mpi
+lane serves this axisymmetric class" notice), the field was STILL byte-identical
+to serial. Removing the spray-specific guard does not parallelize spray; it
+only loses the single-writer cause from the notice. The guard is documentation
+that fires at runtime, not the barrier that keeps spray single-rank.
+
+**Gate.** `crates/nufor-cli/tests/mpi_cli_spray_guard.rs` pins the contract at
+np=2 on a tiny closed-chamber spray case: exit 0, the spray fallback notice
+appears exactly once and names the single-writer cause, no GRIP line (the
+annular kernel never ran), one march summary, one report, and the np field is
+bitwise equal to the serial field. The serial run carries no notice (the guard
+is a no-op outside mpirun). Two negative controls verified to bite: removing
+the `!spray_serial` term makes the notice generic (the cause-token assertion
+fails); removing the `ENGINE_WORKER_EXIT` stand-down makes non-root ranks race
+rank 0 onto the report html (the one-report assertion fails). Both restores
+re-green the gate.
+
+**Verdict: single-rank spray is the product shape for now, stated loudly by
+the guard and gated by `mpi_cli_spray_guard.rs`.** A parallel spray lane
+re-enters scope only when (a) a committed spray case grows to a size where
+the serial march is measured to hurt, AND (b) a parcel-to-rank affinity scheme
+and a parallel gas march for the axisymmetric staircase-combustion shape are
+built. Neither is a hardening item; both are research rungs of their own.

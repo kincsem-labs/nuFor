@@ -51,12 +51,10 @@ gate exists yet.
 | mass (evaporation) | rho | `combustion_viscous_axi.rs:1018` | composes |
 | energy (latent + sensible) | e | `combustion_viscous_axi.rs:1019` | composes |
 | species (fuel vapor) | y | `combustion_viscous_axi.rs:1025` | composes |
-| momentum (drag) | mx, my | none; deposit loop carries no momentum | open gap |
+| momentum (drag) | mx, my | per-cell momentum rates, Schiller-Naumann | composes |
 | vapor burn-out | chemistry substep | `combustion_march.rs:601` | composes |
 
-The momentum row is the honest gap. Under MPI a parcel lives with the cells
-that hold it: each rank integrates its own band and the merged field reproduces
-bitwise.
+The momentum row was the gap as of the method note. The film loop writes density, energy, and species, never the momentum slots, so a droplet drag source is a new surface, not a composition. It has since been built: the two-way coupling lane composes Schiller-Naumann drag onto the gas through per-cell momentum rates, with the closure audit in `cases/liquid-injection/engine-injection-cli/` (receipts carry the parcel-side and gas-side momentum changes; the gate re-derives that they cancel).
 
 ## The two gates
 
@@ -75,9 +73,10 @@ re-derives the chamber response bitwise from receipts.
 | claim | status |
 |---|---|
 | a discrete liquid phase exists | true, `crates/nufor-core/src/spray.rs` |
-| a two-way coupling surface exists | true for mass, energy, species; open for momentum |
+| a two-way coupling surface exists | true for mass, energy, species; momentum composed since, closure-audited on the CLI lane (see the case receipts) |
 | the d^2-law gate is falsifiable | true, zero-dimensional against an analytic form |
 | a published K value is checked | false, this gate checks the law, not a tabulated K |
+| spray marches under mpirun | true, but single-rank: the case falls to the loud rank-0 serial writer at every rank count, field byte-identical to serial, no speedup (measurement and verdict in [[research/mpi-hardening]], spray section) |
 
 Full rows in [[research/claim-register|the register]].
 

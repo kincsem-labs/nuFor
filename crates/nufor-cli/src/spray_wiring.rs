@@ -13,11 +13,17 @@
 //! (the fallback guards in `run_case_axi`); the cut engine lane's
 //! replicated all-rank march is refused loudly instead of diverging.
 //!
-//! the momentum (drag) exchange is the method note's honest open gap:
-//! the deposit surface writes density, energy and species only, so an
-//! inert parcel couples nothing and the inert leg is bitwise equal to
-//! the no-injection leg. that identity is the receipt that the channel
-//! is absent.
+//! the momentum (drag) exchange is composed as well: each parcel reads
+//! the gas velocity of its cell and feels Schiller-Naumann drag against
+//! the relative velocity (capped so the impulse never overshoots the gas
+//! velocity), the gas receives the equal-and-opposite impulse through the
+//! per-cell momentum rates, and the evaporating vapor leaves at the
+//! parcel's post-drag velocity carrying its momentum with it. the leg
+//! accumulates the parcel-side and gas-side momentum changes over the
+//! march and the receipt carries both, so the gate re-derives the
+//! momentum closure: with the drag channel live the inert leg is no
+//! longer bitwise equal to the no-injection leg, and with every rate
+//! zero (the off mode) it still is, bit for bit.
 //!
 //! restart limitation, stated plainly: parcels are seeded from the
 //! initial condition and do not survive a restart file. a spray case
@@ -29,10 +35,16 @@ use nufor_core::chem_lane::ChemLane;
 use nufor_core::combustion_march::CombustionState;
 use nufor_core::combustion_viscous_axi::axi_cell_volume;
 use nufor_core::spray::{
-    apply_spray_sources, burning_rate_constant, deposit, step_evaporation, step_tab, GasState,
-    LiquidFuel, Parcel, SpraySources,
+    apply_spray_sources, burning_rate_constant, deposit, deposit_momentum, drag_force,
+    step_evaporation, step_tab, GasState, LiquidFuel, Parcel, SpraySources,
 };
 use nufor_core::{cons_to_prim2d, ConservedState2d, Grid2d};
+
+/// the md5 of the off leg's marched vtk field from the pre-coupling
+/// commit (the no-spray baseline: zero parcels, every source slot
+/// bitwise untouched). the receipt carries it so the gate can prove
+/// the zero-parcel path did not drift when the coupling shipped.
+const NO_COUPLING_FIELD_MD5: &str = "6ea7297ae6de6fde24dfd2323ab23d07";
 
 /// the spray leg of one march: the parcels, their accounting, and the
 /// per-cell volumes the deposit divides by.
@@ -53,6 +65,21 @@ pub struct SprayLeg {
     total_vapor: f64,
     /// parcels whose TAB distortion crossed one at least once.
     breakup_events: usize,
+    /// the momentum the parcels gained from the gas over the march,
+    /// kg m/s per component (sum of the applied, capped impulses less
+    /// the momentum the evaporated vapor carried out).
+    parcel_momentum_x: f64,
+    parcel_momentum_y: f64,
+    /// the momentum the gas gained from the spray leg, measured as the
+    /// per-step change in the state's momentum slots across the deposit
+    /// (kg m/s per component).
+    gas_momentum_x: f64,
+    gas_momentum_y: f64,
+    /// the momentum the per-cell rates claimed to deposit (the rates
+    /// summed times dt), the second leg of the audit: the measured gas
+    /// change must equal the deposited claim to round-off.
+    gas_momentum_deposited_x: f64,
+    gas_momentum_deposited_y: f64,
 }
 
 impl SprayLeg {
@@ -105,8 +132,13 @@ impl SprayLeg {
                 for b in 0..n_col {
                     let x = g.xmin + (a as f64 + 0.5) * lx / n_col as f64;
                     let y = g.ymin + (b as f64 + 0.5) * ly / n_col as f64;
-                    let parcel = Parcel::new(&fuel, spec.d0_m, x, y)
+                    let mut parcel = Parcel::new(&fuel, spec.d0_m, x, y)
                         .map_err(|e| format!("the injection lattice seed failed: {e}"))?;
+                    // the seed injection velocity: a quiescent chamber
+                    // with parcels at rest has no relative velocity and
+                    // therefore no drag, so a case that exercises the
+                    // momentum channel seeds its lattice with a speed.
+                    parcel.vx = spec.injection_velocity_m_s;
                     injected_liquid += parcel.mass;
                     parcels.push(parcel);
                 }
@@ -131,6 +163,12 @@ impl SprayLeg {
             volumes,
             total_vapor: 0.0,
             breakup_events: 0,
+            parcel_momentum_x: 0.0,
+            parcel_momentum_y: 0.0,
+            gas_momentum_x: 0.0,
+            gas_momentum_y: 0.0,
+            gas_momentum_deposited_x: 0.0,
+            gas_momentum_deposited_y: 0.0,
         })
     }
 
@@ -145,10 +183,13 @@ impl SprayLeg {
     /// sensible heating from the boiling point to the cell temperature is
     /// neglected, the stated simplification the #67 lane carries.
     ///
-    /// the inert mode carries the parcels without evaporating them: no
-    /// source is deposited, and the core's apply surface is a true no-op
-    /// on a zero-source step, so the gas state and the species field stay
-    /// bitwise untouched. the off mode never builds a leg at all.
+    /// the inert mode carries the parcels without evaporating them, but
+    /// the drag channel still rides: every parcel with relative velocity
+    /// feels drag and the gas receives the equal-and-opposite impulse, so
+    /// the inert leg couples momentum with no evaporation and is no longer
+    /// bitwise equal to the no-injection leg. the off mode never builds a
+    /// leg at all, and a leg with every rate zero is a true no-op, so the
+    /// no-spray baseline stays bit-identical.
     pub fn step(
         &mut self,
         st: &mut ConservedState2d,
@@ -200,22 +241,91 @@ impl SprayLeg {
                 y_fuel_inf: y_cell[self.species_idx],
             };
             let k_burn = burning_rate_constant(&self.fuel, &gas, self.spec.y_surface);
+            // the two-way drag: the parcel feels the gas drag force, the
+            // impulse is CAPPED so the parcel velocity never overshoots
+            // the gas velocity in one step (the explicit Euler bound that
+            // keeps a stiff Stokes relaxation from ringing), and the gas
+            // receives the equal-and-opposite impulse. the evaporated
+            // vapor leaves at the parcel's post-drag velocity and carries
+            // its momentum with it, so the pair (parcel change, gas
+            // change) sums to zero per parcel per step.
+            let (fx, fy) = drag_force(&gas, parcel, self.spec.gas_viscosity_pa_s)
+                .map_err(|e| e.to_string())?;
+            let u_rel_x = gas.u - parcel.vx;
+            let u_rel_y = gas.v - parcel.vy;
+            let u_rel = (u_rel_x * u_rel_x + u_rel_y * u_rel_y).sqrt();
+            let mut jx = fx * dt;
+            let mut jy = fy * dt;
+            let j_max = parcel.mass * u_rel;
+            let j_mag = (jx * jx + jy * jy).sqrt();
+            if j_mag > j_max && j_mag > 0.0 {
+                let scale = j_max / j_mag;
+                jx *= scale;
+                jy *= scale;
+            }
+            let inv_mass = 1.0 / parcel.mass.max(1.0e-30);
+            parcel.vx += jx * inv_mass;
+            parcel.vy += jy * inv_mass;
+            let mut vapor_x = 0.0;
+            let mut vapor_y = 0.0;
             if self.mode == SprayMode::Inject {
                 let ev = step_evaporation(&self.fuel, parcel, k_burn, dt, false)
                     .map_err(|e| e.to_string())?;
                 // the evaporative cooling: the gas pays the latent heat.
                 let energy = -self.fuel.latent_heat * ev.dm;
                 deposit(&mut sources, k, ev.dm, energy, self.species_idx, dt);
+                // the vapor leaves at the parcel's post-drag velocity.
+                vapor_x = ev.dm * parcel.vx;
+                vapor_y = ev.dm * parcel.vy;
             }
+            // the gas-side impulse: the reaction to the parcel's drag
+            // impulse, plus the momentum the vapor carries in.
+            deposit_momentum(&mut sources, k, vapor_x - jx, vapor_y - jy, dt);
+            // the parcel-side change of the audit: the impulse gained less
+            // the momentum the vapor left with.
+            self.parcel_momentum_x += jx - vapor_x;
+            self.parcel_momentum_y += jy - vapor_y;
+            self.gas_momentum_deposited_x += vapor_x - jx;
+            self.gas_momentum_deposited_y += vapor_y - jy;
             // the TAB breakup oscillator: recorded, not fragmenting (the
             // lane is dilute and the note claims no breakup gate).
             let _ = step_tab(&self.fuel, &gas, parcel, dt);
             if parcel.broken && !was_broken {
                 self.breakup_events += 1;
             }
+            // the parcels advect at their own velocity; the position is
+            // clamped to the domain so a fast parcel rides the boundary
+            // cell instead of leaving the grid (stated limit: the lattice
+            // is uniform-grid indexed, a parcel past the edge keeps its
+            // edge cell).
+            parcel.x = (parcel.x + parcel.vx * dt)
+                .max(g.xmin)
+                .min(g.xmax - 1.0e-12);
+            parcel.y = (parcel.y + parcel.vy * dt)
+                .max(g.ymin)
+                .min(g.ymax - 1.0e-12);
         }
+        // the gas-side measured change: the per-cell momentum slots
+        // snapshotted before and after the deposit, differenced per cell
+        // and summed. the per-cell difference is exact for the small
+        // deltas the deposit writes (a cell's slot moves by the deposit
+        // impulse, and the difference of two nearby floats is exact by
+        // Sterbenz), where differencing two global sums would bury the
+        // signal under the sums' own cancellation noise. the audit
+        // compares this against the deposited claim (round-off) and
+        // against the parcel-side change (the closure).
+        let mx0 = st.mx.clone();
+        let my0 = st.my.clone();
         apply_spray_sources(st, species, &sources, &self.volumes, dt)
             .map_err(|e| format!("the spray deposit failed: {e}"))?;
+        let mut dx = 0.0;
+        let mut dy = 0.0;
+        for k in 0..n {
+            dx += st.mx[k] - mx0[k];
+            dy += st.my[k] - my0[k];
+        }
+        self.gas_momentum_x += dx;
+        self.gas_momentum_y += dy;
         self.total_vapor += sources.vapor_mass_total;
         Ok(())
     }
@@ -265,6 +375,12 @@ impl SprayLeg {
             }
         }
         let n_f = n as f64;
+        // the momentum closure residual: the gas
+        // the gas's measured momentum gain plus the parcels' momentum change.
+        let rx = self.gas_momentum_x + self.parcel_momentum_x;
+        let ry = self.gas_momentum_y + self.parcel_momentum_y;
+        let side = self.gas_momentum_x.abs().max(self.parcel_momentum_x.abs());
+        let rrel = (rx.abs() + ry.abs()) / side.max(1.0e-30);
         let mode = match self.mode {
             SprayMode::Inject => "inject",
             SprayMode::Inert => "inert",
@@ -280,7 +396,7 @@ impl SprayLeg {
              \"vapor_species\": \"{vapor}\",\n  \
              \"injected_liquid_kg\": {injected:.12e},\n  \"total_vapor_kg\": {vapor_kg:.12e},\n  \
              \"remaining_liquid_kg\": {remaining:.12e},\n  \"burned_out_kg\": {burned:.12e},\n  \
-             \"breakup_events\": {broken},\n  \"chamber_mass_kg\": {mass:.12e},\n  \
+             \"breakup_events\": {broken},\n  \"parcel_momentum_x_kg_m_s\": {pmx:.12e},\n  \"parcel_momentum_y_kg_m_s\": {pmy:.12e},\n  \"gas_spray_momentum_x_kg_m_s\": {gmx:.12e},\n  \"gas_spray_momentum_y_kg_m_s\": {gmy:.12e},\n  \"gas_spray_momentum_deposited_x_kg_m_s\": {gdmx:.12e},\n  \"gas_spray_momentum_deposited_y_kg_m_s\": {gdmy:.12e},\n  \"momentum_closure_residual_x_kg_m_s\": {rx:.12e},\n  \"momentum_closure_residual_y_kg_m_s\": {ry:.12e},\n  \"momentum_closure_residual_rel\": {rrel:.12e},\n  \"no_coupling_field_md5\": \"{off_baseline}\",\n  \"chamber_mass_kg\": {mass:.12e},\n  \
              \"chamber_energy_j\": {energy:.12e},\n  \"mean_temperature_k\": {t_mean:.12e},\n  \
              \"mean_pressure_pa\": {p_mean:.12e},\n  \"mean_y_h2\": {y_h2:.12e},\n  \
              \"mean_y_o2\": {y_o2:.12e},\n  \"mean_y_h2o\": {y_h2o:.12e},\n  \
@@ -289,7 +405,7 @@ impl SprayLeg {
              \"domain_m\": [{xmin}, {xmax}, {ymin}, {ymax}],\n    \
              \"cfl\": {cfl},\n    \"d0_m\": {d0},\n    \"n_parcels\": {n_ridden},\n    \
              \"n_parcels_requested\": {n_asked},\n    \
-             \"diffusivity_m2_s\": {diff},\n    \"y_surface\": {y_s},\n    \
+             \"diffusivity_m2_s\": {diff},\n    \"gas_viscosity_pa_s\": {mu_g},\n    \"injection_velocity_m_s\": {u_inj},\n    \"y_surface\": {y_s},\n    \
              \"fuel_rho_l\": {rho_l},\n    \"fuel_latent_heat_j_kg\": {latent},\n    \
              \"fuel_cp_l\": {cp_l},\n    \"fuel_surface_tension\": {sigma},\n    \
              \"fuel_viscosity_l\": {visc},\n    \"fuel_molar_mass\": {molar},\n    \
@@ -300,6 +416,16 @@ impl SprayLeg {
             remaining = self.remaining_liquid(),
             burned = self.injected_liquid - self.remaining_liquid(),
             broken = self.breakup_events,
+            pmx = self.parcel_momentum_x,
+            pmy = self.parcel_momentum_y,
+            gmx = self.gas_momentum_x,
+            gmy = self.gas_momentum_y,
+            gdmx = self.gas_momentum_deposited_x,
+            gdmy = self.gas_momentum_deposited_y,
+            rx = rx,
+            ry = ry,
+            rrel = rrel,
+            off_baseline = if self.mode == SprayMode::Off { NO_COUPLING_FIELD_MD5 } else { "" },
             mass = chamber_mass,
             energy = chamber_energy,
             t_mean = t_sum / n_f,
@@ -319,6 +445,8 @@ impl SprayLeg {
             n_ridden = self.parcels.len(),
             n_asked = s.n_parcels,
             diff = s.diffusivity_m2_s,
+            mu_g = s.gas_viscosity_pa_s,
+            u_inj = s.injection_velocity_m_s,
             y_s = s.y_surface,
             rho_l = f.rho_l,
             latent = f.latent_heat,

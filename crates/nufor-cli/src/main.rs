@@ -1969,9 +1969,10 @@ fn run_case_axi(cfg: &CaseConfig, path: &str) -> i32 {
         // the operator-split spray leg: the gas step has run, so the
         // parcels read the post-step gas state and the vapor they
         // compose onto the gas burns in the next step's chemistry
-        // substep. the inert and off legs carry no source, so the
-        // gas state stays bitwise untouched there (the momentum gap
-        // the method note states, receipted by the inert identity).
+        // substep. the drag channel composes here too: every parcel
+        // with relative velocity pushes the gas through the per-cell
+        // momentum rates, and the off leg's zero parcels leave every
+        // slot bitwise untouched (the no-spray baseline).
         if let (Some(leg), Some(sp)) = (spray_leg.as_mut(), combustion_state.as_mut()) {
             if let Err(e) = leg.step(&mut st, sp, &g, dt_step, combustion_lane(model)) {
                 eprintln!("spray leg error at step {steps}: {e}");

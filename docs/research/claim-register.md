@@ -241,8 +241,8 @@ overstates the steady response; the off-resonance control is not
 resolvable at one period (Fourier resolution 1/T = 1200 Hz). The sweep's
 lock-in is detrended to remove the chamber's common-mode seed-relaxation
 drift; the verdict is unresolved with or without that detrend. The ring is
-bulk or feed-coupled, not the fundamental longitudinal mode, and its
-character is not identified here. No published mode frequency exists for
+bulk- or feed-coupled; no fundamental longitudinal mode is identified here.
+No published mode frequency exists for
 this geometry, so the mode comparison stays own-derived.
 
 ### Combustion stability: the high-amplitude rung (a = 3% / 5%)
@@ -292,6 +292,11 @@ planar combustion case; post-fix = rank-0 serial fallback.
 | annular MPI kernel throughput class (lifted-y0 probe, 3 steps) | 120x16: 6.44 s/step np=1 (5.46 np=2, 3.33 np=4); 480x64: 96.3 s/step; GRIP lines at every rank count | `planar-combustion-bench.json`, `planar-combustion-ann-grip.log` | measured |
 | planar guard fallback cost at np=2 | 4.45 s vs 3.06 s serial for the same 100 steps; constant launcher tax, rank-invariant march | `planar-combustion-bench.json` | measured |
 | planar kernel verdict | no-fix-with-gate: annular-only is the product shape for the MPI combustion lane; no planar Fortran kernel, metric switch, or parallel rust lane pays at current case sizes | `research/mpi-hardening.md` cost-audit section + the receipts above | stated |
+| spray np-scaling (2 case sizes, 3 repeats) | 12x12: serial 10.04 s; np=1 0.996x, np=2 0.974x, np=4 0.933x, np=8 0.871x. 24x24: serial 40.30 s; np=1 0.993x, np=2 0.970x, np=4 0.918x, np=8 0.856x. Field byte-identical to serial at every rank count (md5 in receipts) | `cases/liquid-injection/engine-injection-cli/receipts/spray-np-*.json`, `tools/bench_spray_mpi.py` | measured |
+| spray np-invariance | marched vtk field identical at np=1/2/4/8 at both case sizes (md5 d1af6755... 12x12, 94a94882... 24x24); the rank count adds launcher tax only, no parallel work | same receipts (`field_identical_to_serial` per row) | measured |
+| guard-is-not-the-mechanism control | removing the `!spray_serial` term: np=2 still falls to rank-0 fallback (generic notice), field still byte-identical; the spray guard announces the cause, it is not the barrier | `research/mpi-hardening.md` spray section, PROVENANCE.md MPI scope | measured |
+| spray guard contract at np=2 | exit 0, spray notice x1 naming single-writer cause, no GRIP, one march summary, one report, field == serial bitwise; serial carries no notice; both negative controls bite (cause-token, one-report) | `crates/nufor-cli/tests/mpi_cli_spray_guard.rs` | gated |
+| spray parallel-lane verdict | single-rank spray is the product shape for now; a parallel lane needs parcel-to-rank affinity + a parallel gas march for the axi staircase-combustion shape (no MPI lane serves that class at any spray case size measured) | `research/mpi-hardening.md` spray section | stated |
 
 ## Scale and momentum
 
@@ -368,10 +373,10 @@ from provisional, the two external-paper rows stay published references.
 | breakup model | TAB, Taylor-analogy oscillator per parcel | O'Rourke and Amsden 1987 via the method note | published reference |
 | d^2-law reference gate | slope = -K to 1.1e-13, d^2 residual 6.5e-22 m^2, mdot ~ d to 1.2e-13; zero-injection, transient-heating and K-perturbation controls all bite | `cases/liquid-injection/d2-law-reference/gates.py` | gated |
 | composed engine-injection gate | burn-out exact (vapor = injected, remaining 0), mass + energy deposit identities to 1e-9, inert leg bitwise == no-injection, frozen-chemistry leg burns none | `cases/liquid-injection/engine-injection/gates.py` | gated |
-| two-way coupling surface | mass, energy, species compose onto the deposit surface to 1e-9; momentum (drag) is an open gap: no source hook, inert droplets couple nothing | `cases/liquid-injection/engine-injection/gates.py`, `combustion_viscous_axi.rs:1009-1025` | gated |
+| two-way coupling surface | mass, energy, species compose onto the deposit surface to 1e-9 on the #67 core-example lane; the CLI lane composes momentum (drag): see the CLI momentum closure row for the receipt | `cases/liquid-injection/engine-injection/gates.py`, `crates/nufor-core/src/spray.rs` | gated |
 | CLI spray leg | `[physics.spray]` marches through `nufor run`: operator-split leg in the axisymmetric combustion march, receipt written per run; single-rank only, MPI case refuses the replicated lane with a loud rank-0 fallback | `crates/nufor-cli/src/spray_wiring.rs`, `crates/nufor-cli/src/main.rs` | gated |
-| CLI composed case | five legs (inject/no-inject/inert/chem-off/off) in a closed slip-wall chamber; burn-out rel 1e-12, inert leg bitwise == off leg AND marched vtk byte-identical, chemistry burns (y_h2o 9.0e-4) vs frozen control at exact zero, case-file/receipt agreement exact; five negative controls all bite | `cases/liquid-injection/engine-injection-cli/gates.py`, `PROVENANCE.md` | gated |
-| CLI momentum gap (receipt) | inert droplets produce NO gas coupling on the CLI leg either: inert receipt and off receipt bitwise equal on all fields, inert and off marched fields byte-identical; the drag channel is absent, stated plainly | `cases/liquid-injection/engine-injection-cli/receipts/`, PROVENANCE deviation log | gated; momentum gap stays open |
+| CLI composed case | five legs (inject/no-inject/inert/chem-off/off) in a closed slip-wall chamber; burn-out rel 1e-12, momentum closure per marching leg to 6.8e-10 rel (band 1e-6), inert couples momentum-only (zero vapor, nonzero gas momentum), off leg's audit exactly zero and field == pre-coupling baseline, chemistry burns (y_h2o 9.0e-4) vs frozen control at exact zero, case-file/receipt agreement exact; seven receipt negative controls plus one code-level control (flipped reaction sign) all bite | `cases/liquid-injection/engine-injection-cli/gates.py`, `PROVENANCE.md` | gated |
+| CLI momentum closure (receipt) | drag composes on the CLI leg: Schiller-Naumann force on each parcel, equal-and-opposite impulse on the gas through the per-cell momentum rates, vapor leaves at the post-drag velocity; per-leg audit (gas measured == gas deposited, gas + parcel == 0) closes to 6.8e-10 rel worst (band 1e-6); inert leg couples momentum with zero evaporation; off leg's audit exactly zero and its field byte-identical to the pre-coupling commit | `cases/liquid-injection/engine-injection-cli/receipts/`, PROVENANCE momentum section | gated |
 | CLI vs #67 energy identity | NOT claimed on the CLI inject leg: combustion burns the vapor and diverges the marched field from the frozen legs, so a two-leg energy closure does not hold; evaporative cooling rides the chem-off leg's deposit evidence instead | `cases/liquid-injection/engine-injection-cli/PROVENANCE.md` deviation log 2 | stated limitation |
 
 ## Integrated engine, legged

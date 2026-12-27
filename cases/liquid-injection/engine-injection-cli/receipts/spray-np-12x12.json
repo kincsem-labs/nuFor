@@ -1,0 +1,164 @@
+{
+  "campaign": "spray np-scaling (spray-12x12)",
+  "binary": "/home/ebarleb/Bots/nuFor-requiem/target/release/nufor",
+  "case": "/home/ebarleb/.hermes/profiles/nufor/cache/scratch/spray-mr/case-inject.toml",
+  "method": "bench_mpi.py idiom: march wall: line only, np=1 also under mpirun with NFOR_MPI=1 so every row takes the mpi path; the serial reference sets neither (true serial path); 3 repeats, nice -19; per-run external busy-core score",
+  "ranks": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "repeats": 3,
+  "serial": {
+    "external_busy_cores": [
+      [
+        0.16,
+        1.44
+      ],
+      [
+        0.86,
+        0.18
+      ],
+      [
+        0.82,
+        1.5
+      ]
+    ],
+    "best_s": 10.037,
+    "median_s": 10.047,
+    "all_s": [
+      10.037,
+      10.047,
+      10.823
+    ],
+    "steps": 600,
+    "vtk_md5": "d1af67557514721e6dd4c716c31578ad"
+  },
+  "rows": [
+    {
+      "ranks": 1,
+      "external_busy_cores": [
+        [
+          0.3,
+          0.38
+        ],
+        [
+          0.36,
+          1.48
+        ],
+        [
+          0.54,
+          0.56
+        ]
+      ],
+      "best_s": 10.082,
+      "median_s": 10.088,
+      "all_s": [
+        10.18,
+        10.088,
+        10.082
+      ],
+      "speedup_vs_serial": 0.996,
+      "steps": 600,
+      "vtk_md5": "d1af67557514721e6dd4c716c31578ad",
+      "vtk_md5_set": [
+        "d1af67557514721e6dd4c716c31578ad"
+      ],
+      "field_identical_to_serial": true
+    },
+    {
+      "ranks": 2,
+      "external_busy_cores": [
+        [
+          0.14,
+          0.58
+        ],
+        [
+          2.16,
+          0.68
+        ],
+        [
+          0.18,
+          0.42
+        ]
+      ],
+      "best_s": 10.308,
+      "median_s": 10.404,
+      "all_s": [
+        10.414,
+        10.404,
+        10.308
+      ],
+      "speedup_vs_serial": 0.974,
+      "steps": 600,
+      "vtk_md5": "d1af67557514721e6dd4c716c31578ad",
+      "vtk_md5_set": [
+        "d1af67557514721e6dd4c716c31578ad"
+      ],
+      "field_identical_to_serial": true
+    },
+    {
+      "ranks": 4,
+      "external_busy_cores": [
+        [
+          0.42,
+          1.2
+        ],
+        [
+          1.4,
+          0.26
+        ],
+        [
+          0.48,
+          0.48
+        ]
+      ],
+      "best_s": 10.757,
+      "median_s": 10.829,
+      "all_s": [
+        11.189,
+        10.757,
+        10.829
+      ],
+      "speedup_vs_serial": 0.933,
+      "steps": 600,
+      "vtk_md5": "d1af67557514721e6dd4c716c31578ad",
+      "vtk_md5_set": [
+        "d1af67557514721e6dd4c716c31578ad"
+      ],
+      "field_identical_to_serial": true
+    },
+    {
+      "ranks": 8,
+      "external_busy_cores": [
+        [
+          0.48,
+          0.74
+        ],
+        [
+          0.42,
+          0.1
+        ],
+        [
+          0.66,
+          0.18
+        ]
+      ],
+      "best_s": 11.521,
+      "median_s": 11.529,
+      "all_s": [
+        12.414,
+        11.529,
+        11.521
+      ],
+      "speedup_vs_serial": 0.871,
+      "steps": 600,
+      "vtk_md5": "d1af67557514721e6dd4c716c31578ad",
+      "vtk_md5_set": [
+        "d1af67557514721e6dd4c716c31578ad"
+      ],
+      "field_identical_to_serial": true
+    }
+  ]
+}

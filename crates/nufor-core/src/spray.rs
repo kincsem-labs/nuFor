@@ -24,11 +24,15 @@
 //! the two-way coupling to the gas composes onto the blown-in film's
 //! deposit-loop surface: the evaporating vapor enters the cell as a per-cell
 //! mass, energy and species source rate, the same pattern the film deposit
-//! uses. the momentum (drag) exchange is NOT composed here; the conservation
-//! update carries no momentum source and the film deposit loop writes
-//! density, energy and species only, so a droplet drag source is a new
-//! surface this lane does not ship. that gap is stated plainly, not papered
-//! over.
+//! uses. the momentum (drag) exchange is composed as well: each parcel reads
+//! the gas velocity of its cell, feels a drag force (Schiller-Naumann with a
+//! Stokes fallback at small Reynolds number), and the gas receives the
+//! equal-and-opposite impulse through the per-cell momentum source rates, so
+//! the parcel-side and gas-side momentum changes cancel to round-off. the
+//! evaporating vapor leaves at the parcel's post-drag velocity and carries
+//! its momentum with it. the drag work (the kinetic-energy exchange) is not
+//! composed into the gas energy: the wake heating a real drag force deposits
+//! is not modelled, and the bound is stated in the case provenance.
 //!
 //! the lane is dilute point-particle: no droplet collision, coalescence, or
 //! turbulence modulation, and no droplet flame-sheet structure distinct from
@@ -386,13 +390,68 @@ pub fn step_tab(
     Ok(broke)
 }
 
-/// the per-cell source rates the evaporating vapor deposits into the gas.
+/// the droplet drag force on one parcel, N, from the gas's relative velocity.
+///
+/// the drag coefficient is Schiller-Naumann for the sphere,
+///
+/// ```text
+/// Re = rho_g |u_rel| d / mu_g
+/// C_d = 24/Re (1 + 0.15 Re^0.68)      for Re < 1000
+/// C_d = 0.44                          for Re >= 1000
+/// F = 0.5 C_d rho_g A |u_rel| u_rel,  A = (pi/4) d^2
+/// ```
+///
+/// with the Stokes limit `C_d = 24/Re` recovered as the Re -> 0 end of the
+/// Schiller-Naumann form; below `Re < 1.0e-6` the form is replaced by the
+/// pure Stokes drag `F = 3 pi mu_g d u_rel` so the force stays finite and
+/// linear at the creeping-flow end (the two branches agree to the tolerance
+/// of the Schiller-Naumann fit at the switch, and the parcel never sees a
+/// discontinuity larger than the fit itself). the force points along the
+/// RELATIVE velocity (gas minus parcel): a parcel slower than the gas is
+/// pushed forward, one faster is braked.
+pub fn drag_force(gas: &GasState, parcel: &Parcel, mu_g: f64) -> Result<(f64, f64), Error> {
+    if !mu_g.is_finite() || mu_g <= 0.0 {
+        return Err(Error::InvalidArgs);
+    }
+    gas.validate()?;
+    let u_rel_x = gas.u - parcel.vx;
+    let u_rel_y = gas.v - parcel.vy;
+    let u_rel = (u_rel_x * u_rel_x + u_rel_y * u_rel_y).sqrt();
+    let d = parcel.d.max(0.0);
+    if d <= 0.0 {
+        return Ok((0.0, 0.0));
+    }
+    let re = gas.rho_g * u_rel * d / mu_g;
+    let area = std::f64::consts::PI / 4.0 * d * d;
+    // the per-component force coefficient, split by regime so the Stokes
+    // branch never divides by a (near-)zero Reynolds number. F_vec =
+    // coeff * (u_rel_x, u_rel_y).
+    let coeff = if re < 1.0e-6 {
+        // creeping flow: the Stokes drag F = 3 pi mu d u_rel, linear in
+        // u_rel and finite at rest. the Schiller-Naumann form converges to
+        // this at Re -> 0, so the switch is continuous to the fit itself.
+        3.0 * std::f64::consts::PI * mu_g * d
+    } else {
+        let c_d = if re < 1000.0 {
+            24.0 / re * (1.0 + 0.15 * re.powf(0.68))
+        } else {
+            0.44
+        };
+        0.5 * c_d * gas.rho_g * area * u_rel
+    };
+    Ok((coeff * u_rel_x, coeff * u_rel_y))
+}
+
+/// the per-cell source rates the evaporating vapor and the droplet drag
+/// deposit into the gas.
 ///
 /// this mirrors the blown-in film's deposit surface: a mass rate, an energy
 /// rate and a species rate per cell, which the composed lane adds to the
-/// conserved state and the species field. the momentum (drag) exchange is
-/// deliberately absent: the conservation update carries no momentum source,
-/// so composing a drag source is a new surface this lane does not ship.
+/// conserved state and the species field, plus the momentum (drag) rates the
+/// two-way coupling writes into the momentum slots. the momentum rates are
+/// zero on a step where no parcel felt drag (or none rode at all), and a
+/// zero-rate step leaves the state bitwise untouched, so the no-spray and
+/// off legs stay bit-identical to the baseline march.
 #[derive(Clone, Debug, Default)]
 pub struct SpraySources {
     /// the vapor's mass rate into each cell, kg/s.
@@ -402,6 +461,12 @@ pub struct SpraySources {
     pub energy_rate: Vec<f64>,
     /// the vapor's species mass rate into each cell, kg/s per species.
     pub species_rate: Vec<Vec<f64>>,
+    /// the drag momentum rate into each cell's x momentum, N. the gas
+    /// receives the parcel's drag impulse and the evaporated vapor's
+    /// momentum, both per second.
+    pub momentum_x_rate: Vec<f64>,
+    /// the drag momentum rate into each cell's y momentum, N.
+    pub momentum_y_rate: Vec<f64>,
     /// the total liquid mass the parcels lost over the march, kg. the
     /// burn-out gate checks this against the vapor the gas gained.
     pub vapor_mass_total: f64,
@@ -414,6 +479,8 @@ impl SpraySources {
             mass_rate: vec![0.0; n],
             energy_rate: vec![0.0; n],
             species_rate: vec![vec![0.0; n]; ns],
+            momentum_x_rate: vec![0.0; n],
+            momentum_y_rate: vec![0.0; n],
             vapor_mass_total: 0.0,
         }
     }
@@ -446,6 +513,21 @@ pub fn deposit(
     sources.vapor_mass_total += dm;
 }
 
+/// deposit one parcel's drag impulse into a cell's momentum source rates.
+///
+/// `jx`/`jy` is the impulse (kg m/s) the gas receives from the parcel this
+/// step: the parcel's drag impulse plus the momentum the evaporating vapor
+/// carries out of the cell. the rates are per second, so the caller's `dt`
+/// converts them back to the impulse when it applies them, exactly as
+/// [`deposit`] does for the mass and energy channels.
+pub fn deposit_momentum(sources: &mut SpraySources, cell: usize, jx: f64, jy: f64, dt: f64) {
+    if dt <= 0.0 || cell >= sources.momentum_x_rate.len() {
+        return;
+    }
+    sources.momentum_x_rate[cell] += jx / dt;
+    sources.momentum_y_rate[cell] += jy / dt;
+}
+
 /// apply a spray's per-cell source rates to the gas, composing onto the
 /// blown-in film's deposit-loop surface.
 ///
@@ -454,10 +536,19 @@ pub fn deposit(
 /// cell; the state's density and energy are volumetric, so the amounts divide
 /// by the cell's volume; and the species enter as mass, shifting the cell's
 /// composition by the incoming species' mass over the cell's mass. the
-/// momentum slots (mx, my) are deliberately NOT touched: the film deposit
-/// loop writes density, energy and species only, and the conservation update
-/// carries no droplet-drag source, so composing a drag source is a new surface
-/// this lane does not ship. that gap is the honest one the method note names.
+/// momentum slots (mx, my) take the drag momentum rates directly: momentum is
+/// already a per-cell density, so the rate times `dt` is added without a
+/// volume division (the impulse is the cell's total exchange, and dividing
+/// by the volume would make the closure a function of the cell size). the
+/// momentum rate on a cell with no mass deposit is still applied, so an
+/// inert-droplet leg couples momentum with no evaporation.
+///
+/// a step where every rate is zero is a true no-op: the gas state, the
+/// species field and the momentum slots all stay bitwise untouched, so a
+/// no-spray or off leg reproduces the baseline march bit for bit. the
+/// renormalization that follows a mass deposit is skipped entirely when no
+/// mass was deposited (a momentum-only cell must not churn the composition's
+/// last bits), and runs once over the grid when any mass was deposited.
 ///
 /// `volumes` carries the owning cell volume per cell (the axisymmetric cell
 /// volume on an annular grid, the planar cell volume otherwise), so the same
@@ -475,43 +566,46 @@ pub fn apply_spray_sources(
         || state.e.len() != n
         || volumes.len() != n
         || sources.mass_rate.len() != n
+        || sources.momentum_x_rate.len() != n
+        || sources.momentum_y_rate.len() != n
     {
         return Err(Error::InvalidArgs);
     }
     if !dt.is_finite() || dt < 0.0 {
         return Err(Error::InvalidArgs);
     }
-    // a step with no deposited mass is a true no-op: it must leave the gas
-    // state and the species field bitwise untouched, so an inert-droplet leg
-    // (no evaporation, and no momentum channel either) reproduces the
-    // no-injection leg bitwise. the renormalization that follows a deposit is
-    // skipped entirely when nothing was deposited, so it cannot churn the
-    // composition's last bits on a zero-source step.
-    let mut any = false;
+    let mut any_mass = false;
     for k in 0..n {
-        if sources.mass_rate[k] <= 0.0 {
-            continue;
+        let deposits_mass = sources.mass_rate[k] > 0.0;
+        let jx = sources.momentum_x_rate[k] * dt;
+        let jy = sources.momentum_y_rate[k] * dt;
+        if !deposits_mass && jx == 0.0 && jy == 0.0 {
+            continue; // this cell saw nothing: leave it bitwise untouched.
         }
-        let volume = volumes[k];
-        if volume <= 0.0 {
-            continue;
-        }
-        any = true;
-        let dm = sources.mass_rate[k] * dt;
-        let de = sources.energy_rate[k] * dt;
-        state.rho[k] += dm / volume;
-        state.e[k] += de / volume;
-        // the species enter as mass: the cell's composition shifts by the
-        // incoming species' mass over the cell's mass, which the injection
-        // also raises.
-        let inverse_mass = 1.0 / (state.rho[k] * volume).max(1.0e-12);
-        for (s, rates) in sources.species_rate.iter().enumerate() {
-            if s < species.y.len() {
-                species.y[s][k] += rates[k] * dt * inverse_mass;
+        if deposits_mass {
+            let volume = volumes[k];
+            if volume <= 0.0 {
+                continue;
+            }
+            any_mass = true;
+            let dm = sources.mass_rate[k] * dt;
+            let de = sources.energy_rate[k] * dt;
+            state.rho[k] += dm / volume;
+            state.e[k] += de / volume;
+            // the species enter as mass: the cell's composition shifts by the
+            // incoming species' mass over the cell's mass, which the injection
+            // also raises.
+            let inverse_mass = 1.0 / (state.rho[k] * volume).max(1.0e-12);
+            for (s, rates) in sources.species_rate.iter().enumerate() {
+                if s < species.y.len() {
+                    species.y[s][k] += rates[k] * dt * inverse_mass;
+                }
             }
         }
+        state.mx[k] += jx;
+        state.my[k] += jy;
     }
-    if any {
+    if any_mass {
         for k in 0..n {
             species.renorm(k);
         }
@@ -703,6 +797,96 @@ mod tests {
         // other cells and species untouched.
         assert!(s.mass_rate[0].abs() < 1.0e-15);
         assert!(s.species_rate[0][2].abs() < 1.0e-15);
+    }
+
+    #[test]
+    fn drag_stokes_limit_is_the_classical_creeping_form() {
+        // at tiny Reynolds number the drag must be F = 3 pi mu d u_rel:
+        // linear in the relative velocity, and zero at relative rest.
+        let f = fuel();
+        let mut g = gas();
+        let mu = 1.0e-5; // a gas viscosity in the creeping regime's range
+        g.u = 1.0e-4;
+        let d = 1.0e-9; // Re = rho u d / mu = 1.2*1e-4*1e-9/1e-5 = 1.2e-8, creeping
+        let mut p = Parcel::new(&f, d, 0.0, 0.0).unwrap();
+        let (fx, fy) = drag_force(&g, &p, mu).unwrap();
+        let expected = 3.0 * std::f64::consts::PI * mu * d * g.u;
+        assert!(
+            (fx - expected).abs() / expected < 1.0e-12,
+            "fx {fx} vs {expected}"
+        );
+        assert!(fy.abs() < 1.0e-15);
+        // a parcel at rest relative to the gas feels nothing.
+        p.vx = g.u;
+        let (fx0, fy0) = drag_force(&g, &p, mu).unwrap();
+        assert!(fx0.abs() < 1.0e-15 && fy0.abs() < 1.0e-15);
+        // and a fast parcel is BRAKED: the force points against its motion.
+        let mut p2 = Parcel::new(&f, d, 0.0, 0.0).unwrap();
+        p2.vx = 1.0;
+        let (fx2, _) = drag_force(&g, &p2, mu).unwrap();
+        assert!(fx2 < 0.0, "a parcel faster than the gas must be braked");
+    }
+
+    #[test]
+    fn drag_is_newton_quadratic_at_high_reynolds() {
+        // in the C_d = 0.44 regime the force must match the classical
+        // sphere form 0.5 * 0.44 * rho * A * u^2 along the relative flow.
+        let f = fuel();
+        let mut g2 = gas();
+        let mu = 1.0e-6;
+        let d = 1.0e-4;
+        g2.u = 50.0; // Re = 1.2*50*1e-4/1e-6 = 6000, Newton regime.
+        let p = Parcel::new(&f, d, 0.0, 0.0).unwrap();
+        let (fx, fy) = drag_force(&g2, &p, mu).unwrap();
+        let area = std::f64::consts::PI / 4.0 * d * d;
+        let expected = 0.5 * 0.44 * g2.rho_g * area * g2.u * g2.u;
+        assert!(
+            (fx - expected).abs() / expected < 1.0e-12,
+            "fx {fx} vs {expected}"
+        );
+        assert!(fy.abs() < 1.0e-15);
+        // the mid-Reynolds branch must reproduce the Schiller-Naumann fit
+        // itself: Re = 1.2*0.1*1e-4/2e-7 = 60, inside 1 <= Re < 1000, so
+        // the force is 0.5 * C_d(Re) * rho * A * u^2 with the SN C_d.
+        let mut g3 = gas();
+        let mu3 = 2.0e-7;
+        g3.u = 0.1; // Re = 60, mid SN regime.
+        let re3 = g3.rho_g * g3.u * d / mu3;
+        let (fx_lo, _) = drag_force(&g3, &p, mu3).unwrap();
+        let c_d = 24.0 / re3 * (1.0 + 0.15 * re3.powf(0.68));
+        let sn = 0.5 * c_d * g3.rho_g * area * g3.u * g3.u;
+        assert!((fx_lo - sn).abs() / sn < 1.0e-12, "fx {fx_lo} vs SN {sn}");
+    }
+
+    #[test]
+    fn momentum_deposit_and_apply_close_the_pair() {
+        // the two-way pair: a cell receives the parcel's impulse and a
+        // zero-mass step still moves the momentum slots (the inert leg),
+        // while a fully zero step leaves every slot bitwise untouched.
+        use crate::combustion_march::CombustionState;
+        use crate::state2d::ConservedState2d;
+        let n = 4;
+        let mut st = ConservedState2d {
+            rho: vec![1.0; n],
+            mx: vec![2.0; n],
+            my: vec![0.5; n],
+            e: vec![3.0; n],
+        };
+        let mut sp = CombustionState::stoich_h2o2(n);
+        let volumes = vec![1.0; n];
+        let dt = 1.0e-3;
+        // a fully zero source set: the state must not move at all.
+        let zero = SpraySources::zero(n, 2);
+        apply_spray_sources(&mut st, &mut sp, &zero, &volumes, dt).unwrap();
+        assert!(st.mx.iter().all(|&m| m == 2.0) && st.my.iter().all(|&m| m == 0.5));
+        // an inert deposit: momentum only, no mass, no species churn.
+        let mut s = SpraySources::zero(n, 2);
+        deposit_momentum(&mut s, 1, 3.0e-3, -1.0e-3, dt);
+        apply_spray_sources(&mut st, &mut sp, &s, &volumes, dt).unwrap();
+        assert!((st.mx[1] - (2.0 + 3.0e-3)).abs() < 1.0e-15);
+        assert!((st.my[1] - (0.5 - 1.0e-3)).abs() < 1.0e-15);
+        assert!(st.rho[1] == 1.0 && st.e[1] == 3.0);
+        assert!(st.mx[0] == 2.0 && st.mx[2] == 2.0);
     }
 
     #[test]
