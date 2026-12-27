@@ -2,7 +2,15 @@
 title: "Diagnosis: the reflected-ghost wall Riemann pump at Mach 22 (since fixed)"
 ---
 
-Scope: the cut-cell lane's wall Riemann pump overreading near-wall cells at hypersonic Mach (rung 11's open defect: stagnation Cp 3.91-3.99 vs physical ~1.7-1.9, C_A 1.86-1.91 vs Newtonian 0.603 at 160 cells; field destruction within 700 steps at 640). RESOLVED: candidate 1 from (b) shipped as the supersonic-wall branch in `cutcell_march.rs` (wall-frame normal speed above local sound speed switches the EB wall to the exact slip flux `(0, p n, 0)`), plus an h-box donor cap limiting redistribution to the post-shock layer. After the fix: pump ratio exactly 1.0 at every Mach 2-22 (`cases/wallpump/gate.json`); Mach 22 capsule peaks 822 Pa vs Rayleigh-pitot 624 Pa, ratio 1.32 (`cases/capsule-peak-q/gate-mach22-fixed.json`). Recipe below still demonstrates the unfixed branch.
+Scope: the cut-cell lane's wall Riemann pump overreading near-wall cells at hypersonic Mach (rung 11's open defect):
+
+| quantity | unfixed | reference |
+|---|---|---|
+| stagnation Cp (160 cells) | 3.91-3.99 | physical ~1.7-1.9 |
+| C_A (160 cells) | 1.86-1.91 | Newtonian 0.603 |
+| field destruction | within 700 steps at 640 cells | n/a |
+
+RESOLVED: candidate 1 from (b) shipped as the supersonic-wall branch in `cutcell_march.rs` (wall-frame normal speed above local sound speed switches the EB wall to the exact slip flux `(0, p n, 0)`), plus an h-box donor cap limiting redistribution to the post-shock layer. After the fix: pump ratio exactly 1.0 at every Mach 2-22 (`cases/wallpump/gate.json`); Mach 22 capsule peaks 822 Pa vs Rayleigh-pitot 624 Pa, ratio 1.32 (`cases/capsule-peak-q/gate-mach22-fixed.json`). Recipe below still demonstrates the unfixed branch.
 
 ## (a) Mechanism, traced in code
 

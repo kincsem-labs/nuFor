@@ -9,13 +9,16 @@ steady skin friction, grid against grid and against the Schlichting power law.
 
 ## Setup
 
-Both grids cover the same domain: x from 0 to 1.2 with the virtual leading
-edge 0.2 upstream of the inflow, y clustered at the wall with first-cell
-height 5.18e-5 and growth ratio 1.2. Freestream U = 0.2, mu = 4.8e-7, so
-Re_x runs from about 5e4 at the inflow to 5e5 at the outflow. The fine grid
-marched 2,328,584 steps over 26.6 hours single-threaded; the explicit CFL
-condition is dominated by the near-wall viscous cells, which is why the
-fine grid costs roughly ten times the medium one.
+Both grids cover the same domain:
+
+| element | value |
+|---|---|
+| domain | x from 0 to 1.2, virtual leading edge 0.2 upstream of the inflow |
+| wall clustering | first-cell height 5.18e-5, growth ratio 1.2 |
+| freestream | U = 0.2, mu = 4.8e-7; Re_x from about 5e4 (inflow) to 5e5 (outflow) |
+| fine-grid cost | 2,328,584 steps over 26.6 hours single-threaded |
+
+The explicit CFL condition is dominated by the near-wall viscous cells, which is why the fine grid costs roughly ten times the medium one.
 
 ## Skin friction
 
@@ -30,16 +33,9 @@ Over the mid-domain band (x in [0.3, 0.85], 147 stations compared):
 | fine vs medium, mean deviation | 4.1% |
 | fine vs medium, max deviation | 17% |
 
-Both grids sit 10 to 25 percent above the power law through most of the
-band, and refinement does not shrink that gap: if anything the fine grid
-drifts slightly further from the correlation in the downstream half. The
-two grids agree with each other to about four percent on average, so the
-discrete solution is converged in the engineering sense, but it has
-converged to something above the 0.0592 Re_x^-0.2 curve. That points at the
-remaining gap being physical-model or boundary-condition level (inflow
-profile compatibility, the wall treatment), not mesh resolution. The
-17 percent outliers cluster near the downstream end where the fine grid
-resolves a cf bump the coarse grid smooths over.
+Both grids sit 10 to 25 percent above the power law through most of the band, and refinement does not shrink that gap: if anything the fine grid drifts slightly further from the correlation in the downstream half. The two grids agree with each other to about four percent on average, so the discrete solution is converged in the engineering sense, but it has converged to something above the 0.0592 Re_x^-0.2 curve.
+
+That points at the remaining gap being physical-model or boundary-condition level (inflow profile compatibility, the wall treatment), not mesh resolution. The 17 percent outliers cluster near the downstream end where the fine grid resolves a cf bump the coarse grid smooths over.
 
 ## Inner-scaled profiles
 

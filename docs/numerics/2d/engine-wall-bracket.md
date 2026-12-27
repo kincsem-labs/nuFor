@@ -244,7 +244,13 @@ Drift confined to the declared horizon:
 
 ## Density climb is contraction, not a leak
 
-Peak density rises over the march in every leg (`record/*/steadiness.csv`, published below). Read naively that says four walls charge the chamber. The chamber's own total says otherwise: it starts below equilibrium and charges as it proceeds, and paired against the adiabat at the same saved field the part the wall alone contributed is a fraction of a percent of chamber mass; a wall booking mass the reference did not would show up there and nowhere else. Cooler gas at the same pressure is denser: the gas under the densest cell cooled by the hundreds of kelvin the track column reports. That fall is what the old buggy solver lacked, and it is what tells a cold wall apart from a leaky one. Peak temperature has flattened for every leg, placing the drift in the bulk rather than the flame.
+Peak density rises over the march in every leg (`record/*/steadiness.csv`, published below). Read naively that says four walls charge the chamber. The chamber's own total says otherwise:
+
+- the chamber starts below equilibrium and charges as it proceeds
+- paired against the adiabat at the same saved field, the part the wall alone contributed is a fraction of a percent of chamber mass; a wall booking mass the reference did not would show up there and nowhere else
+- cooler gas at the same pressure is denser: the gas under the densest cell cooled by the hundreds of kelvin the track column reports
+- that fall is what the old buggy solver lacked, and it is what tells a cold wall apart from a leaky one
+- peak temperature has flattened for every leg, placing the drift in the bulk rather than the flame
 
 <!-- BEGIN TABLE density -->
 adiabatic:       peak density climbs 0.38 percent over the march (-0.0308 then 0.0015 percent per thousand steps), cooling 13.4 K under the peak, chamber mass drifts +1.69 percent, wall's departure +0.000 percent of the chamber's mass

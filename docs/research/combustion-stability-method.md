@@ -99,7 +99,9 @@ Negative controls; each must fail:
 
 Shape only, per the register's own header and vocabulary ([[research/claim-register|the register]]). No values until a gate exists; rows land in the same commit as their gate, never before.
 
-The driven rung, the frequency sweep and the high-amplitude rung have landed: `cases/combustion-stability/`. The register rows that exist now are in [[research/claim-register|the register]] (Combustion stability: the driven rung and the high-amplitude rung). The ring-frequency and n-tau rows below stay withheld, on the sweeps' own receipts: the response sits at the chamber's own broadband level at every swept frequency and every amplitude tried (1%, 3%, 5%), so nothing resolves above the ring. The 5% rung's harmonic check certifies the response stays linear over 3%..5% (harmonic amplitudes amplitude-invariant), so the linear-fit machinery is not invalidated at the top of the commissioned range; the sweep records no resonance.
+The driven rung, the frequency sweep and the high-amplitude rung have landed: `cases/combustion-stability/`. The register rows that exist now are in [[research/claim-register|the register]] (Combustion stability: the driven rung and the high-amplitude rung).
+
+The ring-frequency and n-tau rows below stay withheld, on the sweeps' own receipts: the response sits at the chamber's own broadband level at every swept frequency and every amplitude tried (1%, 3%, 5%), so nothing resolves above the ring. The 5% rung's harmonic check certifies the response stays linear over 3%..5% (harmonic amplitudes amplitude-invariant), so the linear-fit machinery is not invalidated at the top of the commissioned range; the sweep records no resonance.
 
 | claim | value | source | state |
 |---|---|---|---|

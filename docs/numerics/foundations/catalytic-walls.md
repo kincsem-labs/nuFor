@@ -40,7 +40,9 @@ A binary condition brackets but predicts nothing: metal oxides, nitrides, cerami
 
 $$Y^{wall}_s = (1-\eta)\,Y^{near}_s + \eta\,Y^{eq}_s(T_{wall}, \rho)$$
 
-$\eta = 0$ is the zero-gradient wall, $\eta = 1$ the fully catalytic one; unaccommodated fraction stays in the gas phase, so atom drain and formation enthalpy scale with $\eta$ together and the gas cools a little less. Mixing $\eta$ into the ghost (rather than scaling the flux afterwards) keeps atom mass balance and energy flux consistent at every value; a post-hoc factor on heat flux would not. It is the model's one surface-kinetics input: not fitted here, not tuned to a case; a measurement of a material's recombination efficiency supplies it, and a surface-kinetic closure could replace it later without disturbing the rest of the lane.
+$\eta = 0$ is the zero-gradient wall, $\eta = 1$ the fully catalytic one; unaccommodated fraction stays in the gas phase, so atom drain and formation enthalpy scale with $\eta$ together and the gas cools a little less.
+
+Mixing $\eta$ into the ghost (rather than scaling the flux afterwards) keeps atom mass balance and energy flux consistent at every value; a post-hoc factor on heat flux would not. It is the model's one surface-kinetics input: not fitted here, not tuned to a case; a measurement of a material's recombination efficiency supplies it, and a surface-kinetic closure could replace it later without disturbing the rest of the lane.
 
 A constant cannot be assumed. Measured O/N atom surface loss probability spans roughly $10^{-5}$ to $10^{-1}$ on realistic surfaces, moving factors of 3-100 with material and state:
 

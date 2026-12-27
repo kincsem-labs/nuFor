@@ -105,7 +105,9 @@ Two details decide convergence, both found by watching a convergent-looking marc
 
 ## What is not wired yet
 
-Tables, thermo, rates, falloff complete and verified; a case selects `gri30` and marches a parcel today. A flame on a grid cannot yet: the nine-species hydrogen lane owns the combustion closure with a fixed species count through state vectors, closure, and transport (~170 call sites), and a parcel has no transport, grid, or boundaries. Groundwork is separable and in place: transport routines take slices and a species count (reproduce the legacy nine-species table bit-for-bit, six tests over six properties); the thermodynamic closure works over slices and matches the hydrogen lane bit for bit; the scheme interface selects mechanisms without a branch at every call site.
+Tables, thermo, rates, falloff complete and verified; a case selects `gri30` and marches a parcel today. A flame on a grid cannot yet: the nine-species hydrogen lane owns the combustion closure with a fixed species count through state vectors, closure, and transport (~170 call sites), and a parcel has no transport, grid, or boundaries.
+
+Groundwork is separable and in place: transport routines take slices and a species count (reproduce the legacy nine-species table bit-for-bit, six tests over six properties); the thermodynamic closure works over slices and matches the hydrogen lane bit for bit; the scheme interface selects mechanisms without a branch at every call site.
 
 ## Numbers provenance
 

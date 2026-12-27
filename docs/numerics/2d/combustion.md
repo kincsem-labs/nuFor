@@ -6,7 +6,11 @@ The nine-species hydrogen/oxygen lane: finite-rate mechanism coupled to the Eule
 
 ## What it is
 
-`combustion` models a reacting hydrogen/oxygen mixture in nine species (H2, O2, H2O, OH, H, O, HO2, H2O2, N2), evolved by the 19-reaction mechanism of Li et al. (2004). Where park5 models air dissociation for reentry, this lane models a rocket combustor: a fuel-oxidizer mix that enters unburned, ignites on its own reaction heat, and relaxes toward equilibrium while it advects. A case selects the lane with `eos = "combustion"` under `equations = "euler_2d"`; the initial fill is stoichiometric unburned H2/O2 by mass (2.016/18.016 H2, 16.0/18.016 O2), set by the march. `chemistry = "off"` freezes the composition and turns the lane into a multispecies transport test of the same machinery.
+`combustion` models a reacting hydrogen/oxygen mixture in nine species (H2, O2, H2O, OH, H, O, HO2, H2O2, N2), evolved by the 19-reaction mechanism of Li et al. (2004). Where park5 models air dissociation for reentry, this lane models a rocket combustor: a fuel-oxidizer mix that enters unburned, ignites on its own reaction heat, and relaxes toward equilibrium while it advects.
+
+- lane selection: `eos = "combustion"` under `equations = "euler_2d"`
+- initial fill: stoichiometric unburned H2/O2 by mass (2.016/18.016 H2, 16.0/18.016 O2), set by the march
+- `chemistry = "off"` freezes the composition and turns the lane into a multispecies transport test of the same machinery
 
 ## The mechanism
 
@@ -14,7 +18,10 @@ Li/Zhao/Kazakov/Dryer (2004) set: seven H2/O2 chain reactions, four dissociation
 
 $$k_f = A\,T^n \exp(-E / R T)$$
 
-A, n, E triplets transcribed from the mechanism table in SI units, third-body efficiencies folded in, duplicates summed. Reverse rates come over each reaction's equilibrium constant from the same NASA-7 polynomial fits that supply the thermodynamics, so forward and reverse are consistent by construction. Each species' enthalpy and specific heat are the NASA-7 polynomials: the standard 200 K to 6000 K curve fits with formation enthalpy baked into the low-temperature intercept. The fits clamp below 200 K and the closure matches that clamp exactly; an energy inversion that ignores the clamp turns non-monotone below the floor, and the bisection then walks off its bracket.
+- A, n, E triplets transcribed from the mechanism table in SI units, third-body efficiencies folded in, duplicates summed
+- reverse rates come over each reaction's equilibrium constant from the same NASA-7 polynomial fits that supply the thermodynamics, so forward and reverse are consistent by construction
+- each species' enthalpy and specific heat are the NASA-7 polynomials: the standard 200 K to 6000 K curve fits with formation enthalpy baked into the low-temperature intercept
+- the fits clamp below 200 K and the closure matches that clamp exactly; an energy inversion that ignores the clamp turns non-monotone below the floor, and the bisection then walks off its bracket
 
 ## The closure
 
@@ -104,4 +111,7 @@ With `physics.mu` set, the lane carries molecular transport: momentum shear, hea
 
 The H2 pair's known 35-50 percent overprediction of light-gas diffusivities is a documented database property; it is carried, not patched.
 
-A no-slip isothermal wall (`wall_temperature` set) carries one-sided quadratic shear, Fourier conduction at the wall temperature, and zero-gradient species (a non-catalytic wall). Two limits apply: the wall flux sits at the resolution of the first cell, so a thermal boundary layer much thinner than the near-wall cell barely moves the mean field (the cooled-wall bracket at 70 bar with 1.5 mm by 2.5 mm cells cools the first cell by degrees per flow-through, not hundreds of kelvin); and the film-cooling enthalpy-injection wall rides the same species-plus-enthalpy flux machinery the transport already carries, with no separate model.
+A no-slip isothermal wall (`wall_temperature` set) carries one-sided quadratic shear, Fourier conduction at the wall temperature, and zero-gradient species (a non-catalytic wall). Two limits apply:
+
+- the wall flux sits at the resolution of the first cell, so a thermal boundary layer much thinner than the near-wall cell barely moves the mean field (the cooled-wall bracket at 70 bar with 1.5 mm by 2.5 mm cells cools the first cell by degrees per flow-through, not hundreds of kelvin)
+- the film-cooling enthalpy-injection wall rides the same species-plus-enthalpy flux machinery the transport already carries, with no separate model
