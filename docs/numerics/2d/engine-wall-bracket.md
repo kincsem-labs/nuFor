@@ -271,7 +271,9 @@ regenerative:    measured 0.123 percent, predicted 0.260 percent, prediction err
 conjugate:       measured 0.095 percent, predicted 0.215 percent, prediction error 0.120 percent
 <!-- END TABLE mass-flow -->
 
-Cooling the chamber lowers the choked mass flow and the four walls separate; every leg agrees with its own choked-relation prediction within 0.14 percentage points. The wall's duty shows up in the throat's mass flow and in the gas against the wall, not in the chamber's bulk temperature (bulk moves by at most 0.58 K). An absolute level quoted from a ringing series inherits the ring's uncertainty, and a contrast below two standard errors is not resolved however attractive the number looks.
+Cooling the chamber lowers the choked mass flow and the four walls separate; every leg agrees with its own choked-relation prediction within 0.14 percentage points. The wall's duty shows up in the throat's mass flow and in the gas against the wall, not in the chamber's bulk temperature (bulk moves by at most 0.58 K).
+
+An absolute level quoted from a ringing series inherits the ring's uncertainty, and a contrast below two standard errors is not resolved however attractive the number looks.
 
 ![the reported duty against the measured cooling, and where the cooling sits](../../img/engine-wall-bracket-effect.png)
 
@@ -303,7 +305,14 @@ $$ke = \frac{0.5 (m_x^2 + m_y^2)}{\rho^2}$$
 
 Dividing once yields newtons, not an energy; the helper now lives in one place. Third fault: film mass arrives per unit area per unit time and must be divided by cell volume before joining a density field; adding kilograms straight to a kg/m³ field drove near-wall energy below the closure floor and destabilised every cooled leg.
 
-Sign audit of the transport lanes: two stores computed opposite quantities under one symbol (+k∇T stored with divergence added vs physical -k∇T subtracted; the second became anti-diffusive when paired with subtraction), and the fuel-burning lanes had momentum shear negated, so wall drag added momentum instead of removing it. A sheared profile near a no-slip wall must lose streamwise momentum; the test failed against the old sign. Totals telescope identically either way, so the test asserts the viscous-work energy split, not the total.
+Sign audit of the transport lanes found two faults:
+
+| fault | symptom | fix |
+|---|---|---|
+| two stores computed opposite quantities under one symbol | +k∇T stored with divergence added vs physical -k∇T subtracted; the second became anti-diffusive when paired with subtraction | n/a |
+| fuel-burning lanes had momentum shear negated | wall drag added momentum instead of removing it; a sheared profile near a no-slip wall must lose streamwise momentum, and the test failed against the old sign | n/a |
+
+Totals telescope identically either way, so the test asserts the viscous-work energy split, not the total.
 
 ## Reproducing the bracket
 
