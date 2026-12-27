@@ -3,11 +3,14 @@ da7dc4119fad60f06f0eb16f1537f455  case-inject.toml
 d33ba277c64ad8d77bfb5aa436018015  case-inert.toml
 2aa5e84b5afda26ad6f4b0ceacebe90f  case-chem-off.toml
 48bb431df1b821a9580bb21902a6ca18  case-off.toml
-74a49370d1d4b07f05779180443c4fed  gates.py
-dcfa523e964aa24f874296cff3e077ea  PROVENANCE.md
+8e5d24ab057562b05b4c3cd47f105b3f  case-spray-scaling-large.toml
+b2d5ac8523dd3b3f372ade273c37990f  gates.py
+e6b3f44e4b65c552ba585ae941f029bc  PROVENANCE.md
 525eaec7a91fcc78be7c585d9f32ea05  engine-injection-cli-inert.vtk
 6ea7297ae6de6fde24dfd2323ab23d07  engine-injection-cli-off.vtk
 5c47d3aa354959a92dd596481f6292af  receipts/inject.json
 01517f8a567a34aa3d323aafd92ab505  receipts/inert.json
 fe2c376b91cbccf95e2c0f8765d4ff88  receipts/chem-off.json
 2f8ced99348bbc8048f6b2131852edb5  receipts/off.json
+be9893259beb05d230003eb4f8475169  receipts/spray-np-12x12.json
+0029b9b5a3a8b696aa8164306b8f6141  receipts/spray-np-24x24.json

@@ -139,6 +139,48 @@ spray fallback). A spray case without mpirun (the composed gates' shape)
 never reaches the mpirun branch. Verified: `mpirun -np 2 nufor run
 case-off.toml` prints the refusal once, writes one field, one report.
 
+**The guard is an announcer, not the mechanism.** Removing the spray guard's
+`!spray_serial` term does NOT parallelize spray: at np=2 the case still falls
+to the rank-0 fallback through the `engine_mpi` non-cut branch, printing the
+generic "no mpi lane serves this axisymmetric class" notice instead of the
+spray cause, and the field stays byte-identical to serial. The spray case
+(`euler_axi` + combustion eos, closed slip-wall chamber, no cut wall) can
+never reach the axisymmetric lane's only all-rank MPI path — the windowed
+cut-cell lane, which requires `wall_representation = "cut"` — so there is no
+parallel gas march for spray to ride today. Lifting the guard would only lose
+the single-writer cause from the notice.
+
+**np-scaling measurement** (`tools/bench_spray_mpi.py`, bench_mpi.py idiom:
+march `wall:` line only, every rank count including np=1 under mpirun with
+`NFOR_MPI=1` so all rows take the mpi path; the serial reference sets neither,
+so it is the true serial path; 3 repeats, `nice -19`; per-run external
+busy-core score). Two case sizes: the committed 12x12 closed chamber
+(29929 parcels, 600 steps) and a larger 24x24 probe (119716 parcels, same
+physics, 600 steps). The receipt `spray-np-*.json` carries every row.
+
+| case | np=1 best | np=2 | np=4 | np=8 | field == serial |
+|---|---:|---:|---:|---:|---|
+| 12x12 serial (reference) | 10.04 s | - | - | - | - |
+| 12x12 mpirun | 10.08 s (0.996x) | 10.31 s (0.974x) | 10.76 s (0.933x) | 11.52 s (0.871x) | byte-identical, all ranks |
+| 24x24 serial (reference) | 40.30 s | - | - | - | - |
+| 24x24 mpirun | 40.58 s (0.993x) | 41.53 s (0.970x) | 43.91 s (0.918x) | 47.09 s (0.856x) | byte-identical, all ranks |
+
+The marched vtk field is byte-identical across every rank count at both case
+sizes (md5 `d1af6755...` at 12x12, `94a94882...` at 24x24, carried in the
+receipts). The speedup is ~1.0 and degrades with rank count: np=8 is slower
+than np=1 at both sizes. That is the launcher's stand-down and finalize tax,
+not parallel work — the single writer marches the untouched serial kernel at
+every rank count, so a higher rank count only adds spin-up/tear-down cost.
+There is no per-step tax to remove and no parallel speedup to recover at
+current case sizes.
+
+Verdict: **single-rank spray is the product shape for now**, stated loudly
+by the guard (`mpi_cli_spray_guard.rs` pins it at np=2) and measured above.
+A parallel spray lane re-enters scope only when a committed spray case grows
+to a size where the serial march is measured to hurt, and a parcel-to-rank
+affinity scheme plus a parallel gas march for the axisymmetric
+staircase-combustion shape are built — both research rungs, not hardening.
+
 ## Deviation log
 
 1. **Closed chamber, not the full chamber-throat.** The brief's design settled

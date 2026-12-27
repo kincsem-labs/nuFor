@@ -383,11 +383,58 @@ def gate_case_file(failures):
         failures.append("the case files' recorded settings")
 
 
+def gate_np_invariance(failures):
+    """the np-scaling receipts must show rank-invariance: every rank count's
+    marched field is byte-identical to the serial one, and no rank count is
+    faster than serial by more than noise. the receipts are the measurement
+    record behind the single-rank-spray verdict (docs/research/mpi-hardening.md,
+    spray section); this check is what stops them from drifting into a claim
+    of parallel speedup they do not show."""
+    bad = []
+    receipts = []
+    for name in ("spray-np-12x12", "spray-np-24x24"):
+        path = os.path.join(RECEIPTS, f"{name}.json")
+        if not os.path.exists(path):
+            bad.append(f"{name}: the receipt is missing")
+            continue
+        receipts.append((name, load_np(name)))
+    for name, rec in receipts:
+        ser_md5 = rec["serial"]["vtk_md5"]
+        if not ser_md5:
+            bad.append(f"{name}: the serial row carries no field md5")
+            continue
+        for row in rec["rows"]:
+            if not row["field_identical_to_serial"] or row["vtk_md5"] != ser_md5:
+                bad.append(
+                    f"{name}: np={row['ranks']} field is not byte-identical to serial"
+                )
+            # no rank count may claim a speedup beyond noise: the single
+            # writer marches the serial kernel, so every row is launcher tax.
+            sp = row["speedup_vs_serial"]
+            if sp is not None and sp > 1.10:
+                bad.append(f"{name}: np={row['ranks']} speedup {sp} exceeds the noise band")
+    ok = not bad
+    detail = (
+        f"{len(receipts)} receipts, every rank count byte-identical to serial"
+        if ok
+        else "; ".join(bad)
+    )
+    print(("PASS " if ok else "FAIL ") + f"the np-scaling receipts show rank-invariance: {detail}")
+    if not ok:
+        failures.append("the np-scaling rank-invariance receipts")
+
+
+def load_np(name):
+    with open(os.path.join(RECEIPTS, f"{name}.json")) as handle:
+        return json.load(handle)
+
+
 def main():
     failures = []
     check_sources(failures)
     gate(failures)
     gate_case_file(failures)
+    gate_np_invariance(failures)
     if failures:
         print("FAILED: " + "; ".join(failures))
         return 1

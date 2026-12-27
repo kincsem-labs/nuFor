@@ -1,0 +1,164 @@
+{
+  "campaign": "spray np-scaling (spray-24x24)",
+  "binary": "target/release/nufor",
+  "case": "cases/liquid-injection/engine-injection-cli/case-spray-scaling-large.toml",
+  "method": "bench_mpi.py idiom: march wall: line only, np=1 also under mpirun with NFOR_MPI=1 so every row takes the mpi path; the serial reference sets neither (true serial path); 3 repeats, nice -19; per-run external busy-core score",
+  "ranks": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "repeats": 3,
+  "serial": {
+    "external_busy_cores": [
+      [
+        0.58,
+        1.13
+      ],
+      [
+        1.35,
+        0.64
+      ],
+      [
+        0.28,
+        1.04
+      ]
+    ],
+    "best_s": 40.296,
+    "median_s": 41.167,
+    "all_s": [
+      41.167,
+      40.296,
+      41.328
+    ],
+    "steps": 600,
+    "vtk_md5": "94a9488275ef54cfb162bbe52ce6c107"
+  },
+  "rows": [
+    {
+      "ranks": 1,
+      "external_busy_cores": [
+        [
+          0.77,
+          0.78
+        ],
+        [
+          1.74,
+          1.3
+        ],
+        [
+          0.92,
+          0.24
+        ]
+      ],
+      "best_s": 40.576,
+      "median_s": 40.79,
+      "all_s": [
+        41.595,
+        40.576,
+        40.79
+      ],
+      "speedup_vs_serial": 0.993,
+      "steps": 600,
+      "vtk_md5": "94a9488275ef54cfb162bbe52ce6c107",
+      "vtk_md5_set": [
+        "94a9488275ef54cfb162bbe52ce6c107"
+      ],
+      "field_identical_to_serial": true
+    },
+    {
+      "ranks": 2,
+      "external_busy_cores": [
+        [
+          0.68,
+          0.78
+        ],
+        [
+          0.77,
+          0.26
+        ],
+        [
+          0.5,
+          0.58
+        ]
+      ],
+      "best_s": 41.529,
+      "median_s": 42.695,
+      "all_s": [
+        42.695,
+        42.831,
+        41.529
+      ],
+      "speedup_vs_serial": 0.97,
+      "steps": 600,
+      "vtk_md5": "94a9488275ef54cfb162bbe52ce6c107",
+      "vtk_md5_set": [
+        "94a9488275ef54cfb162bbe52ce6c107"
+      ],
+      "field_identical_to_serial": true
+    },
+    {
+      "ranks": 4,
+      "external_busy_cores": [
+        [
+          0.28,
+          0.5
+        ],
+        [
+          0.68,
+          2.88
+        ],
+        [
+          2.45,
+          1.42
+        ]
+      ],
+      "best_s": 43.909,
+      "median_s": 45.337,
+      "all_s": [
+        43.909,
+        46.762,
+        45.337
+      ],
+      "speedup_vs_serial": 0.918,
+      "steps": 600,
+      "vtk_md5": "94a9488275ef54cfb162bbe52ce6c107",
+      "vtk_md5_set": [
+        "94a9488275ef54cfb162bbe52ce6c107"
+      ],
+      "field_identical_to_serial": true
+    },
+    {
+      "ranks": 8,
+      "external_busy_cores": [
+        [
+          2.41,
+          0.66
+        ],
+        [
+          0.22,
+          5.25
+        ],
+        [
+          5.3,
+          1.36
+        ]
+      ],
+      "best_s": 47.09,
+      "median_s": 55.334,
+      "all_s": [
+        47.09,
+        55.334,
+        58.832
+      ],
+      "speedup_vs_serial": 0.856,
+      "steps": 600,
+      "vtk_md5": "94a9488275ef54cfb162bbe52ce6c107",
+      "vtk_md5_set": [
+        "94a9488275ef54cfb162bbe52ce6c107"
+      ],
+      "field_identical_to_serial": true
+    }
+  ]
+}

@@ -76,6 +76,7 @@ re-derives the chamber response bitwise from receipts.
 | a two-way coupling surface exists | true for mass, energy, species; momentum composed since, closure-audited on the CLI lane (see the case receipts) |
 | the d^2-law gate is falsifiable | true, zero-dimensional against an analytic form |
 | a published K value is checked | false, this gate checks the law, not a tabulated K |
+| spray marches under mpirun | true, but single-rank: the case falls to the loud rank-0 serial writer at every rank count, field byte-identical to serial, no speedup (measurement and verdict in [[research/mpi-hardening]], spray section) |
 
 Full rows in [[research/claim-register|the register]].
 
