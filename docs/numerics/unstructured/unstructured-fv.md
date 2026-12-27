@@ -59,7 +59,7 @@ smearing expected).
 
 Cases with `mesh.path` ending `.msh` run here; both closures thread through
 (`eqair` inverts a freestream pressure to table energy once per step;
-`perfect` stays gamma-law). Species lanes are rejected loudly.
+`perfect` stays gamma-law). Species lanes are rejected with an error.
 
 Closure-plus-reconstruction gate: hypersonic ramp
 channel, 2,880 triangles, Mach 8 over a 14-degree ramp; shock holds steady

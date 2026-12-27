@@ -47,7 +47,7 @@ unresolved at both amplitudes: the 5% ring clears the SNR bar (2.25 vs
 2.0) but shows no peak, the SNR gain tracks the amplitude (a linear
 response, not a resonance), and the harmonic check certifies the response
 stays linear over 3%..5% (harmonic amplitudes amplitude-invariant: no
-saturation at 5%). That is an honest negative, not a stalled rung. The
+saturation at 5%). That is a negative result, not a stalled rung. The
 a = 5% bracket has now run at three frequencies (1200, 2400, 3600 Hz),
 the resolver the 2-point rung named: the verdict stays withheld. The
 SNR bar passes at the ring (amplitude scaling, as at 2 points) and the
@@ -102,7 +102,7 @@ Frequency targets are derived estimates, re-derived on the settle run.
 The ring sits below the quarter-wave estimate, so it is a bulk or feed-coupled
 motion, not the fundamental longitudinal acoustic mode.
 
-Negative controls, each must bite:
+Negative controls; each must fail:
 
 | control | must show |
 |---|---|
@@ -124,7 +124,7 @@ frequency and every amplitude tried (1%, 3%, 5%), so nothing resolves
 above the ring. The 5% rung's harmonic check certifies the
 response stays linear over 3%..5% (harmonic amplitudes
 amplitude-invariant), so the linear-fit machinery is not invalidated at
-the top of the commissioned range; it simply sees no resonance.
+the top of the commissioned range; the sweep records no resonance.
 
 | claim | value | source | state |
 |---|---|---|---|

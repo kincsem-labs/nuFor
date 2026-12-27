@@ -183,10 +183,10 @@ confined 0.2 percent: baseline certified 192, drifted arm certified 0, withdrawn
 confined 0.5 percent: baseline certified 220, drifted arm certified 0, withdrawn 220
 <!-- END TABLE power-detail -->
 
-What the horizon search would cost if allowed (`studies/search.json`, `search_multiplicity.py`): certifying a trend-free surrogate is correct behaviour, so these are discrimination rates, not type-I errors. Letting the screen pick widths accepts records the declared horizon rejects, then protects them by choosing the stretch that hides the drift. The registered horizon is stricter in both directions: fewer quiet certifications, more withdrawals once drift arrives.
+What the horizon search would cost if allowed (`studies/search.json`, `search_multiplicity.py`): certifying a trend-free surrogate is correct behaviour, so these are discrimination rates, not type-I errors. Letting the screen pick widths accepts records the declared horizon rejects, then protects them by choosing the stretch that hides the drift. The registered horizon is stricter in both directions: fewer certifications on drift-free records, more withdrawals once drift arrives.
 
 <!-- BEGIN TABLE search-yield -->
-On a quiet record the unrestricted scan certifies 99.25 percent of surrogates, the scan capped at the horizon's width certifies 48.25 percent, and the registered horizon certifies 25.75 percent.
+On a record without drift the unrestricted scan certifies 99.25 percent of surrogates, the scan capped at the horizon's width certifies 48.25 percent, and the registered horizon certifies 25.75 percent.
 <!-- END TABLE search-yield -->
 
 <!-- BEGIN TABLE search-table -->

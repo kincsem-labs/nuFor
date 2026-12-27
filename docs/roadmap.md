@@ -92,7 +92,7 @@ Closed since last revision: feed-system tanks (`physics.tank_feed`, gated agains
 1. **Mesh in.** STL watertight body or analytic body, inside a control volume sized in the case file.
 2. **Set the flow.** Mark inflow/outflow/wall faces, set state. Everything is a case.toml save file.
 3. **Run.** Server-side march with checkpoints; UI shows live frames.
-4. **See results.** Field views, surface tables, integrated forces. Streamlines/particles are a later nicety.
+4. **See results.** Field views, surface tables, integrated forces. Streamlines/particles are later work.
 5. **Keep it.** Save case plus results; export any view as PNG or PDF.
 
 ## Aeroshell work

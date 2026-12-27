@@ -27,7 +27,7 @@ The bug receipt outranks the hardening, per the dispatch rule; the fix ships wit
 
 Gate: `crates/nufor-cli/tests/mpi_cli_comb_planar_guard.rs` (runs in `cargo test --workspace`, like the #56 ogrid guard). At np=2 on a tiny planar blast-seeded li2004 case: exit 0, notice exactly once naming the cause, no GRIP line anywhere, one march summary, one report, field byte-identical to the serial field, and the serial run carries no notice (the guard is a no-op outside mpirun). Liveness: the blast seed makes the march move the field, so the byte comparison is not trivial.
 
-No new Fortran surface, no solver rewrite. A planar MPI combustion kernel is a research item, not a hardening item; the honest state today is "planar combustion is a serial march", now stated loudly instead of answered wrong.
+No new Fortran surface, no solver rewrite. A planar MPI combustion kernel is a research item, not a hardening item; the current state is "planar combustion is a serial march", stated as such.
 
 ## Baseline scaling receipts
 
@@ -47,7 +47,7 @@ Pre-fix combustion scaling for the record (chem-on, ramjet-duct 20 steps): np=1 
 2. **[FIXED, incidental] non-root ranks raced rank 0 onto the report html** on the planar-combustion fall-through (the generic stand-down returned without `ENGINE_WORKER_EXIT`; measured `report: 2`, duplicated `viewer:` lines at np=2). The guard's stand-down sets the flag; the gate asserts one report.
 3. **[OPEN, out of scope] every rank boots its own live viewer : `watch::spawn_for_run` runs in `run_case` before the lane dispatch, so `mpirun -np N` prints N `viewer:` lines (ports 8062..8062+N-1) and N servers read the same case files. Measured lane-wide and pre-existing (park5 at np=2 shows viewer=2, independent of this PR); it is output noise plus a port-sweep side effect, not a correctness defect (the march field is rank-0's). Ranked above the rest of the open items because it touches every MPI run; fix = spawn under the same writer gate, one line's worth of plumbing, but it changes behaviour on lanes this PR does not own, so it waits for a lane-wide pass.
 4. **[OPEN, cosmetic] `thin: 2d` vs `think: 2d` : the MPI lanes' summary lines print "thin" (five sites in main.rs), the serial lanes print "think". Pre-existing, nothing parses it, no action; noted so a future grep for the marker is not confused.
-5. **[NOT ACTIONABLE at this budget] strong scaling plateaus at ~2x** on the station-sized grid (finding 3's table): 40-column slabs at np=8 put halo exchange above march cost, same bandwidth bound the threading page records. The cure (wider slabs / bigger grids / comm-compute overlap) is a kernel change, not hardening. The published table already carries the honest numbers.
+5. **[NOT ACTIONABLE at this budget] strong scaling plateaus at ~2x** on the station-sized grid (finding 3's table): 40-column slabs at np=8 put halo exchange above march cost, same bandwidth bound the threading page records. The cure (wider slabs / bigger grids / comm-compute overlap) is a kernel change, not hardening. The published table carries the measured numbers.
 
 ## Planar combustion cost audit (the follow-up question)
 

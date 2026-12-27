@@ -89,8 +89,8 @@ the operator never amplifies.
 <!-- src: crates/nufor-core/src/turb2d.rs even_odd_smooth:92-110, sampling branch:262-268 -->
 
 Serial-rust lane only: under mpirun the SA march runs in the Fortran core,
-which samples production itself; a non-default value exits with a loud
-refusal instead of marching unfiltered numerics under the flag.
+which samples production itself; a non-default value exits with an
+error instead of marching unfiltered numerics under the flag.
 
 ## Verification
 

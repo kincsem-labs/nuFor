@@ -223,7 +223,7 @@ and literature anchor: `research/combustion-stability-method`.
 
 | claim | value | source | state |
 |---|---|---|---|
-| zero-amplitude forcing is the unforced march | a=0 restart bitwise equal to unforced; a=0.01 differs (drive bites); 4399/4400 cells off seed | `crates/nufor-cli/tests/combustion_stability_gate.rs` | gated |
+| zero-amplitude forcing is the unforced march | a=0 restart bitwise equal to unforced; a=0.01 differs (drive active); 4399/4400 cells off seed | `crates/nufor-cli/tests/combustion_stability_gate.rs` | gated |
 | drive contract | committed factor matches the solver's modulation rule to 5e-10 inside the on-window, exactly 0 outside; on-window = 1.0000 periods | `cases/combustion-stability/gates.py` | gated |
 | bounded driven response | mdot 0.944..1.003 of the 3.836 kg/s choked baseline over the whole record (low end = startup transient, gated not argued away) | same | gated |
 | growth-rate sign at the ring | decay: off-tail trailing 12 qualifies, noise 0.278%, drift 0.128%, slope 1.05 sigma vs 2.0 | same | gated |
@@ -233,7 +233,7 @@ and literature anchor: `research/combustion-stability-method`.
 | fitted n-tau pair | withheld: the sweep found no resonant peak to fit (gain flat 0.051..0.087, phases scattered); resolving it needs a separate higher-amplitude or longer-record study | same | withheld |
 | frequency-sweep transfer function | \|G\| = 0.070/0.051/0.087, phase +261/-38/+188 deg at 1200/2400/3600 Hz, a=1% drive, lock-in over >=2 clean periods | same | measured |
 | sweep resolve verdict | unresolved: best SNR 0.56 vs 2.0 threshold, best \|G\| 0.070 vs median 0.070 (1.5x threshold), n-tau withheld | `cases/combustion-stability/sweep_gates.py` | gated |
-| sweep negative controls bite | shuffled drive none of 50 permutations resolves (worst SNR 0.91 < 2); injected resonance recovered 0.0494 vs 0.05 kg/s, phase 32 vs 30 deg; off-resonance floor 1.06x (4x tol); Crocco round-trip exact | same | gated |
+| sweep negative controls fail | shuffled drive none of 50 permutations resolves (worst SNR 0.91 < 2); injected resonance recovered 0.0494 vs 0.05 kg/s, phase 32 vs 30 deg; off-resonance floor 1.06x (4x tol); Crocco round-trip exact | same | gated |
 | base equivalence across the PR #62 solver change | 700-step driven restart bit-identical at 60b8635 and ba192e3 (md5 b3061097); the PR #62 diff is outside this case's BC path | `cases/combustion-stability/PROVENANCE.md` sec 8.5 | gated |
 
 Cautions: the on-window lock-in includes the startup transient and
@@ -322,7 +322,7 @@ Cells read CEA table; legacy face fits read older surface fit. Same marches, sha
 | cold states below 1.4e5 J/kg | outside shared domain (CEA floors at 200 K) | table limits | measured |
 | legacy p-to-energy inversion | misses up to 100% at p90 of envelope | lattice measurement | measured |
 
-Gate keeps closures tied: change goes red, not quiet. Legacy inversion confined to case init; march reads closure, never inverts.
+Gate keeps closures tied: a change turns the gate red. Legacy inversion confined to case init; march reads closure, never inverts.
 
 ## NACA 2412 wall-treatment study
 
@@ -371,7 +371,7 @@ from provisional, the two external-paper rows stay published references.
 |---|---|---|---|
 | d^2-law evaporation | d^2 linear in time, constant slope minus K | Godsave 1953, Spalding 1953 via the method note | published reference |
 | breakup model | TAB, Taylor-analogy oscillator per parcel | O'Rourke and Amsden 1987 via the method note | published reference |
-| d^2-law reference gate | slope = -K to 1.1e-13, d^2 residual 6.5e-22 m^2, mdot ~ d to 1.2e-13; zero-injection, transient-heating and K-perturbation controls all bite | `cases/liquid-injection/d2-law-reference/gates.py` | gated |
+| d^2-law reference gate | slope = -K to 1.1e-13, d^2 residual 6.5e-22 m^2, mdot ~ d to 1.2e-13; zero-injection, transient-heating and K-perturbation controls all fail | `cases/liquid-injection/d2-law-reference/gates.py` | gated |
 | composed engine-injection gate | burn-out exact (vapor = injected, remaining 0), mass + energy deposit identities to 1e-9, inert leg bitwise == no-injection, frozen-chemistry leg burns none | `cases/liquid-injection/engine-injection/gates.py` | gated |
 | two-way coupling surface | mass, energy, species compose onto the deposit surface to 1e-9 on the #67 core-example lane; the CLI lane composes momentum (drag): see the CLI momentum closure row for the receipt | `cases/liquid-injection/engine-injection/gates.py`, `crates/nufor-core/src/spray.rs` | gated |
 | CLI spray leg | `[physics.spray]` marches through `nufor run`: operator-split leg in the axisymmetric combustion march, receipt written per run; single-rank only, MPI case refuses the replicated lane with a loud rank-0 fallback | `crates/nufor-cli/src/spray_wiring.rs`, `crates/nufor-cli/src/main.rs` | gated |
@@ -395,7 +395,7 @@ case pays a wall duty and posts marched thrust. Case notes and method chain:
 | specific impulse | 278.3 s | same | gated |
 | settle fire step | 53 (window 12, warm-up 40, tolerance 2.0 sigma, decision mode) | `receipts/STDOUT.txt`, `receipts/settled.json` | gated |
 | wall duty at the settled state | 1.008 MW total: 0.137 conductive, 0.663 radiative, 0.473 film | `cases/engine-integrated-legs/wall-duty.csv` | measured |
-| gate shape | fourteen checks on the committed text artifacts; thrust post re-derives bit-exactly; four negative controls bite | `cases/engine-integrated-legs/gates.py` | gated |
+| gate shape | fourteen checks on the committed text artifacts; thrust post re-derives bit-exactly; four negative controls fail | `cases/engine-integrated-legs/gates.py` | gated |
 | reproducibility | four independent marches wrote the same restart, md5 4d45782b…5098 | `receipts/SOURCES.md5`, case README | measured |
 
 ## Design-loop seed (rung 4)
@@ -411,4 +411,4 @@ them.
 |---|---|---|---|
 | batch sweep runner shape (manifest variants, per-case receipts, failure isolation, systemd-run budget, MPI awareness) | shipped and exercised: `tools/sweep_runner.py`; 5-variant legs-eps sweep ran under systemd user units, `--self-test` isolates CRASH/FAIL/BUDGET without a march | `tools/sweep_runner.py`, `cases/design-loop-seed/sweep/legs-eps/summary.csv` | measured |
 | chosen first trade: Rao bell expansion ratio vs marched Cf and wall duty on engine-integrated-legs | Cf FALLS with eps (1.3269 at 3.5 to 0.9936 at 10.0, monotonic across all five; the design's expected rise is falsified at this 5.4 atm ambient, over-expansion dominates); wall duty RISES (0.969 to 1.212 MW); eps 6.0/10.0 honest settle FAIL (slope 2.19/2.14 sigma vs 2.0) | `cases/design-loop-seed/sweep/legs-eps/summary.csv`, `.../PROVENANCE.md` | measured |
-| per-point gate: thrust.py bit-exact re-derivation + gates.py on each variant's receipts | bit-exact re-derivation (rel_tol=0.0, abs_tol=0.0) passes on all five; per-point 0.1% tampered-thrust control bites the bit-exact check and restores byte-exact | `cases/engine-integrated-legs/gates.py:379-380,404-432`, sweep `receipts/gate.txt` + `control.txt` | gated |
+| per-point gate: thrust.py bit-exact re-derivation + gates.py on each variant's receipts | bit-exact re-derivation (rel_tol=0.0, abs_tol=0.0) passes on all five; per-point 0.1% tampered-thrust control fails the bit-exact check and restores byte-exact | `cases/engine-integrated-legs/gates.py:379-380,404-432`, sweep `receipts/gate.txt` + `control.txt` | gated |

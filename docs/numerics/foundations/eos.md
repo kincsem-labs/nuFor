@@ -33,7 +33,8 @@ $\rho > 0$, $e_{int} > 0$ (equivalently $p > 0$), all components finite,
 and arguments in range ($\gamma > 1$ for pressure and sound speed,
 $R > 0$ for temperature). Violations return a structured numerical-failure
 code instead of writing a garbage state, which is what lets a solver step
-that produces negative density or pressure fail loudly at the closure before
+that produces negative density or pressure fails at the closure with an
+error before
 the flux update can consume it
 ([[numerics/foundations/positivity|positivity]]).
 

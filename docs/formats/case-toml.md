@@ -56,7 +56,7 @@ fields = ["rho", "u", "p"]
 
 ## Field reference
 
-Unlisted keys rejected (misspelling = loud failure). Behavior links → owning page.
+Unlisted keys rejected (misspelling = parse error). Behavior links → owning page.
 
 | Key | Type | Required | Constraint | Meaning |
 |-----|------|----------|------------|---------|

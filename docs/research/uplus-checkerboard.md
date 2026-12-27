@@ -36,7 +36,7 @@ At t=6: velocity owns the checkerboard (alt 1.00 everywhere); ν̃/μₜ follow 
 
 Pinning observations:
 1. Direction: corr(∂²u resid, prod resid) = +0.98; corr(u resid, ν̃ resid) = +0.05 → chain u→prod→forcing, NOT ν̃→eddy→u.
-2. Location: peaks deep in log layer (y+≈94/200/242), 15-50% of 2×mean; wall quiet (<1% thru y+≈3.4, dy/ν*≥1.2 → no subviscous aliasing).
+2. Location: peaks deep in log layer (y+≈94/200/242), 15-50% of 2×mean; wall fluctuation <1% thru y+≈3.4, dy/ν*≥1.2 → no subviscous aliasing).
 3. Growth: roundoff@t=0.5 (0.2%) → superexp → saturate ~23%, sign locked (+0.83..+1.00 coherence). Nonlinear cap O(10%).
 
 Mechanism: collocated FV admits parity-selective mode in log-region shear; centered production sampling regenerates it in phase; refinement keeps collocation, signature survives.
@@ -56,7 +56,7 @@ Laminar control (`UP_NT0=1`, ν̃=0): <0.21% at every dump to t=3.5 vs turbulent
 
 ## The gated even-odd production filter
 
-Fix (flagged): one binomial wall-normal pass on u/v before the production stencil, `[physics.turbulence] sa_production_filter = "even_odd"` (default off). Op: uⱼ += (uⱼ₋₁−2uⱼ+uⱼ₊₁)/4 → transfer cos²(θ/2); kills Nyquist exactly, passes constants/ramps, never amplifies. Default off = byte-for-byte pre-fix (md5 eq). Rust-only; MPI Fortran refuses non-default loudly.
+Fix (flagged): one binomial wall-normal pass on u/v before the production stencil, `[physics.turbulence] sa_production_filter = "even_odd"` (default off). Op: uⱼ += (uⱼ₋₁−2uⱼ+uⱼ₊₁)/4 → transfer cos²(θ/2); kills Nyquist exactly, passes constants/ramps, never amplifies. Default off = byte-for-byte pre-fix (md5 eq). Rust-only; MPI Fortran rejects a non-default value.
 
 Before/after at x = 0.60 (same binary, grid, schedule; full table in `cases/uplus-validation/tables/`):
 
@@ -136,4 +136,4 @@ Diagnosis case `cases/uplus-cf-diagnosis/` (committed gate, frozen inputs only, 
 | momentum budget? | grad/integral cf 1.00-1.28 on filtered arm | closes internally |
 | layer structure? | matched-y+ u+ 18-33% below ref mean everywhere | structure deficit, not bookkeeping |
 
-What stands after elimination: filtered layer carries H 1.33-1.44 vs DNS 1.47-1.51, delta* 3-9% thin, internal von Karman budget closing. Attribution: SA model form at Re_theta ~700-1800, honestly closed, no constant tuned. Quadrature defect lives in sibling analyze.py; corrected values ride this case's tables. Caution: fixed-constant log fits are not shape-neutral here (slope ratios 1.03..1.40 x 1/kappa), so log-implied u* splits need the calibration table.
+What stands after elimination: filtered layer carries H 1.33-1.44 vs DNS 1.47-1.51, delta* 3-9% thin, internal von Karman budget closing. Attribution: SA model form at Re_theta ~700-1800, closed, no constant tuned. Quadrature defect lives in sibling analyze.py; corrected values ride this case's tables. Caution: fixed-constant log fits are not shape-neutral here (slope ratios 1.03..1.40 x 1/kappa), so log-implied u* splits need the calibration table.

@@ -72,7 +72,7 @@ At Mach 22 two mechanisms defeat plain scheme, measured on capsule case at two r
 | wall pump: ghost pair -> mirror-state Riemann; star pressure pushes cells to ~2x stagnation | 160-cell grid: stagnation Cp 3.91-3.99 (physical ~1.7-1.9), C_A 1.86-1.91 (Newtonian 0.603) |
 | pool straddle: redistribution neighborhoods span 9-15 cells; shock layer is 1-2 cells thick | pooled surface reads averaged pre/post-shock states |
 
-At 160 cells run completes but over-reads surface; at 640 destroys field within 700 steps (>10k negative densities along flank/wake cut band). Honest staircase C_A flat across 320/640/1280 runs: bias systematic, not resolution.
+At 160 cells run completes but over-reads surface; at 640 destroys field within 700 steps (>10k negative densities along flank/wake cut band). Staircase C_A flat across 320/640/1280 runs: bias systematic, not resolution.
 
 Two fixes landed. h-box donor cap keeps pool inside post-shock layer (`hbox_redist`). Supersonic wall now uses exact slip flux instead of mirror pair, whose star pressure scaled with freestream Mach (pump ratio 1517x at Mach 22 unfixed, exactly 1.0 with branch, `cases/wallpump/gate.json`). Mach 22 capsule peaks 822 Pa vs Rayleigh-pitot 624 Pa, ratio 1.32, down from ~2x physical (`cases/capsule-peak-q/gate-mach22-fixed.json`).
 

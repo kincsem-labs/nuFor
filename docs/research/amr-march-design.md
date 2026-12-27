@@ -43,7 +43,7 @@ unchanged on either level.
      usually permits slightly larger substeps; clamp to `dt/2` for sync);
    - after the fine substeps, **restrict**: overwrite each parent coarse
      cell with the arithmetic mean of its 4 children, then redo the coarse
-     step on the covered cells OR simply adopt the restricted values as
+     step on the covered cells OR adopt the restricted values as
      the synchronized state (conservative by construction either way).
 
 5. **Synchronization order matters.** Standard Berger–Colella ordering:

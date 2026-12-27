@@ -4,7 +4,7 @@ title: HLL versus HLLC
 
 The solver carries two flavours of Riemann flux. The classic HLL scheme runs
 in the 1D solver; the HLLC scheme runs in the 2D solver. Same family tree,
-one structural choice apart. That choice decides how crisply each resolves a
+one structural choice apart. That choice decides how sharply each resolves a
 contact surface.
 
 ## The two-wave and three-wave splits
@@ -34,7 +34,7 @@ the 1D HLL path shows a visibly broadened density plateau.
 |            | HLL        | HLLC        |
 |------------|-----------|-------------|
 | waves kept | 2 (outer) | 3 (keeps contact) |
-| contact resolution | smeared | crisp |
+| contact resolution | smeared | sharp |
 | cost per interface | cheapest | slightly more |
 | positivity under CFL | yes | yes |
 | the solver's use | 1D Euler | 2D Euler |

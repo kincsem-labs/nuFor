@@ -56,7 +56,7 @@ The throat area sits 1.83% over analytic pi Rt^2. Cut-cell annuli on a clustered
 
 Three independent marches wrote the same restart, md5 6338d80e…f8. The per-step record run wrote a settled field byte-identical to the canonical run. The restart binary stays out of the tree. No case directory tracks one. The committed text receipts and their md5 carry reproducibility instead.
 
-## Honest negatives
+## Negative results
 
 No thrust gate and no wall-duty gate ship. The settled field carries a momentum-plus-pressure thrust of ~9.6 kN (Cf ~ 0.24 against p_c=7 MPa), but the march ends at t=0.72 microseconds and the case is a settle demonstration, not a performance record. Wall heat flux needs the [[numerics/2d/engine-integrated-legs|legged twin]]. P4 deferred it, this case keeps slip walls, the deferral stands.
 

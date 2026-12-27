@@ -157,7 +157,7 @@ mpirun -np 4 nufor run case.toml
 
 ## Distributed restart
 
-Run stops at chunk boundary → restart → resume same rank count. Conserved planes + `nu_tilde` broadcast after each chunk (else non-root re-carves from seed; output looks plausible but seam record = phantom march). Gates: exact equality all planes. Park-5 (5 mass fractions) → species restart layout (own magic: 4 planes + 1/species); plain/single-extra files stay readable. Gate: `park5_restart_gate.rs` (dissoc N carried, chem resumes).
+Run stops at chunk boundary → restart → resume same rank count. Conserved planes + `nu_tilde` broadcast after each chunk (else non-root re-carves from seed; output looks plausible but seam record = phantom march). Gates: exact equality all planes. Park-5 (5 mass fractions) → species restart layout (own magic number: 4 planes + 1/species); plain/single-extra files stay readable. Gate: `park5_restart_gate.rs` (dissoc N carried, chem resumes).
 
 ## Species and combustion lanes
 
@@ -179,4 +179,4 @@ Axiym engine-cut lane (Rust, #31/#33): chemistry replication makes np>=2 net-neg
 
 - PG body-viscous stencil: residual on 1 fluid-fluid face beside body (rank-invariant = cross-language stencil diff, not seam). Suspects: solid-fill/momentum-restore conventions differ. 1e-7 tolerance stands until matched term-for-term.
 - SA body transport: report-only (Fortran reads body mask, Rust `advance_turb` doesn't → band cells diverge legitimately). Bands in gates.json (off-body 35.4, far-field 0.0776); no bound until transport gap understood. Rule: report before bound.
-- O-grid (`sphere-cone-o-grid`): no MPI lane. The runner guard stands non-root ranks down with a loud notice (one writer; np field byte-identical to serial, gate `mpi_cli_ogrid_guard.rs`). Future MPI work validates against the curv-axi-twin record (`cases/curv-axi-twin`).
+- O-grid (`sphere-cone-o-grid`): no MPI lane. The runner guard stands non-root ranks down with a notice (one writer; np field byte-identical to serial, gate `mpi_cli_ogrid_guard.rs`). Future MPI work validates against the curv-axi-twin record (`cases/curv-axi-twin`).

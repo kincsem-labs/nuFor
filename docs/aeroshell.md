@@ -28,7 +28,7 @@ field is meaningful, which is exactly what this cross-check uses.
   overshoots it by a third, which pins the overshoot on the nose
   cell's placement and the limiter rather than on a physical
   mechanism (the true stagnation value cannot exceed the pitot
-  value). The honest read: the surface stagnation Cp converges
+  value). Measured result: the surface stagnation Cp converges
   non-monotonically and grid refinement alone does not settle it.
 - The panel method's Cp_max 1.816 (effective gamma 1.2, entry conditions)
   sits within 1.2 percent of the perfect-gas Rayleigh value: at Mach 22
@@ -77,7 +77,7 @@ The same run in its other fields:
 
 The Cp(x) cross-check plot with the divergence annotated is in the case directory; the panel-method Cp on the STL facets is computed by the trajectory tooling, not by nuFor.
 
-## Honesty boundaries
+## Limits
 
 Perfect gas only, alpha 0; heating numbers come from the trajectory
 tooling behind the panel method.
