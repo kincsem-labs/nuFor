@@ -82,8 +82,12 @@ a = 3% and 5% (1200/2400 Hz, 4 clean periods): still unresolved at both
 amplitudes — the 5% ring clears the SNR bar (2.25) but shows no peak,
 and the harmonic check certifies the response stays linear over
 3%..5% (harmonic amplitudes amplitude-invariant: no saturation at 5%).
-Resolving them needs a multi-frequency bracket at a = 5% or a longer
-record. This rung gates the drive contract, the bounded response, the
+The a = 5% bracket then ran its third point (3600 Hz), the resolver the
+2-point rung named: still withheld, now on a non-degenerate fit (best
+|G| 0.0723 vs median 0.0630, 1.15x against the 1.5x peak threshold; the
+3-point phase line is incoherent, fitted tau -10.6 us unphysical). A
+longer record at fixed amplitude is the remaining stated resolver,
+unrun. This rung gates the drive contract, the bounded response, the
 growth-rate sign, and the sweeps' honest negatives. The receipts and the
 full accounting live in PROVENANCE.md (section 8 for the sweep, section 9
-for the high-amplitude rung).
+for the high-amplitude rung, section 10 for the a = 5% bracket).

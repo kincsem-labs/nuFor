@@ -1,11 +1,12 @@
-81c48d3aae180119066fd296ca38abe5  PROVENANCE.md
-e93cca12d5a20bf643b4d59ccce82b9a  README.md
+090ff7ba782f64c0f043d4a1f688a751  PROVENANCE.md
+febbc5b4f1dab16ff4b5ca4745cca896  README.md
 e8a5a409acd1493df913eb5c0a55b60f  case-baseline.toml
 7586d374901579ad62afb833366257e3  case-driven.toml
 20a2393fb8f18f63c5be0c2105a2d7ef  case-ha3-1200.toml
 5d0027c00a44e9fa1cc513af70642e45  case-ha3-2400.toml
 882bc494f5c5e973a05a794f4891bcfe  case-ha5-1200.toml
 57e10d06feb696f504ba2cf3a336b4e7  case-ha5-2400.toml
+8cfc3d11f0e5bfa3c7a31816d030c6c9  case-ha5-3600.toml
 f41892e93b26c1d8a13c74ae7bde2c80  case-sweep-1200.toml
 7222109f21317fbbf32717282b86a0fb  case-sweep-2400.toml
 0325dc7e8230da55d7a98f1e99e69f3a  case-sweep-3600.toml
@@ -21,7 +22,9 @@ d0ca1a542112051fedb7f548d3b0d756  receipts/ha-sweep/ha3/1200/march.log
 70a0e8eae7622d494674e075e81d963c  receipts/ha-sweep/ha5/1200/history.csv
 7419cb1304676a1f3f49cfab32d7c29b  receipts/ha-sweep/ha5/1200/march.log
 3c3e7b08ea3d4a1c8bb2923eb1abc8d5  receipts/ha-sweep/ha5/2400/history.csv
-464388d82d3fcf1111863e9579b82d20  receipts/ha-sweep/ha5/sweep.json
+de4402dd661674111754ba57006e0709  receipts/ha-sweep/ha5/3600/history.csv
+21e4111020f7fd8fbf030e42648f3245  receipts/ha-sweep/ha5/3600/march.log
+249b5cedb48c271dc0a7d4e444c94071  receipts/ha-sweep/ha5/sweep.json
 bff0fc8f2d9752f93df6bb1ee74ac32d  receipts/history.csv
 1aa6ab21c0c539e501ba2be171145168  receipts/settle/STDOUT.txt
 dd72c4323be877608122bcb8aaaef298  receipts/settle/run-log.csv

@@ -257,6 +257,7 @@ each. PROVENANCE.md section 9.
 | ha resolve verdict | unresolved at both amplitudes: ha3 best SNR 1.40 < 2.0; ha5 ring SNR 2.25 >= 2.0 but peak fails (\|G\| 0.0723 vs median 0.0641, 1.13x < 1.5x); SNR scales with amplitude (ratio 1.61 vs 1.67), not a resonance | same | gated |
 | ha harmonic check: 5% linear | harmonic amplitudes amplitude-invariant across 3%->5% (h2 0.00126->0.00129, h3 0.00049->0.00044 kg/s at 1200 Hz): broadband floor, not distortion products; 5% does NOT saturate nonlinearly; response linear over the commissioned range | same + `cases/combustion-stability/PROVENANCE.md` sec 9.2 | measured |
 | fitted n-tau pair, ha rung | withheld: 2-point Crocco fit degenerate, phase intercept ~500 deg off pi/2 at both amplitudes; a 3+-point sweep at a=5% or a longer record would resolve | same | withheld |
+| a=5% bracket, 3 points | withheld on a non-degenerate fit: {1200, 2400, 3600} Hz at a=5%, best SNR 2.25 (ring, amplitude scaling) but peak fails (\|G\| 0.0723 vs median 0.0630, 1.15x < 1.5x); 3-point phase line incoherent (residuals to 234 deg, fitted tau -10.6 us unphysical, intercept 53.6 deg off pi/2) | `cases/combustion-stability/receipts/ha-sweep/ha5/sweep.json`, `PROVENANCE.md` sec 10 | withheld |
 
 ## Ramjet flowpath (rung 3)
 
