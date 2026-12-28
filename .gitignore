@@ -74,6 +74,9 @@ cases/**/snapshots.csv
 # the frequency-sweep receipts carry each march's run-log as its wall-time
 # and step-count evidence (PROVENANCE.md section 8.1), same precedent.
 !cases/combustion-stability/receipts/sweep/*/run-log.csv
+# the a=5% longer-record receipt carries its run-log as wall-time and
+# step-count evidence (PROVENANCE.md section 11), same precedent.
+!cases/combustion-stability/receipts/ha-sweep/ha5-longer/*/run-log.csv
 # the feed-tank gate audits the committed blowdown record the same way.
 # the per-step tank trajectory is a run product, except the committed copy.
 cases/**/feed-tank.csv

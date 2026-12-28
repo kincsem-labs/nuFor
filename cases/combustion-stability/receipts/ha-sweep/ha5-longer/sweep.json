@@ -1,0 +1,101 @@
+{
+  "case": "combustion-stability frequency sweep",
+  "drive_amplitude": 0.05,
+  "transient_steps_dropped": 2500,
+  "frequencies_hz": [
+    1200.0
+  ],
+  "per_frequency": [
+    {
+      "frequency_hz": 1200.0,
+      "drive": {
+        "amplitude": 0.05,
+        "frequency_hz": 1200.0,
+        "start_time": 1e-05,
+        "stop_time": 0.006973321,
+        "on_periods": 8.355985200000001
+      },
+      "record": {
+        "snapshots": 1223,
+        "first_step": 50,
+        "last_step": 61150,
+        "final_time_s": 0.007252906063
+      },
+      "drive_contract": {
+        "worst_error_inside_on_window": 4.985127866063976e-10,
+        "worst_error_outside_on_window": 0.0
+      },
+      "clean_window": {
+        "transient_steps_dropped": 2500,
+        "on_window_samples": 1174,
+        "clean_samples": 1125,
+        "transient_samples_dropped": 49,
+        "clean_periods": 8.00020305816,
+        "drift_removed_slope_kg_s_per_s": 7.303791970132292,
+        "drift_removed_total_kg_s": 0.04869318237968068,
+        "drift_removed_pct_of_mean": 1.2634874411068693
+      },
+      "lockin": {
+        "mean_mdot_kg_s": 3.853871498479111,
+        "amplitude_kg_s": 0.013860664498121199,
+        "amplitude_pct_of_mean": 0.3596555957714511,
+        "phase_vs_drive_deg": 262.19980449149523,
+        "fit_is_detrended": true,
+        "harmonic_2_kg_s": 0.0011126702327794763,
+        "harmonic_2_pct_of_mean": 0.028871492814915585,
+        "harmonic_3_kg_s": 0.0003667982610397785,
+        "harmonic_3_pct_of_mean": 0.009517656755927941
+      },
+      "off_tail": {
+        "samples": 48,
+        "mean_mdot_kg_s": 3.879887899854167,
+        "ripple_pct_of_mean": 0.15713734319735168
+      },
+      "response": {
+        "baseline_mdot_kg_s": 3.836,
+        "mdot_min_kg_s": 3.618925855,
+        "mdot_max_kg_s": 3.89391539,
+        "mdot_min_over_baseline": 0.9434113282064651,
+        "mdot_max_over_baseline": 1.0150978597497393
+      },
+      "transfer": {
+        "gain_relative": 0.07193111915429022,
+        "phase_vs_drive_deg": 262.19980449149523
+      }
+    }
+  ],
+  "summary": {
+    "transfer_function": {
+      "frequencies_hz": [
+        1200.0
+      ],
+      "gain_relative": [
+        0.07193111915429022
+      ],
+      "phases_deg": [
+        262.19980449149523
+      ],
+      "median_gain_relative": 0.07193111915429022
+    },
+    "snr": {
+      "per_frequency": [
+        2.288797738674715
+      ],
+      "best_frequency_hz": 1200.0,
+      "best_snr": 2.288797738674715,
+      "resolve_snr_threshold": 2.0
+    },
+    "verdict": {
+      "resolved": true,
+      "snr_criterion_met": true,
+      "peak_criterion_met": true,
+      "peak_criterion": "best |G| 0.0719 vs median 0.0719 (threshold 1.5x)",
+      "n_tau_fit": {
+        "n": null,
+        "tau_s": null,
+        "note": "fewer than two frequencies"
+      },
+      "n_tau": "withheld: the response stays at the chamber's own broadband level at every swept frequency; resolving it needs a higher-amplitude or longer-record study that is a separate decision (this rung drives at a = 5%)"
+    }
+  }
+}

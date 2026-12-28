@@ -1,0 +1,3066 @@
+viewer: http://127.0.0.1:8062/  (live case console)
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-000050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-000100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-000150.vtk
+step 200 t=0.0000 wall=80.6s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-000200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-000250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-000300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-000350.vtk
+step 400 t=0.0000 wall=169.8s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-000400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-000450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-000500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-000550.vtk
+step 600 t=0.0001 wall=258.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-000600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-000650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-000700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-000750.vtk
+step 800 t=0.0001 wall=347.3s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-000800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-000850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-000900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-000950.vtk
+step 1000 t=0.0001 wall=440.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-001000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-001050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-001100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-001150.vtk
+step 1200 t=0.0001 wall=537.2s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-001200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-001250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-001300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-001350.vtk
+step 1400 t=0.0002 wall=641.2s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-001400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-001450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-001500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-001550.vtk
+step 1600 t=0.0002 wall=744.3s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-001600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-001650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-001700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-001750.vtk
+step 1800 t=0.0002 wall=835.2s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-001800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-001850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-001900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-001950.vtk
+step 2000 t=0.0002 wall=931.1s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-002000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-002050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-002100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-002150.vtk
+step 2200 t=0.0003 wall=1049.2s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-002200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-002250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-002300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-002350.vtk
+step 2400 t=0.0003 wall=1140.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-002400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-002450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-002500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-002550.vtk
+step 2600 t=0.0003 wall=1231.8s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-002600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-002650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-002700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-002750.vtk
+step 2800 t=0.0003 wall=1343.2s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-002800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-002850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-002900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-002950.vtk
+step 3000 t=0.0004 wall=1454.1s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-003000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-003050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-003100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-003150.vtk
+step 3200 t=0.0004 wall=1549.2s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-003200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-003250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-003300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-003350.vtk
+step 3400 t=0.0004 wall=1641.0s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-003400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-003450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-003500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-003550.vtk
+step 3600 t=0.0004 wall=1732.8s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-003600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-003650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-003700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-003750.vtk
+step 3800 t=0.0004 wall=1822.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-003800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-003850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-003900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-003950.vtk
+step 4000 t=0.0005 wall=1915.2s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-004000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-004050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-004100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-004150.vtk
+step 4200 t=0.0005 wall=2005.8s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-004200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-004250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-004300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-004350.vtk
+step 4400 t=0.0005 wall=2096.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-004400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-004450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-004500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-004550.vtk
+step 4600 t=0.0005 wall=2185.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-004600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-004650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-004700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-004750.vtk
+step 4800 t=0.0006 wall=2275.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-004800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-004850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-004900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-004950.vtk
+step 5000 t=0.0006 wall=2365.8s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-005000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-005050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-005100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-005150.vtk
+step 5200 t=0.0006 wall=2457.6s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-005200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-005250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-005300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-005350.vtk
+step 5400 t=0.0006 wall=2560.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-005400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-005450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-005500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-005550.vtk
+step 5600 t=0.0007 wall=2677.8s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-005600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-005650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-005700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-005750.vtk
+step 5800 t=0.0007 wall=2769.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-005800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-005850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-005900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-005950.vtk
+step 6000 t=0.0007 wall=2869.3s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-006000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-006050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-006100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-006150.vtk
+step 6200 t=0.0007 wall=2990.1s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-006200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-006250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-006300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-006350.vtk
+step 6400 t=0.0008 wall=3081.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-006400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-006450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-006500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-006550.vtk
+step 6600 t=0.0008 wall=3183.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-006600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-006650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-006700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-006750.vtk
+step 6800 t=0.0008 wall=3302.1s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-006800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-006850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-006900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-006950.vtk
+step 7000 t=0.0008 wall=3400.0s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-007000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-007050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-007100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-007150.vtk
+step 7200 t=0.0009 wall=3517.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-007200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-007250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-007300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-007350.vtk
+step 7400 t=0.0009 wall=3615.0s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-007400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-007450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-007500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-007550.vtk
+step 7600 t=0.0009 wall=3703.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-007600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-007650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-007700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-007750.vtk
+step 7800 t=0.0009 wall=3796.6s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-007800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-007850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-007900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-007950.vtk
+step 8000 t=0.0009 wall=3909.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-008000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-008050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-008100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-008150.vtk
+step 8200 t=0.0010 wall=4021.3s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-008200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-008250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-008300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-008350.vtk
+step 8400 t=0.0010 wall=4113.3s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-008400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-008450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-008500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-008550.vtk
+step 8600 t=0.0010 wall=4202.8s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-008600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-008650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-008700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-008750.vtk
+step 8800 t=0.0010 wall=4290.0s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-008800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-008850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-008900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-008950.vtk
+step 9000 t=0.0011 wall=4380.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-009000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-009050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-009100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-009150.vtk
+step 9200 t=0.0011 wall=4469.1s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-009200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-009250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-009300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-009350.vtk
+step 9400 t=0.0011 wall=4560.8s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-009400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-009450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-009500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-009550.vtk
+step 9600 t=0.0011 wall=4651.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-009600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-009650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-009700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-009750.vtk
+step 9800 t=0.0012 wall=4741.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-009800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-009850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-009900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-009950.vtk
+step 10000 t=0.0012 wall=4833.3s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-010000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-010050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-010100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-010150.vtk
+step 10200 t=0.0012 wall=4925.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-010200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-010250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-010300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-010350.vtk
+step 10400 t=0.0012 wall=5018.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-010400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-010450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-010500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-010550.vtk
+step 10600 t=0.0013 wall=5130.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-010600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-010650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-010700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-010750.vtk
+step 10800 t=0.0013 wall=5261.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-010800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-010850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-010900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-010950.vtk
+step 11000 t=0.0013 wall=5367.1s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-011000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-011050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-011100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-011150.vtk
+step 11200 t=0.0013 wall=5463.1s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-011200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-011250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-011300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-011350.vtk
+step 11400 t=0.0014 wall=5565.7s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-011400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-011450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-011500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-011550.vtk
+step 11600 t=0.0014 wall=5665.8s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-011600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-011650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-011700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-011750.vtk
+step 11800 t=0.0014 wall=5779.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-011800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-011850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-011900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-011950.vtk
+step 12000 t=0.0014 wall=5914.1s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-012000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-012050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-012100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-012150.vtk
+step 12200 t=0.0014 wall=6013.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-012200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-012250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-012300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-012350.vtk
+step 12400 t=0.0015 wall=6115.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-012400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-012450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-012500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-012550.vtk
+step 12600 t=0.0015 wall=6216.3s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-012600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-012650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-012700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-012750.vtk
+step 12800 t=0.0015 wall=6313.8s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-012800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-012850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-012900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-012950.vtk
+step 13000 t=0.0015 wall=6412.1s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-013000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-013050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-013100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-013150.vtk
+step 13200 t=0.0016 wall=6509.1s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-013200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-013250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-013300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-013350.vtk
+step 13400 t=0.0016 wall=6608.0s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-013400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-013450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-013500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-013550.vtk
+step 13600 t=0.0016 wall=6704.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-013600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-013650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-013700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-013750.vtk
+step 13800 t=0.0016 wall=6801.8s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-013800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-013850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-013900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-013950.vtk
+step 14000 t=0.0017 wall=6899.6s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-014000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-014050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-014100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-014150.vtk
+step 14200 t=0.0017 wall=6999.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-014200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-014250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-014300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-014350.vtk
+step 14400 t=0.0017 wall=7097.7s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-014400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-014450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-014500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-014550.vtk
+step 14600 t=0.0017 wall=7196.1s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-014600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-014650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-014700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-014750.vtk
+step 14800 t=0.0018 wall=7294.8s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-014800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-014850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-014900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-014950.vtk
+step 15000 t=0.0018 wall=7393.7s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-015000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-015050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-015100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-015150.vtk
+step 15200 t=0.0018 wall=7491.7s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-015200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-015250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-015300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-015350.vtk
+step 15400 t=0.0018 wall=7592.3s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-015400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-015450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-015500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-015550.vtk
+step 15600 t=0.0019 wall=7692.6s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-015600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-015650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-015700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-015750.vtk
+step 15800 t=0.0019 wall=7792.2s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-015800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-015850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-015900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-015950.vtk
+step 16000 t=0.0019 wall=7890.8s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-016000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-016050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-016100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-016150.vtk
+step 16200 t=0.0019 wall=7989.7s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-016200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-016250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-016300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-016350.vtk
+step 16400 t=0.0019 wall=8087.1s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-016400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-016450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-016500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-016550.vtk
+step 16600 t=0.0020 wall=8183.6s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-016600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-016650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-016700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-016750.vtk
+step 16800 t=0.0020 wall=8279.2s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-016800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-016850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-016900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-016950.vtk
+step 17000 t=0.0020 wall=8386.1s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-017000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-017050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-017100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-017150.vtk
+step 17200 t=0.0020 wall=8482.1s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-017200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-017250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-017300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-017350.vtk
+step 17400 t=0.0021 wall=8578.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-017400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-017450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-017500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-017550.vtk
+step 17600 t=0.0021 wall=8674.7s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-017600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-017650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-017700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-017750.vtk
+step 17800 t=0.0021 wall=8771.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-017800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-017850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-017900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-017950.vtk
+step 18000 t=0.0021 wall=8867.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-018000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-018050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-018100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-018150.vtk
+step 18200 t=0.0022 wall=8963.2s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-018200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-018250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-018300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-018350.vtk
+step 18400 t=0.0022 wall=9060.2s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-018400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-018450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-018500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-018550.vtk
+step 18600 t=0.0022 wall=9152.6s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-018600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-018650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-018700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-018750.vtk
+step 18800 t=0.0022 wall=9267.2s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-018800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-018850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-018900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-018950.vtk
+step 19000 t=0.0023 wall=9376.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-019000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-019050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-019100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-019150.vtk
+step 19200 t=0.0023 wall=9480.8s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-019200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-019250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-019300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-019350.vtk
+step 19400 t=0.0023 wall=9586.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-019400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-019450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-019500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-019550.vtk
+step 19600 t=0.0023 wall=9689.3s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-019600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-019650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-019700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-019750.vtk
+step 19800 t=0.0023 wall=9811.8s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-019800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-019850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-019900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-019950.vtk
+step 20000 t=0.0024 wall=9941.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-020000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-020050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-020100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-020150.vtk
+step 20200 t=0.0024 wall=10074.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-020200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-020250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-020300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-020350.vtk
+step 20400 t=0.0024 wall=10189.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-020400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-020450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-020500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-020550.vtk
+step 20600 t=0.0024 wall=10319.7s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-020600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-020650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-020700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-020750.vtk
+step 20800 t=0.0025 wall=10426.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-020800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-020850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-020900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-020950.vtk
+step 21000 t=0.0025 wall=10565.1s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-021000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-021050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-021100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-021150.vtk
+step 21200 t=0.0025 wall=10667.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-021200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-021250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-021300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-021350.vtk
+step 21400 t=0.0025 wall=10771.2s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-021400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-021450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-021500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-021550.vtk
+step 21600 t=0.0026 wall=10882.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-021600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-021650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-021700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-021750.vtk
+step 21800 t=0.0026 wall=11025.2s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-021800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-021850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-021900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-021950.vtk
+step 22000 t=0.0026 wall=11134.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-022000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-022050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-022100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-022150.vtk
+step 22200 t=0.0026 wall=11237.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-022200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-022250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-022300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-022350.vtk
+step 22400 t=0.0027 wall=11346.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-022400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-022450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-022500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-022550.vtk
+step 22600 t=0.0027 wall=11452.7s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-022600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-022650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-022700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-022750.vtk
+step 22800 t=0.0027 wall=11566.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-022800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-022850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-022900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-022950.vtk
+step 23000 t=0.0027 wall=11677.0s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-023000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-023050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-023100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-023150.vtk
+step 23200 t=0.0028 wall=11794.7s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-023200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-023250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-023300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-023350.vtk
+step 23400 t=0.0028 wall=11949.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-023400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-023450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-023500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-023550.vtk
+step 23600 t=0.0028 wall=12076.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-023600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-023650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-023700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-023750.vtk
+step 23800 t=0.0028 wall=12201.1s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-023800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-023850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-023900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-023950.vtk
+step 24000 t=0.0028 wall=12326.1s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-024000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-024050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-024100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-024150.vtk
+step 24200 t=0.0029 wall=12434.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-024200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-024250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-024300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-024350.vtk
+step 24400 t=0.0029 wall=12539.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-024400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-024450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-024500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-024550.vtk
+step 24600 t=0.0029 wall=12647.1s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-024600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-024650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-024700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-024750.vtk
+step 24800 t=0.0029 wall=12754.2s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-024800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-024850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-024900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-024950.vtk
+step 25000 t=0.0030 wall=12860.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-025000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-025050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-025100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-025150.vtk
+step 25200 t=0.0030 wall=12964.6s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-025200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-025250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-025300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-025350.vtk
+step 25400 t=0.0030 wall=13070.2s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-025400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-025450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-025500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-025550.vtk
+step 25600 t=0.0030 wall=13174.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-025600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-025650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-025700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-025750.vtk
+step 25800 t=0.0031 wall=13279.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-025800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-025850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-025900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-025950.vtk
+step 26000 t=0.0031 wall=13384.8s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-026000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-026050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-026100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-026150.vtk
+step 26200 t=0.0031 wall=13488.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-026200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-026250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-026300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-026350.vtk
+step 26400 t=0.0031 wall=13592.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-026400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-026450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-026500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-026550.vtk
+step 26600 t=0.0032 wall=13696.3s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-026600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-026650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-026700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-026750.vtk
+step 26800 t=0.0032 wall=13801.3s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-026800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-026850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-026900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-026950.vtk
+step 27000 t=0.0032 wall=13905.0s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-027000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-027050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-027100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-027150.vtk
+step 27200 t=0.0032 wall=14007.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-027200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-027250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-027300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-027350.vtk
+step 27400 t=0.0032 wall=14113.7s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-027400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-027450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-027500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-027550.vtk
+step 27600 t=0.0033 wall=14216.6s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-027600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-027650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-027700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-027750.vtk
+step 27800 t=0.0033 wall=14321.2s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-027800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-027850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-027900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-027950.vtk
+step 28000 t=0.0033 wall=14442.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-028000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-028050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-028100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-028150.vtk
+step 28200 t=0.0033 wall=14562.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-028200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-028250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-028300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-028350.vtk
+step 28400 t=0.0034 wall=14686.2s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-028400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-028450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-028500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-028550.vtk
+step 28600 t=0.0034 wall=14796.8s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-028600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-028650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-028700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-028750.vtk
+step 28800 t=0.0034 wall=14914.8s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-028800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-028850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-028900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-028950.vtk
+step 29000 t=0.0034 wall=15023.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-029000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-029050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-029100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-029150.vtk
+step 29200 t=0.0035 wall=15129.8s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-029200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-029250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-029300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-029350.vtk
+step 29400 t=0.0035 wall=15238.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-029400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-029450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-029500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-029550.vtk
+step 29600 t=0.0035 wall=15333.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-029600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-029650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-029700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-029750.vtk
+step 29800 t=0.0035 wall=15433.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-029800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-029850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-029900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-029950.vtk
+step 30000 t=0.0036 wall=15527.2s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-030000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-030050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-030100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-030150.vtk
+step 30200 t=0.0036 wall=15622.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-030200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-030250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-030300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-030350.vtk
+step 30400 t=0.0036 wall=15720.1s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-030400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-030450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-030500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-030550.vtk
+step 30600 t=0.0036 wall=15818.1s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-030600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-030650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-030700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-030750.vtk
+step 30800 t=0.0037 wall=15919.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-030800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-030850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-030900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-030950.vtk
+step 31000 t=0.0037 wall=16021.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-031000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-031050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-031100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-031150.vtk
+step 31200 t=0.0037 wall=16122.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-031200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-031250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-031300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-031350.vtk
+step 31400 t=0.0037 wall=16216.2s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-031400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-031450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-031500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-031550.vtk
+step 31600 t=0.0037 wall=16319.3s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-031600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-031650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-031700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-031750.vtk
+step 31800 t=0.0038 wall=16423.0s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-031800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-031850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-031900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-031950.vtk
+step 32000 t=0.0038 wall=16514.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-032000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-032050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-032100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-032150.vtk
+step 32200 t=0.0038 wall=16619.3s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-032200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-032250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-032300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-032350.vtk
+step 32400 t=0.0038 wall=16727.1s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-032400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-032450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-032500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-032550.vtk
+step 32600 t=0.0039 wall=16833.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-032600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-032650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-032700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-032750.vtk
+step 32800 t=0.0039 wall=16924.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-032800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-032850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-032900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-032950.vtk
+step 33000 t=0.0039 wall=17017.1s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-033000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-033050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-033100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-033150.vtk
+step 33200 t=0.0039 wall=17107.1s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-033200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-033250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-033300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-033350.vtk
+step 33400 t=0.0040 wall=17197.3s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-033400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-033450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-033500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-033550.vtk
+step 33600 t=0.0040 wall=17286.6s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-033600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-033650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-033700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-033750.vtk
+step 33800 t=0.0040 wall=17375.0s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-033800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-033850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-033900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-033950.vtk
+step 34000 t=0.0040 wall=17461.3s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-034000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-034050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-034100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-034150.vtk
+step 34200 t=0.0041 wall=17552.6s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-034200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-034250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-034300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-034350.vtk
+step 34400 t=0.0041 wall=17641.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-034400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-034450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-034500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-034550.vtk
+step 34600 t=0.0041 wall=17732.8s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-034600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-034650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-034700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-034750.vtk
+step 34800 t=0.0041 wall=17824.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-034800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-034850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-034900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-034950.vtk
+step 35000 t=0.0042 wall=17913.3s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-035000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-035050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-035100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-035150.vtk
+step 35200 t=0.0042 wall=18001.8s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-035200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-035250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-035300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-035350.vtk
+step 35400 t=0.0042 wall=18089.8s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-035400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-035450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-035500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-035550.vtk
+step 35600 t=0.0042 wall=18183.7s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-035600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-035650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-035700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-035750.vtk
+step 35800 t=0.0042 wall=18281.3s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-035800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-035850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-035900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-035950.vtk
+step 36000 t=0.0043 wall=18372.3s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-036000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-036050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-036100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-036150.vtk
+step 36200 t=0.0043 wall=18460.6s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-036200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-036250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-036300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-036350.vtk
+step 36400 t=0.0043 wall=18553.6s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-036400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-036450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-036500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-036550.vtk
+step 36600 t=0.0043 wall=18676.1s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-036600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-036650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-036700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-036750.vtk
+step 36800 t=0.0044 wall=18771.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-036800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-036850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-036900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-036950.vtk
+step 37000 t=0.0044 wall=18896.7s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-037000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-037050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-037100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-037150.vtk
+step 37200 t=0.0044 wall=19070.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-037200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-037250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-037300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-037350.vtk
+step 37400 t=0.0044 wall=19235.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-037400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-037450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-037500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-037550.vtk
+step 37600 t=0.0045 wall=19336.8s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-037600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-037650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-037700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-037750.vtk
+step 37800 t=0.0045 wall=19465.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-037800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-037850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-037900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-037950.vtk
+step 38000 t=0.0045 wall=19598.3s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-038000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-038050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-038100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-038150.vtk
+step 38200 t=0.0045 wall=19725.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-038200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-038250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-038300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-038350.vtk
+step 38400 t=0.0046 wall=19825.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-038400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-038450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-038500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-038550.vtk
+step 38600 t=0.0046 wall=19956.6s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-038600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-038650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-038700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-038750.vtk
+step 38800 t=0.0046 wall=20089.0s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-038800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-038850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-038900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-038950.vtk
+step 39000 t=0.0046 wall=20180.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-039000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-039050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-039100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-039150.vtk
+step 39200 t=0.0046 wall=20307.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-039200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-039250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-039300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-039350.vtk
+step 39400 t=0.0047 wall=20432.3s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-039400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-039450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-039500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-039550.vtk
+step 39600 t=0.0047 wall=20527.3s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-039600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-039650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-039700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-039750.vtk
+step 39800 t=0.0047 wall=20654.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-039800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-039850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-039900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-039950.vtk
+step 40000 t=0.0047 wall=20774.7s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-040000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-040050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-040100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-040150.vtk
+step 40200 t=0.0048 wall=20872.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-040200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-040250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-040300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-040350.vtk
+step 40400 t=0.0048 wall=21012.6s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-040400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-040450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-040500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-040550.vtk
+step 40600 t=0.0048 wall=21142.8s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-040600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-040650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-040700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-040750.vtk
+step 40800 t=0.0048 wall=21245.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-040800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-040850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-040900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-040950.vtk
+step 41000 t=0.0049 wall=21374.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-041000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-041050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-041100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-041150.vtk
+step 41200 t=0.0049 wall=21524.2s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-041200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-041250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-041300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-041350.vtk
+step 41400 t=0.0049 wall=21693.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-041400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-041450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-041500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-041550.vtk
+step 41600 t=0.0049 wall=21816.0s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-041600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-041650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-041700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-041750.vtk
+step 41800 t=0.0050 wall=21930.8s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-041800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-041850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-041900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-041950.vtk
+step 42000 t=0.0050 wall=22044.3s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-042000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-042050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-042100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-042150.vtk
+step 42200 t=0.0050 wall=22152.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-042200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-042250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-042300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-042350.vtk
+step 42400 t=0.0050 wall=22261.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-042400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-042450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-042500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-042550.vtk
+step 42600 t=0.0051 wall=22368.7s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-042600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-042650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-042700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-042750.vtk
+step 42800 t=0.0051 wall=22477.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-042800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-042850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-042900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-042950.vtk
+step 43000 t=0.0051 wall=22583.8s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-043000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-043050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-043100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-043150.vtk
+step 43200 t=0.0051 wall=22690.7s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-043200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-043250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-043300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-043350.vtk
+step 43400 t=0.0051 wall=22797.2s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-043400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-043450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-043500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-043550.vtk
+step 43600 t=0.0052 wall=22904.1s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-043600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-043650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-043700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-043750.vtk
+step 43800 t=0.0052 wall=23013.2s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-043800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-043850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-043900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-043950.vtk
+step 44000 t=0.0052 wall=23120.3s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-044000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-044050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-044100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-044150.vtk
+step 44200 t=0.0052 wall=23231.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-044200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-044250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-044300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-044350.vtk
+step 44400 t=0.0053 wall=23335.2s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-044400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-044450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-044500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-044550.vtk
+step 44600 t=0.0053 wall=23439.7s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-044600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-044650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-044700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-044750.vtk
+step 44800 t=0.0053 wall=23542.3s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-044800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-044850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-044900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-044950.vtk
+step 45000 t=0.0053 wall=23643.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-045000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-045050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-045100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-045150.vtk
+step 45200 t=0.0054 wall=23747.1s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-045200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-045250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-045300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-045350.vtk
+step 45400 t=0.0054 wall=23850.0s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-045400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-045450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-045500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-045550.vtk
+step 45600 t=0.0054 wall=23954.0s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-045600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-045650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-045700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-045750.vtk
+step 45800 t=0.0054 wall=24060.8s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-045800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-045850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-045900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-045950.vtk
+step 46000 t=0.0055 wall=24188.1s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-046000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-046050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-046100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-046150.vtk
+step 46200 t=0.0055 wall=24309.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-046200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-046250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-046300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-046350.vtk
+step 46400 t=0.0055 wall=24422.3s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-046400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-046450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-046500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-046550.vtk
+step 46600 t=0.0055 wall=24529.6s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-046600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-046650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-046700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-046750.vtk
+step 46800 t=0.0056 wall=24638.1s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-046800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-046850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-046900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-046950.vtk
+step 47000 t=0.0056 wall=24741.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-047000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-047050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-047100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-047150.vtk
+step 47200 t=0.0056 wall=24872.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-047200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-047250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-047300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-047350.vtk
+step 47400 t=0.0056 wall=25010.1s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-047400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-047450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-047500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-047550.vtk
+step 47600 t=0.0056 wall=25114.1s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-047600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-047650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-047700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-047750.vtk
+step 47800 t=0.0057 wall=25217.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-047800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-047850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-047900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-047950.vtk
+step 48000 t=0.0057 wall=25323.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-048000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-048050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-048100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-048150.vtk
+step 48200 t=0.0057 wall=25426.8s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-048200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-048250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-048300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-048350.vtk
+step 48400 t=0.0057 wall=25528.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-048400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-048450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-048500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-048550.vtk
+step 48600 t=0.0058 wall=25667.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-048600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-048650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-048700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-048750.vtk
+step 48800 t=0.0058 wall=25797.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-048800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-048850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-048900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-048950.vtk
+step 49000 t=0.0058 wall=25958.7s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-049000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-049050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-049100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-049150.vtk
+step 49200 t=0.0058 wall=26162.7s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-049200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-049250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-049300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-049350.vtk
+step 49400 t=0.0059 wall=26361.6s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-049400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-049450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-049500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-049550.vtk
+step 49600 t=0.0059 wall=26543.3s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-049600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-049650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-049700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-049750.vtk
+step 49800 t=0.0059 wall=26688.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-049800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-049850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-049900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-049950.vtk
+step 50000 t=0.0059 wall=26807.6s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-050000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-050050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-050100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-050150.vtk
+step 50200 t=0.0060 wall=26911.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-050200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-050250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-050300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-050350.vtk
+step 50400 t=0.0060 wall=27014.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-050400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-050450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-050500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-050550.vtk
+step 50600 t=0.0060 wall=27116.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-050600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-050650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-050700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-050750.vtk
+step 50800 t=0.0060 wall=27221.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-050800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-050850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-050900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-050950.vtk
+step 51000 t=0.0060 wall=27325.3s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-051000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-051050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-051100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-051150.vtk
+step 51200 t=0.0061 wall=27430.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-051200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-051250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-051300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-051350.vtk
+step 51400 t=0.0061 wall=27531.8s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-051400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-051450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-051500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-051550.vtk
+step 51600 t=0.0061 wall=27635.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-051600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-051650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-051700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-051750.vtk
+step 51800 t=0.0061 wall=27737.7s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-051800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-051850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-051900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-051950.vtk
+step 52000 t=0.0062 wall=27842.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-052000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-052050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-052100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-052150.vtk
+step 52200 t=0.0062 wall=27945.0s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-052200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-052250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-052300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-052350.vtk
+step 52400 t=0.0062 wall=28046.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-052400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-052450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-052500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-052550.vtk
+step 52600 t=0.0062 wall=28149.2s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-052600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-052650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-052700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-052750.vtk
+step 52800 t=0.0063 wall=28251.6s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-052800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-052850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-052900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-052950.vtk
+step 53000 t=0.0063 wall=28354.8s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-053000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-053050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-053100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-053150.vtk
+step 53200 t=0.0063 wall=28455.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-053200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-053250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-053300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-053350.vtk
+step 53400 t=0.0063 wall=28559.3s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-053400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-053450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-053500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-053550.vtk
+step 53600 t=0.0064 wall=28661.7s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-053600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-053650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-053700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-053750.vtk
+step 53800 t=0.0064 wall=28765.2s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-053800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-053850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-053900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-053950.vtk
+step 54000 t=0.0064 wall=28865.7s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-054000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-054050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-054100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-054150.vtk
+step 54200 t=0.0064 wall=28967.7s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-054200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-054250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-054300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-054350.vtk
+step 54400 t=0.0065 wall=29069.6s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-054400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-054450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-054500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-054550.vtk
+step 54600 t=0.0065 wall=29169.3s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-054600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-054650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-054700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-054750.vtk
+step 54800 t=0.0065 wall=29269.0s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-054800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-054850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-054900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-054950.vtk
+step 55000 t=0.0065 wall=29370.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-055000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-055050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-055100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-055150.vtk
+step 55200 t=0.0065 wall=29470.8s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-055200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-055250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-055300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-055350.vtk
+step 55400 t=0.0066 wall=29571.6s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-055400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-055450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-055500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-055550.vtk
+step 55600 t=0.0066 wall=29672.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-055600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-055650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-055700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-055750.vtk
+step 55800 t=0.0066 wall=29772.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-055800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-055850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-055900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-055950.vtk
+step 56000 t=0.0066 wall=29873.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-056000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-056050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-056100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-056150.vtk
+step 56200 t=0.0067 wall=29975.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-056200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-056250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-056300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-056350.vtk
+step 56400 t=0.0067 wall=30076.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-056400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-056450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-056500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-056550.vtk
+step 56600 t=0.0067 wall=30177.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-056600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-056650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-056700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-056750.vtk
+step 56800 t=0.0067 wall=30278.2s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-056800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-056850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-056900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-056950.vtk
+step 57000 t=0.0068 wall=30379.2s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-057000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-057050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-057100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-057150.vtk
+step 57200 t=0.0068 wall=30482.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-057200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-057250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-057300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-057350.vtk
+step 57400 t=0.0068 wall=30582.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-057400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-057450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-057500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-057550.vtk
+step 57600 t=0.0068 wall=30683.1s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-057600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-057650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-057700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-057750.vtk
+step 57800 t=0.0069 wall=30783.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-057800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-057850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-057900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-057950.vtk
+step 58000 t=0.0069 wall=30886.8s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-058000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-058050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-058100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-058150.vtk
+step 58200 t=0.0069 wall=30986.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-058200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-058250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-058300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-058350.vtk
+step 58400 t=0.0069 wall=31088.3s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-058400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-058450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-058500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-058550.vtk
+step 58600 t=0.0070 wall=31189.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-058600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-058650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-058700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-058750.vtk
+step 58800 t=0.0070 wall=31291.7s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-058800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-058850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-058900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-058950.vtk
+step 59000 t=0.0070 wall=31391.0s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-059000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-059050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-059100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-059150.vtk
+step 59200 t=0.0070 wall=31490.4s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-059200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-059250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-059300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-059350.vtk
+step 59400 t=0.0070 wall=31591.9s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-059400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-059450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-059500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-059550.vtk
+step 59600 t=0.0071 wall=31692.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-059600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-059650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-059700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-059750.vtk
+step 59800 t=0.0071 wall=31793.0s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-059800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-059850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-059900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-059950.vtk
+step 60000 t=0.0071 wall=31894.3s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-060000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-060050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-060100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-060150.vtk
+step 60200 t=0.0071 wall=31994.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-060200.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-060250.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-060300.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-060350.vtk
+step 60400 t=0.0072 wall=32094.3s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-060400.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-060450.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-060500.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-060550.vtk
+step 60600 t=0.0072 wall=32193.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-060600.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-060650.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-060700.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-060750.vtk
+step 60800 t=0.0072 wall=32294.5s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-060800.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-060850.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-060900.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-060950.vtk
+step 61000 t=0.0072 wall=32394.8s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-061000.vtk
+wrote: run-log.txt
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-061050.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-061100.vtk
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+kept: ./vtk-061150.vtk
+case combustion-stability-sweep-ha5longer-1200 (case-ha5longer-1200.toml)
+think: axisymmetric, 110x40
+steps: 61191
+time: 0.0073
+wall: 32490.897s
+wrote: ./combustion-stability-sweep-ha5longer-1200.vtk
+wrote: run-log.txt
+report: combustion-stability-sweep-ha5longer-1200-report.html
+viewer closed with the run; reopen: nufor watch case-ha5longer-1200.toml

@@ -46,6 +46,8 @@ DRIVEN_JSON = os.path.join(RECEIPTS, "driven.json")
 
 sys.path.insert(0, HERE)
 import driven_post  # noqa: E402  (the post's own derivation, reused here)
+import sweep_gates  # noqa: E402  (the sweep gate's re-derivation, reused here)
+import sweep_post  # noqa: E402  (compute_frequency / assemble for the longer record)
 
 # contract tolerances, each with its measured source in PROVENANCE.md
 DRIVE_CONTRACT_TOL = 1.0e-6   # the factor matches the solver's rule to ~5e-10
@@ -53,6 +55,137 @@ MDOT_MIN_OVER_BASELINE = 0.85  # measured 0.944; margin for a bounded march
 MDOT_MAX_OVER_BASELINE = 1.10  # measured 1.003; a runaway would exceed this
 LOCKIN_AMP_MIN_PCT = 0.01      # the forced response must be above the floor
 LOCKIN_AMP_MAX_PCT = 5.0       # ... and below a divergence
+
+
+# the longer-record rung: a single a = 5% record at the ring (1200 Hz)
+# with a longer clean window than the ha5 bracket's 4 clean periods.
+# its sweep.json lives under receipts/ha-sweep/ha5-longer/ and is gated by
+# the same bitwise re-derivation the sweep gate uses, drive_amp 0.05.
+HA_LONGER_DIR = os.path.join(RECEIPTS, "ha-sweep", "ha5-longer")
+HA_LONGER_JSON = os.path.join(HA_LONGER_DIR, "sweep.json")
+HA_LONGER_CASE = os.path.join(HERE, "case-ha5longer-{f}.toml")
+
+
+def run_ha_longer_checks(check):
+    """re-derive the committed ha5-longer sweep.json from history.csv and
+    gate the drive contract, bite, bounded response and clean window.
+
+    a single frequency cannot yield a Crocco n-tau pair (fit_n_tau needs
+    >= 2 frequencies), so the pair is withheld; the verdict rests on the
+    SNR leg only (the peak leg is vacuous with one frequency).
+    """
+    if not os.path.isdir(HA_LONGER_DIR):
+        check(
+            "the a = 5% longer record was marched",
+            False,
+            f"no {HA_LONGER_DIR}/: the longer record was never run",
+        )
+        return
+    freqs = sweep_post.sweep_frequencies(HA_LONGER_DIR)
+    if not freqs:
+        check(
+            "the a = 5% longer record carries history.csv",
+            False,
+            f"no swept frequencies under {HA_LONGER_DIR}",
+        )
+        return
+    with open(HA_LONGER_JSON) as handle:
+        posted = json.load(handle)
+    per_freq = []
+    mods = {}
+    worst_contract = 0.0
+    all_bounded = True
+    all_bite = True
+    min_clean = float("inf")
+    for f in freqs:
+        ftag = str(int(round(f)))
+        rows = sweep_post.read_history(
+            os.path.join(HA_LONGER_DIR, ftag, "history.csv")
+        )
+        mod = sweep_post.read_modulation(HA_LONGER_CASE.format(f=ftag))
+        mods[f] = (rows, mod)
+        per_freq.append(sweep_post.compute_frequency(rows, mod, f, 0.05))
+        r = per_freq[-1]
+        wc = max(
+            r["drive_contract"]["worst_error_inside_on_window"],
+            r["drive_contract"]["worst_error_outside_on_window"],
+        )
+        worst_contract = max(worst_contract, wc)
+        resp = r["response"]
+        if not (
+            MDOT_MIN_OVER_BASELINE
+            <= resp["mdot_min_over_baseline"]
+            <= resp["mdot_max_over_baseline"]
+            <= MDOT_MAX_OVER_BASELINE
+        ):
+            all_bounded = False
+        start, stop = mod["start_time"], mod["stop_time"]
+        span = max(
+            (abs(d - 1.0) for _, t, _, d in rows if start <= t < stop),
+            default=0.0,
+        )
+        if span <= 0.5 * mod["amplitude"]:
+            all_bite = False
+        cp = r["clean_window"]["clean_periods"]
+        if cp < min_clean:
+            min_clean = cp
+    mine_per = [dict(r) for r in per_freq]
+    mine_summary = sweep_post.assemble(mine_per, 0.05)
+    mine = {
+        "case": "combustion-stability frequency sweep",
+        "drive_amplitude": 0.05,
+        "transient_steps_dropped": sweep_post.TRANSIENT_STEPS,
+        "frequencies_hz": freqs,
+        "per_frequency": mine_per,
+        "summary": mine_summary,
+    }
+    d = sweep_gates.diff_tree(mine, posted)
+    check(
+        "the posted ha5-longer sweep.json re-derives from history bitwise",
+        d is None,
+        d if d else f"every field of {len(freqs)} per-frequency records and the summary recomputed from history.csv equals the receipt's digits",
+    )
+    check(
+        "the drive factor follows the solver's rule at every frequency",
+        worst_contract <= DRIVE_CONTRACT_TOL,
+        f"worst error {worst_contract:.2e} over {len(freqs)} frequencies (tolerance {DRIVE_CONTRACT_TOL:.0e})",
+    )
+    check(
+        "the drive bites at every frequency",
+        all_bite,
+        f"the on-window factor spans +/-5% of pt at each of {freqs}",
+    )
+    check(
+        "the response stays bounded at every frequency",
+        all_bounded,
+        f"mdot stays in {MDOT_MIN_OVER_BASELINE}..{MDOT_MAX_OVER_BASELINE} of the {driven_post.BASELINE_MDOT} kg/s baseline over every record",
+    )
+    check(
+        "the clean window spans at least two drive periods per frequency",
+        min_clean >= sweep_gates.MIN_CLEAN_PERIODS - 0.01,
+        f"shortest clean window {min_clean:.3f} periods "
+        f"(minimum {sweep_gates.MIN_CLEAN_PERIODS})",
+    )
+    # verdict consistency: single frequency -> n-tau not derivable (fit_n_tau
+    # needs >= 2 frequencies), so the pair is withheld; the verdict rests on
+    # the SNR leg only (peak leg vacuous with one frequency).
+    v_post = posted["summary"]["verdict"]
+    v_mine = mine_summary["verdict"]
+    n_tau_present = v_post.get("n_tau_fit") is not None
+    check(
+        "the posted ha5-longer verdict matches the re-derived criteria",
+        (
+            v_post["resolved"] == v_mine["resolved"]
+            and v_post["snr_criterion_met"] == v_mine["snr_criterion_met"]
+            and v_post["peak_criterion_met"] == v_mine["peak_criterion_met"]
+            and n_tau_present == bool(v_mine["resolved"])
+        ),
+        f"resolved={v_post['resolved']}, best SNR "
+        f"{posted['summary']['snr']['best_snr']:.3f} at "
+        f"{posted['summary']['snr']['best_frequency_hz']:g} Hz, n-tau fit "
+        f"{'present' if n_tau_present else 'withheld'} (single frequency -> "
+        f"Crocco fit not derivable)",
+    )
 
 
 def main():
@@ -176,9 +309,12 @@ def main():
     # case-gate suite holds both legs together. the sweep gate re-derives
     # from the committed receipts/sweep/ records on the standard library
     # alone, through the same pure computation the post ran.
-    import sweep_gates  # noqa: F401  (the sweep gate, reused here)
-
     sweep_gates.run_checks(check)
+
+    # 7. the a = 5% longer record (run_log + sweep.json under
+    #    receipts/ha-sweep/ha5-longer/): single-frequency ring record at
+    #    the commissioned 5% amplitude, gated by bitwise re-derivation.
+    run_ha_longer_checks(check)
 
     if failures:
         print("FAILED: " + "; ".join(failures))

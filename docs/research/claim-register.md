@@ -258,6 +258,7 @@ each. PROVENANCE.md section 9.
 | ha harmonic check: 5% linear | harmonic amplitudes amplitude-invariant across 3%->5% (h2 0.00126->0.00129, h3 0.00049->0.00044 kg/s at 1200 Hz): broadband floor, not distortion products; 5% does NOT saturate nonlinearly; response linear over the commissioned range | same + `cases/combustion-stability/PROVENANCE.md` sec 9.2 | measured |
 | fitted n-tau pair, ha rung | withheld: 2-point Crocco fit degenerate, phase intercept ~500 deg off pi/2 at both amplitudes; a 3+-point sweep at a=5% or a longer record would resolve | same | withheld |
 | a=5% bracket, 3 points | withheld on a non-degenerate fit: {1200, 2400, 3600} Hz at a=5%, best SNR 2.25 (ring, amplitude scaling) but peak fails (\|G\| 0.0723 vs median 0.0630, 1.15x < 1.5x); 3-point phase line incoherent (residuals to 234 deg, fitted tau -10.6 us unphysical, intercept 53.6 deg off pi/2) | `cases/combustion-stability/receipts/ha-sweep/ha5/sweep.json`, `PROVENANCE.md` sec 10 | withheld |
+| a=5% longer record, 1200 Hz | SNR leg passes (2.289 >= 2.0) on the doubled window shrinking the floor, peak leg passes trivially (single point: median = best \|G\| 0.0719); lock-in 0.013861 kg/s, 0.2% off section 9's record, so the longer window does not reveal a resonance; n-tau stays withheld on a structural ground (one frequency, Crocco fit needs >=2) | `cases/combustion-stability/receipts/ha-sweep/ha5-longer/sweep.json`, `PROVENANCE.md` sec 11 | gated |
 
 ## Ramjet flowpath (rung 3)
 
