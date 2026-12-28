@@ -585,3 +585,68 @@ linearity certification; the new point adds no nonlinearity signal.
 The 3600 Hz march receipts (`march.log`) ride beside the extracted
 `history.csv` under `receipts/ha-sweep/ha5/3600/`;
 `receipts/SOURCES.md5` lists every committed file in the case.
+
+## 11. The longer record at fixed a = 5%
+
+Section 10.4 named the other stated resolver: a longer record at fixed
+amplitude. This section runs it. The case `case-ha5longer-1200.toml`
+differs from section 9's `case-ha5-1200.toml` ONLY in the record-length
+fields (8 clean periods vs 4; stop_time 6.973321e-03 vs 3.639906e-03;
+max_steps 61191 vs 33095). Amplitude 0.05 and ring 1200 Hz held fixed;
+nothing else changed. Same binary as every section 9/10 receipt
+(`target/release/nufor` md5 `1ef3549390e1d397d9357ee57523184d`), no
+solver code on the branch. The march ran as systemd user unit
+`cinder-ha5longer.service` (61,191 steps, wall 32,490.9 s, exit 0).
+
+### 11.1 The longer record flips the SNR leg, not the physics
+
+One point, `receipts/ha-sweep/ha5-longer/sweep.json`:
+
+| frequency | lock-in kg/s | lock-in % of mean | phase deg | off-tail floor % | \|G\| | SNR |
+|---|---|---|---|---|---|---|
+| 1200 | 0.013861 | 0.3597 | +262.2 | 0.1608 | 0.0719 | 2.289 |
+
+The SNR leg now passes on its own (2.289 >= 2.0 threshold). The peak leg
+passes trivially and carries no information: with one frequency, median |G|
+equals best |G| (0.0719 vs 0.0719), so the 1.5x peak criterion is met by
+construction. The record is 2x longer than section 9's ha5-1200 (61,191
+vs 33,095 steps) and the lock-in is essentially unchanged (0.013861 vs
+0.013887 kg/s, 0.2%): the longer window shrinks the broadband floor under
+the lock-in (SNR 2.248 -> 2.289), it does not reveal a resonance. The
+response stays at the chamber's own broadband level; section 9.1's finding
+(the SNR pass is amplitude scaling, not coherence) stands.
+
+### 11.2 The n-tau pair stays withheld, on a structural ground
+
+The post computes the n-tau fit from the phase line across frequencies.
+One frequency yields one phase point, and a Crocco time-lag fit needs at
+least two; the receipt records this plainly (`n_tau_fit: fewer than two
+frequencies`). No record length fixes this: a single-frequency study can
+never produce a non-degenerate phase line, whatever its duration. The
+n-tau pair therefore stays withheld on a structural ground (insufficient
+frequency coverage) that is independent of the record length this section
+doubles. The section 10 bracket's non-degenerate 3-point fit already
+failed on its own merits (residuals to 234 deg, tau -10.6 us unphysical);
+this section adds nothing to that failure and nothing to a resolution.
+
+### 11.3 What the longer record does not claim
+
+- No resonant gain and no n-tau pair: the SNR pass is the record's own
+  longer window shrinking the floor, the peak pass is single-point
+  tautology, and the fit is structurally unavailable at one frequency.
+- No mode identification or literature comparison, as section 8.7.
+- The section 9.2 linearity certification and section 10's non-degenerate
+  fit failure stand unchanged; this record is consistent with both.
+
+### 11.4 Reproducibility (longer record)
+
+    python3 sweep_cases.py --amp 0.05 --clean-periods 8 --tag ha5longer 1200
+    nufor run case-ha5longer-1200.toml                       # the march
+    python3 extract.py <run-dir> case-ha5longer-1200.toml receipts/ha-sweep/ha5-longer/1200
+    python3 sweep_post.py --sweep-dir receipts/ha-sweep/ha5-longer --drive-amp 0.05 \
+        --case-template case-ha5longer-{f}.toml
+
+The march receipts (`march.log`, `run-log.csv`) ride beside the extracted
+`history.csv` under `receipts/ha-sweep/ha5-longer/1200/` (the run-log is
+committed by a `.gitignore` exception mirroring the sweep precedent);
+`receipts/SOURCES.md5` lists every committed file in the case.
