@@ -924,8 +924,12 @@ fn run_case(path: &str) -> i32 {
     };
     // the live viewer boots with the run: a background thread serves
     // the case console and the march prints its link up front.
-    if let Some(port) = watch::spawn_for_run(path) {
-        println!("viewer: http://127.0.0.1:{port}/  (live case console)");
+    // under mpirun only rank 0 boots the viewer — every rank would
+    // otherwise race the same 8062+ port sweep.
+    if mpi_rank().unwrap_or(0) == 0 {
+        if let Some(port) = watch::spawn_for_run(path) {
+            println!("viewer: http://127.0.0.1:{port}/  (live case console)");
+        }
     }
     let rc = match cfg.physics.equations {
         Equations::Euler1d => run_case_1d(&cfg, path),
