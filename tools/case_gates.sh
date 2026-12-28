@@ -36,6 +36,7 @@ case_gates=(
   "cases/engine-integrated committed"
   "cases/engine-integrated-legs committed"
   "cases/ramjet-duct committed"
+  "cases/ramjet-axisymmetric committed"
   "cases/ramjet-flowpath committed"
   "cases/combustion-stability committed"
   "cases/liquid-injection/d2-law-reference committed"
