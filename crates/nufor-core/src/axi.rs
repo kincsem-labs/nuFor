@@ -382,6 +382,33 @@ pub fn advance2d_model_visc_rk2(
             m.max(mu / r)
         });
     let dt_visc = 0.25 * g.dx.min(g.dy).powi(2) / nu_max.max(1e-12);
+    // the solid interior is boundary scaffolding, not flow. the viscous
+    // add applies the body-wall face flux to both cells of the face, so
+    // a solid cell picks up the wall shear in its momentum. the euler
+    // stage restores the solids before the viscous add runs, so the
+    // restore has to be repeated here; otherwise the next stage reads
+    // the leaked wall-shear momentum through its reconstruction and
+    // feeds it back into the body-adjacent fluid cells.
+    let solid_entry_rho: Vec<f64> = state.rho.clone();
+    let solid_entry_e: Vec<f64> = state.e.clone();
+    let restore_solids = |s: &mut ConservedState2d| {
+        if let Some(dist) = wall {
+            let band = 1.5 * g.dx.min(g.dy);
+            let wall_cache = crate::body::body_cache(g, dist, band);
+            for k in &wall_cache.solid_cells {
+                s.rho[*k] = solid_entry_rho[*k];
+                s.mx[*k] = 0.0;
+                s.my[*k] = 0.0;
+                s.e[*k] = solid_entry_e[*k];
+            }
+            for k in &wall_cache.pocket_cells {
+                s.rho[*k] = solid_entry_rho[*k];
+                s.mx[*k] = 0.0;
+                s.my[*k] = 0.0;
+                s.e[*k] = solid_entry_e[*k];
+            }
+        }
+    };
     let mut s1 = state.clone();
     let (dt1, _) =
         advance2d_model_capped(&mut s1, g, model, cfl, muscl, bc, dt_visc, nthreads, wall)?;
@@ -408,6 +435,7 @@ pub fn advance2d_model_visc_rk2(
         nthreads,
         wall,
     )?;
+    restore_solids(&mut s1);
     let (dt2, _) =
         advance2d_model_capped(&mut s1, g, model, cfl, muscl, bc, dt_visc, nthreads, wall)?;
     crate::viscous2d::add_viscous_cells_mu(
@@ -433,6 +461,7 @@ pub fn advance2d_model_visc_rk2(
         nthreads,
         wall,
     )?;
+    restore_solids(&mut s1);
     for k in 0..n {
         state.rho[k] = 0.5 * state.rho[k] + 0.5 * s1.rho[k];
         state.mx[k] = 0.5 * state.mx[k] + 0.5 * s1.mx[k];
