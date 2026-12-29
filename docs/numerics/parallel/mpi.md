@@ -48,6 +48,7 @@ All rows = parity bugs caught by gates (not physics choices). Fixes in cited fil
 | viscous reservoir ghosts stale after stage 1 | corner cell carried y-momentum error | reseed stage-2 ghosts | 4.77e-15 in matrix |
 | pg-SA restore ran before the viscous add | solid momentum picked up wall shear, stayed nonzero | restore solids after each viscous add | axi.rs |
 | pg-SA restore ran after the halo exchange | seam ranks saw two different solid states | restore before the exchange | nuforpg2dmpi.f90 |
+| pg viscous lane missing the post-add solids restore | solid wall-shear momentum leaked through the stage-2 euler entry into body-adjacent fluid; composite metric under-reported it | restore solids after each viscous add in advance2d_model_visc_rk2, matching restore_pg_solids and the SA lane | corner momentum 1.45e-7 → 1.29e-15; gate 1e-7 → 1e-12 |
 | SA diffusivity cap computed per slab | local cap could be looser than global | Fortran owns the global reduce; floor at `nu_tilde_inf` | pg-SA gates pass |
 | serial CLI SA lane ignored the body | flow crossed the body; band projected once | solid fill, signed distance, per-step re-projection | main.rs; CLI e2e closes |
 | eqair reservoir ghost read internal energy as pressure | 5e4 J/kg read as Pa; inflow collapsed | ghost keeps edge rho/e, isentropic expansion to edge p | reservoir_eqair_at (axi.rs:200), eqair_res_ghost (nuforfluxes.f90:54) |
@@ -177,6 +178,6 @@ Axiym engine-cut lane (Rust, #31/#33): chemistry replication makes np>=2 net-neg
 
 ## Open items
 
-- PG body-viscous stencil: residual on 1 fluid-fluid face beside body (rank-invariant = cross-language stencil diff, not seam). Suspects: solid-fill/momentum-restore conventions differ. 1e-7 tolerance stands until matched term-for-term.
+- PG body-viscous stencil: RESOLVED. Solid-restore convention gap. The Rust PG lane (`advance2d_model_visc_rk2`) never restored solids after the viscous add, so body-wall shear momentum sat in the solid cells and the stage-2 euler entry captured it, feeding body-adjacent fluid cells. Fortran `restore_pg_solids` and the SA lane already zeroed solids after each viscous add; the PG lane now does the same. Residual 1.45e-7 → 1.29e-15, gate tightened 1e-7 → 1e-12.
 - SA body transport: report-only (Fortran reads body mask, Rust `advance_turb` doesn't → band cells diverge legitimately). Bands in gates.json (off-body 35.4, far-field 0.0776); no bound until transport gap understood. Rule: report before bound.
 - O-grid (`sphere-cone-o-grid`): no MPI lane. The runner guard stands non-root ranks down with a notice (one writer; np field byte-identical to serial, gate `mpi_cli_ogrid_guard.rs`). Future MPI work validates against the curv-axi-twin record (`cases/curv-axi-twin`).

@@ -3196,10 +3196,15 @@ fn mpi_perfect_viscous_body_matches_rust_inner() {
         worst_frozen, 0.0,
         "a solid cell moved under the perfect-gas viscous march ({worst_frozen:e})"
     );
-    // the body-wall viscous stencil crosses languages, so the gate keeps
-    // the project body tolerance rather than the inviscid roundoff bound.
+    // the solid-restore fix (restore_solids after each viscous add in
+    // advance2d_model_visc_rk2, matching fortran restore_pg_solids and
+    // the sa lane) dropped the residual to roundoff: worst 3.65e-16
+    // (np=1, 1 step), 1.29e-15 (np=2, 10 steps), 3.53e-15 (np=1, 100
+    // steps). pre-fix the solid wall shear leaked through the stage-2
+    // euler entry: corner momentum mx 1.45e-7, my 2.2e-7 rel. 1e-12
+    // keeps >100x margin over the worst measured value.
     assert!(
-        worst <= 1.0e-7,
+        worst <= 1.0e-12,
         "fortran perfect-gas viscous body lane diverged from the serial rust oracle: rel={worst:.3e}"
     );
     nufor_core::ffi_mpi::mpi_shutdown();
