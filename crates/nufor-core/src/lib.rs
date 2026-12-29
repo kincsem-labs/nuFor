@@ -38,6 +38,7 @@ pub mod conjugate_wall;
 pub mod continuum_probe;
 pub mod convergence;
 pub mod curvilinear;
+pub mod curvilinear_mpi;
 mod cutcell;
 pub mod cutcell_axi_geom;
 pub mod cutcell_combustion;
