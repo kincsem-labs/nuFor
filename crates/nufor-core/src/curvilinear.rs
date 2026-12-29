@@ -239,25 +239,38 @@ pub fn wall_cluster(s: f64, beta: f64) -> f64 {
     (beta * s.clamp(0.0, 1.0)).tanh() / beta.tanh()
 }
 
-/// one explicit euler step on the curvilinear grid, axisymmetric:
-/// face fluxes from the rotated face states, area-weighted update
-/// with the annular r-factor, and the geometric pressure source.
-///
-/// the state layout matches ConservedState2d (row-major, j*nx+i with
-/// i streamwise and j wall-normal). the model closes pressure and
-/// sound speed the same way the rectilinear axi march does.
-pub fn advance2d_axi_curv(
+/// the per-step prepared state: floored primitives, the closure
+/// pressure, and the global dt. computed once on the full replicated
+/// state, so the serial march and every mpi rank hold bit-identical
+/// values (the cutcell_planar_mpi replication precedent).
+pub struct PrepStep {
+    pub u: Vec<f64>,
+    pub v: Vec<f64>,
+    pub e_int: Vec<f64>,
+    pub p: Vec<f64>,
+    pub dt: f64,
+    pub sc_r_ref: f64,
+}
+
+/// prepare one explicit euler step on the curvilinear grid: floor the
+/// state, convert to primitives, evaluate the closure, and compute the
+/// global dt from the smallest cell and the fastest wave. this is the
+/// serial prefix of the march; the mpi lane ([`crate::curvilinear_mpi`])
+/// runs it on the full replicated state, so every rank holds
+/// bit-identical primitives, closure values and dt — the dt reductions
+/// (smax, hmin, sc_r_ref) fold the full state, which every rank
+/// already has.
+pub fn prepare_step(
     state: &mut crate::state2d::ConservedState2d,
     g: &CurvGrid,
     model: crate::thermo::ThermoModel,
     cfl: f64,
-    freestream: Freestream,
-) -> Result<(f64, f64), crate::Error> {
-    use crate::hllc2d::{hllc_flux, FacePrim};
-    use crate::thermo::{self, ThermoModel};
+) -> Result<PrepStep, crate::Error> {
+    use crate::thermo;
 
     let (nx, ny) = (g.nx, g.ny);
     let n = nx * ny;
+
     let sc_r_ref = g.cells.iter().map(|c| c.r).fold(0.0f64, f64::max).max(1e-6);
     for k in 0..n {
         // pre-step floor: a shocked pole cell can carry rho at or below
@@ -372,6 +385,66 @@ pub fn advance2d_axi_curv(
         hmin = hmin.min(g.cells[k].area / xf.len.max(yf.len).max(1e-12));
     }
     let dt = cfl * hmin / smax.max(1e-12);
+    Ok(PrepStep {
+        u,
+        v,
+        e_int,
+        p,
+        dt,
+        sc_r_ref,
+    })
+}
+
+/// one explicit euler step on the curvilinear grid, axisymmetric:
+/// face fluxes from the rotated face states, area-weighted update
+/// with the annular r-factor, and the geometric pressure source.
+///
+/// the state layout matches ConservedState2d (row-major, j*nx+i with
+/// i streamwise and j wall-normal). the model closes pressure and
+/// sound speed the same way the rectilinear axi march does.
+///
+/// this is the serial entry point: it calls prepare_step on the full
+/// state, then flux_update_range on the full column range [0, nx).
+pub fn advance2d_axi_curv(
+    state: &mut crate::state2d::ConservedState2d,
+    g: &CurvGrid,
+    model: crate::thermo::ThermoModel,
+    cfl: f64,
+    freestream: Freestream,
+) -> Result<(f64, f64), crate::Error> {
+    let prep = prepare_step(state, g, model, cfl)?;
+    let resid = flux_update_range(state, g, &prep, model, freestream, 0, g.nx)?;
+    Ok((prep.dt, resid))
+}
+
+/// the flux and update phase: compute face fluxes for the column range
+/// [i0, i1) and advance the state in place. this is the shared core the
+/// serial march calls on [0, nx) and each mpi rank calls on its owned
+/// slab. the per-cell arithmetic is identical; only the column window
+/// changes. the boundary logic is index-based and global: the i=0 seam
+/// symmetry, the i=nx outflow mirror, the j=0 wall and the j=ny
+/// freestream fire on whichever rank owns the edge column.
+pub fn flux_update_range(
+    state: &mut crate::state2d::ConservedState2d,
+    g: &CurvGrid,
+    prep: &PrepStep,
+    model: crate::thermo::ThermoModel,
+    freestream: Freestream,
+    i0: usize,
+    i1: usize,
+) -> Result<f64, crate::Error> {
+    use crate::hllc2d::{hllc_flux, FacePrim};
+    use crate::thermo::ThermoModel;
+
+    let (nx, ny) = (g.nx, g.ny);
+    let (u, v, e_int, p, dt, sc_r_ref) = (
+        &prep.u,
+        &prep.v,
+        &prep.e_int,
+        &prep.p,
+        prep.dt,
+        prep.sc_r_ref,
+    );
 
     // face states per column boundary: for each row j and face i,
     // build the left/right FacePrim from the adjacent cells in the
@@ -415,7 +488,7 @@ pub fn advance2d_axi_curv(
     };
 
     for j in 0..ny {
-        for i in 0..=nx {
+        for i in i0..=i1 {
             let f = g.xfaces[j * (nx + 1) + i];
             // left cell (i-1), right cell (i), clipped at the domain
             let (li, ri) = (i.saturating_sub(1), i.min(nx - 1));
@@ -481,7 +554,7 @@ pub fn advance2d_axi_curv(
     let mut fy_mx = vec![0.0f64; nx * (ny + 1)];
     let mut fy_my = vec![0.0f64; nx * (ny + 1)];
     let mut fy_e = vec![0.0f64; nx * (ny + 1)];
-    for i in 0..nx {
+    for i in i0..i1 {
         for j in 0..=ny {
             let f = g.yfaces[i * (ny + 1) + j];
             let (lj, rj) = (j.saturating_sub(1), j.min(ny - 1));
@@ -547,7 +620,7 @@ pub fn advance2d_axi_curv(
     // area-weighted update with the annular r-factor
     let mut resid = 0.0f64;
     for j in 0..ny {
-        for i in 0..nx {
+        for i in i0..i1 {
             let k = j * nx + i;
             let c = g.cells[k];
             // annular volume per unit azimuth: 2*pi*r_c * area
@@ -642,7 +715,7 @@ pub fn advance2d_axi_curv(
                 .max(fe.abs());
         }
     }
-    Ok((dt, resid))
+    Ok(resid)
 }
 
 /// the closure variable for the injected freestream: pressure for

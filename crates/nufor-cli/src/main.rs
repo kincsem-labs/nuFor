@@ -2403,24 +2403,15 @@ fn march_msh_uniform(
 fn run_case_axi_curv(cfg: &CaseConfig, path: &str) -> i32 {
     use nufor_core::curvilinear::{advance2d_axi_curv, CurvGrid, Freestream};
 
-    // the o-grid lane has no mpi decomposition of its own: under mpirun
-    // every rank would otherwise run the full serial march and race rank
-    // 0 onto the same output files. the non-root ranks stand down here,
-    // so one writer produces the field; rank 0 announces the fallback,
-    // mirroring run_case_axi's guard.
-    if mpi_launched() {
-        if mpi_rank().unwrap_or(0) != 0 {
-            // the report belongs to the writer: this rank must not race
-            // rank 0 onto the same html path (the engine lane's flag).
-            ENGINE_WORKER_EXIT.store(true, std::sync::atomic::Ordering::Release);
-            mpi_shutdown();
-            return 0;
-        }
-        eprintln!(
-            "no mpi lane serves the curvilinear o-grid yet; \
-             falling back to the serial rank-0 march"
-        );
-    }
+    // the o-grid lane now has an mpi decomposition: under mpirun every
+    // rank advances its owned column slab of the replicated state
+    // through the merged curvilinear step (nufor_core::curvilinear_mpi),
+    // and rank 0 alone writes the field and the report. a plain launch
+    // (no mpirun) runs the untouched serial kernel. the merge moves
+    // bytes, never arithmetic, so the np field is byte-identical to the
+    // serial march (validated against cases/curv-axi-twin).
+    let mpi_ogrid = mpi_launched();
+    let is_root = mpi_rank().unwrap_or(0) == 0;
 
     let sc = match &cfg.body {
         Some(nufor_config::BodySection::SphereCone {
@@ -2485,31 +2476,52 @@ fn run_case_axi_curv(cfg: &CaseConfig, path: &str) -> i32 {
     let mut t = 0.0;
     let mut steps = 0usize;
     let mut ok = true;
-    let mut prog = progress::Progress::new(path, "2d-ogrid");
+    // the progress file belongs to the writer: under mpirun only rank 0
+    // opens it (the windowed-cut lane's convention). on the serial path
+    // is_root is true, so the serial behavior is unchanged.
+    let mut prog = if is_root {
+        progress::Progress::new(path, "2d-ogrid")
+    } else {
+        None
+    };
     // the stop conditions the case asked for: the stop time, the step
-    // cap, and the residual target.
+    // cap, and the residual target. every rank holds the same merged
+    // state after each step, so the stop decision is the same on every
+    // rank and the loop ends everywhere together.
     let mut term = termination::Termination2d::from_case(cfg, max_steps);
     loop {
         if !term.keep_going(t, steps) {
             break;
         }
         term.snapshot(&st);
-        let stepped_curv = advance2d_axi_curv(&mut st, &g, model, cfl, fs);
-        match stepped_curv {
-            Ok((dt, _)) => t += dt,
-            Err(e) => {
-                eprintln!("solver error at step {steps}: {e}");
-                ok = false;
-                break;
+        // one explicit step. the mpi lane advances this rank's owned
+        // columns of the replicated state and the gather/bcast merge
+        // hands every rank the same full state back; the serial launch
+        // runs the untouched kernel. the runner reads dt only — the
+        // termination residual is measured from the field snapshot.
+        let dt_last = if mpi_ogrid {
+            match nufor_core::curvilinear_mpi::curv_step_merged(&mut st, &g, model, cfl, fs) {
+                Ok(dt) => dt,
+                Err(e) => {
+                    eprintln!("solver error at step {steps}: {e}");
+                    ok = false;
+                    break;
+                }
             }
-        }
+        } else {
+            match advance2d_axi_curv(&mut st, &g, model, cfl, fs) {
+                Ok((dt, _)) => dt,
+                Err(e) => {
+                    eprintln!("solver error at step {steps}: {e}");
+                    ok = false;
+                    break;
+                }
+            }
+        };
+        t += dt_last;
         term.measure(&st);
         steps += 1;
         if let Some(p) = prog.as_mut() {
-            let dt_last = match stepped_curv {
-                Ok((dt, _)) => dt,
-                Err(_) => 0.0,
-            };
             p.tick(
                 steps as u64,
                 t,
@@ -2518,12 +2530,24 @@ fn run_case_axi_curv(cfg: &CaseConfig, path: &str) -> i32 {
                 progress::SampleExtra::default(),
             );
         }
-        if steps % 200 == 0 {
+        if is_root && steps % 200 == 0 {
             println!(
                 "step {steps} t={t:.4} wall={:.1}s",
                 t0.elapsed().as_secs_f64()
             );
         }
+    }
+    // the merged answer belongs to the writer: the non-root ranks have
+    // marched their slabs and hold the merged state, but the field, the
+    // summary and the report are rank 0's. the flag keeps the outer
+    // report block off this rank's exit path (the engine lane's idiom).
+    if mpi_ogrid && !is_root {
+        ENGINE_WORKER_EXIT.store(true, std::sync::atomic::Ordering::Release);
+        mpi_shutdown();
+        if ok {
+            return 0;
+        }
+        return 1;
     }
     if ok {
         if let Some(p) = prog.as_mut() {
@@ -2540,8 +2564,12 @@ fn run_case_axi_curv(cfg: &CaseConfig, path: &str) -> i32 {
         } else {
             String::new()
         };
+        // the lane marker: under mpirun the summary says so, the way the
+        // windowed-cut lane's "[mpi cut]" marker lets its gate prove the
+        // mpi branch ran instead of a silent serial fallback.
+        let lane = if mpi_ogrid { " [mpi o-grid]" } else { "" };
         println!(
-            "case {} ({})\nthink: axisymmetric o-grid, {}x{}\nsteps: {}\ntime: {:.4}\nwall: {:.3}s{}",
+            "case {} ({}){lane}\nthink: axisymmetric o-grid, {}x{}\nsteps: {}\ntime: {:.4}\nwall: {:.3}s{}",
             cfg.metadata.name,
             path,
             g.nx,
