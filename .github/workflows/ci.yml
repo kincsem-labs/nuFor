@@ -326,14 +326,11 @@ jobs:
           check 3 mpi_mpieqair_visc_body_matches_serial
           check 4 mpi_mpieqair_visc_body_matches_serial
           # the sa rans body gate: eqair case with a circular body + no-slip
-          # wall, fortran sa transport vs serial rust sa model. the test has
-          # no assert yet: the measured off-body drift is 3.855e+01 relative
-          # on the y-momentum. the suspected cause is a contract mismatch,
-          # not a transport numerics gap: the rust oracle passes no body to
-          # the sa march, so it applies no solid mask and no mirror-wall
-          # flux, while the fortran lane applies both. that reading is
-          # unconfirmed until the oracle gets a body-aware path. reported
-          # as a measured number rather than asserted.
+          # wall, fortran sa transport vs serial rust sa model. the oracle is
+          # now body-aware (it is handed the same wall distance function the
+          # fortran lane masks with), so the bands collapse to roundoff and
+          # the test asserts a 1e-12 bound plus a liveness check. the measured
+          # off-body drift was 3.54e+01 before the body-aware oracle landed.
           check 1 mpi_np1_sa_body_matches_rust
           check 2 mpi_np1_sa_body_matches_rust
           check 3 mpi_np1_sa_body_matches_rust
