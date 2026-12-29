@@ -30,6 +30,7 @@ Column slabs along x, 2 ghost cols/side. Full RK2 per rank (MUSCL, HLLC, closure
 | eqair 2T | eqair + vibrational plane | nufor2t.f90 | `march_2t2d_mpi` (ffi_mpi.rs:1283) |
 | Park-5 species | five mass fractions | nuforpark5mpi.f90 | `march_park5_2d_mpi_geom` (ffi_mpi.rs:2338) |
 | nine-species combustion | Li2004 chemistry | nuforcombmpi.f90 | `march_comb_2d_mpi` (ffi_mpi.rs:2565) |
+| curvilinear o-grid | eqair / perfect-gas (pure-rust closure) | gather/bcast collectors only (nuforcollect.f90) | `curv_step_merged` (curvilinear_mpi.rs) |
 
 Separate kernels forced by closure: eqair reconstructs e→p(fitted T); PG reconstructs p directly (floor 1e-12, a unfloored: $a=\sqrt{\gamma p/\rho}$). Bridging through one kernel hides numerical diffs.
 
@@ -59,6 +60,7 @@ All rows = parity bugs caught by gates (not physics choices). Fixes in cited fil
 | sa body gate ran the oracle body-unaware | flow crossed the unsealed body; off-body drift 3.54e+01, far-field 7.76e-02 | pass the wall distance fn to advance2d_sa_model_rk2; the oracle's euler wall pass + per-substage solid restore match the fortran lane's mirror-wall hllc + restore_eqair_solids | band collapse 3.54e+01 → 4.13e-15, gate bounded at 1e-12 |
 | Fortran fused multiply-add, Rust did not | last-bit mismatches across 4096-cell plane | `-ffp-contract=off` pinned in both configs | fortran/CMakeLists.txt:34 |
 | 2T reservoir y-momentum judged relative on a near-empty plane | metric measured emptiness, not agreement | absolute bound on my, relative elsewhere | my_abs_diff in gates.json |
+| o-grid mpirun fanned the full serial march to every rank | every rank raced rank 0 onto the same vtk and report paths | x-slab decomposition: replicated state, owned-column window through the shared kernel, byte-moving gather/bcast merge (curvilinear_mpi.rs) | np=1..4 field byte-identical to serial; committed curv-axi-twin record reproduced at np=2 |
 
 ## The parity matrix
 
@@ -105,7 +107,7 @@ Worst per-field rel diff/lane (same every np unless noted):
 | split restart, conserved + SA | max abs diff 0 | 1-5 | `mpi_split_restart_reproduces_continuous` |
 | split restart, 2T plane | max abs diff 0 | 1-5 | `mpi_split_restart_2t_reproduces_continuous` |
 
-Outside artefact: park5 axi/visc/body gates (bit-exact np=1..4, ci.yml), CLI ladder (`tests/mpi_cli_parity.rs`), seam-body gate (`tests/mpi_cli_body_seam.rs`: 48×32, body @ col 24 straddles np=2 seam).
+Outside artefact: park5 axi/visc/body gates (bit-exact np=1..4, ci.yml), CLI ladder (`tests/mpi_cli_parity.rs`), seam-body gate (`tests/mpi_cli_body_seam.rs`: 48×32, body @ col 24 straddles np=2 seam), o-grid lane gate (`tests/mpi_cli_ogrid_guard.rs`: 32×16 np=1..4 byte-identical to serial + committed curv-axi-twin record at np=2).
 
 Contracts by side:
 - Fortran internal: byte-identical (same kernel both sides)
@@ -181,4 +183,4 @@ Axiym engine-cut lane (Rust, #31/#33): chemistry replication makes np>=2 net-neg
 
 - PG body-viscous stencil: RESOLVED. Solid-restore convention gap. The Rust PG lane (`advance2d_model_visc_rk2`) never restored solids after the viscous add, so body-wall shear momentum sat in the solid cells and the stage-2 euler entry captured it, feeding body-adjacent fluid cells. Fortran `restore_pg_solids` and the SA lane already zeroed solids after each viscous add; the PG lane now does the same. Residual 1.45e-7 → 1.29e-15, gate tightened 1e-7 → 1e-12.
 - SA body transport: RESOLVED. Contract mismatch, now closed. The body-awareness does not live in the sa transport at all: `sa_transport_slab` (Fortran) and `advance_turb` (Rust) both take no mask; it rides in the stages around them. The Fortran lane seals body faces with the mirror-wall hllc and restores solids per substage (`euler2d_step_rk2` + `restore_eqair_solids`); the serial Rust oracle does the same through its `wall` parameter (`advance2d_model_capped` wall pass + `restore_solids`). The report-only gate had been running the oracle with `wall=None` and hand-freezing solids to the seed, so the flow crossed an unsealed body and the solid momentum convention diverged. Handing the oracle the same distance function collapses the bands to roundoff: off-body 3.54e+01 → 4.13e-15, far-field 7.76e-02 → 2.61e-15, identical at np=1..5. Gate now bounded at 1e-12 (≥100x margin over the worst measured value), with a liveness check so the transport cannot pass vacuously.
-- O-grid (`sphere-cone-o-grid`): no MPI lane. The runner guard stands non-root ranks down with a notice (one writer; np field byte-identical to serial, gate `mpi_cli_ogrid_guard.rs`). Future MPI work validates against the curv-axi-twin record (`cases/curv-axi-twin`).
+- O-grid (`sphere-cone-o-grid`): RESOLVED. x-slab MPI lane landed (`curvilinear_mpi.rs`): every rank holds the full replicated state, `prepare_step` folds floor + primitives + closure + dt on it, `flux_update_range` advances the owned column range through the serial kernel, and the gather/bcast merge moves bytes. The kernel is first-order with a one-column stencil reach and the closure is pure Rust, so the replicated state is the halo and no Fortran tables ship. Validated against the serial march and the curv-axi-twin record: np=1..4 field byte-identical, committed `cases/curv-axi-twin/receipts/reference.vtk` reproduced at np=2. Gate `mpi_cli_ogrid_guard.rs` checks the parallel contract (all ranks march, marker once, single writer, bitwise parity, liveness) and fails on divergence: a measured 1e-9 perturbation of one owned cell fails both tests.
