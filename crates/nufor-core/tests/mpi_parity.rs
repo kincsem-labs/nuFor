@@ -3937,20 +3937,23 @@ fn mpi_comb_np1_matches_rust_serial_inner() {
 }
 
 /// the sa rans body gate: eqair case with a circular body in the channel
-/// plus a no-slip south wall. the fortran sa transport (sa_transport_slab,
-/// which reads the body/solid mask through the euler stage) is compared
-/// against the serial rust advance2d_sa_model_rk2, which is body-unaware
-/// inside advance_turb (it takes only bc wall ghosts). solid cells are
-/// frozen on both sides after every step so the comparison isolates the
-/// transport numerics, not the band projection.
+/// plus a no-slip south wall. the fortran sa transport (sa_transport_slab)
+/// takes no mask of its own — the body convention lives in the stages
+/// around it: the euler stage seals body faces with the mirror-wall hllc
+/// and restores the solids per substage, and the viscous add applies the
+/// body-wall flux. the serial rust oracle applies the same convention
+/// through its wall parameter (advance2d_model_capped wall pass +
+/// restore_solids), so both lanes feed the sa transport the same
+/// post-viscous, body-consistent mean flow and the transport kernels
+/// match op for op.
 //
-// measured, report-only: the off-body drift is 3.855e+01 relative on the
-// y-momentum at np=1 and np=2, and the far-field drift is 7.199e-02 on the
-// turbulence plane. the cause is a contract mismatch, not a transport
-// numerics gap. the rust oracle passes no body to the sa march, so it
-// applies no solid mask and no mirror-wall flux, while the fortran lane
-// applies both. this gate measures and reports the number until a
-// body-aware oracle lands.
+// measured before/after (np=1, 3 steps): with the oracle run body-unaware
+// (wall=None) the off-body drift was 3.540e+01 relative on the y-momentum
+// and the far-field drift 7.762e-02 on the turbulence plane — the flow
+// crossed the unsealed body and the hand-frozen solids carried seed
+// momentum the fortran lane zeroes. handing the same distance function to
+// the oracle collapses both bands toward roundoff; the bounds below carry
+// >=100x margin over the worst measured post-fix value.
 fn mpi_np1_sa_body_matches_rust_inner() {
     use nufor_core::ffi_mpi::march_rans2d_mpi;
     use nufor_core::{advance2d_sa_model_rk2, grid2d, SaParams, TurbState};
@@ -4009,7 +4012,6 @@ fn mpi_np1_sa_body_matches_rust_inner() {
             production_filter: nufor_core::ProductionFilter::Off,
         },
     };
-    let seed_ref = st_ref.clone();
     let mut dt_ref_last = 0.0;
     for _ in 0..nsteps {
         let dt = advance2d_sa_model_rk2(
@@ -4025,19 +4027,9 @@ fn mpi_np1_sa_body_matches_rust_inner() {
             110.4,
             tw,
             1,
-            None,
+            Some(&dist),
         )
         .unwrap();
-        // advance_turb is body-unaware (no solid parameter), so freeze solid
-        // cells to the seed here to mirror the fortran euler stage's solid masking
-        for (k, &is_solid) in mask.iter().enumerate().take(n) {
-            if is_solid {
-                st_ref.rho[k] = seed_ref.rho[k];
-                st_ref.mx[k] = seed_ref.mx[k];
-                st_ref.my[k] = seed_ref.my[k];
-                st_ref.e[k] = seed_ref.e[k];
-            }
-        }
         dt_ref_last = dt;
     }
     println!("rust sa body dt last: {dt_ref_last:.6e}");
@@ -4272,6 +4264,23 @@ fn mpi_np1_sa_body_matches_rust_inner() {
             );
         }
     }
+    // liveness: the turbulence plane has to have moved off its seed, or
+    // the gate would pass with the transport switched off.
+    let nt_seed = turb0.nu_tilde[0];
+    let nt_moved = (nt_mpi[0] - nt_seed).abs() / nt_seed.abs().max(1e-30);
+    assert!(
+        nt_moved > 1.0e-12,
+        "the sa transport did not change nu_tilde ({nt_moved:e}): the gate would be vacuous"
+    );
+    // bounded: the body-aware oracle collapses the bands to roundoff
+    // (worst 4.129e-15, far-field 2.611e-15, identical at np=1..5);
+    // the 1e-12 bound carries >=100x margin over the worst measured
+    // value. before the body-aware oracle the same measurement read
+    // 3.540e+01 off-body and 7.762e-02 far-field.
+    assert!(
+        worst <= 1.0e-12,
+        "the fortran eqair sa body lane diverged from the body-aware serial rust oracle: rel={worst:.3e}"
+    );
     nufor_core::ffi_mpi::mpi_shutdown();
 }
 

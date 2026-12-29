@@ -56,6 +56,7 @@ All rows = parity bugs caught by gates (not physics choices). Fixes in cited fil
 | pressure inversion bracket straddled fit blocks | bisection landed on the piecewise step | bracket inside a single fit block | shipped states round-trip at 0 ulp |
 | 2T lanes mapped ReservoirInflow to code 0 | inflow silently vanished; march still looked fine | map code 5; kernels already carried the ghosts | 2T/pg2t reservoir rows in matrix |
 | launcher probe required world size > 1 | np=1 fell to serial Rust; comparisons mixed implementations | probe launcher env vars | ffi_mpi.rs:2742 |
+| sa body gate ran the oracle body-unaware | flow crossed the unsealed body; off-body drift 3.54e+01, far-field 7.76e-02 | pass the wall distance fn to advance2d_sa_model_rk2; the oracle's euler wall pass + per-substage solid restore match the fortran lane's mirror-wall hllc + restore_eqair_solids | band collapse 3.54e+01 → 4.13e-15, gate bounded at 1e-12 |
 | Fortran fused multiply-add, Rust did not | last-bit mismatches across 4096-cell plane | `-ffp-contract=off` pinned in both configs | fortran/CMakeLists.txt:34 |
 | 2T reservoir y-momentum judged relative on a near-empty plane | metric measured emptiness, not agreement | absolute bound on my, relative elsewhere | my_abs_diff in gates.json |
 
@@ -80,7 +81,7 @@ Worst per-field rel diff/lane (same every np unless noted):
 | eqair euler, uniform | 0 (exact) | 1-5 | `mpi_np1_matches_rust_uniform_eqair` |
 | eqair laminar viscous | 5.24e-15 | 1-5 | `mpi_np1_visc_matches_rust` |
 | eqair SA RANS, perturbed | 8.52e-14 | 1-5 | `mpi_np1_sa_matches_rust` |
-| eqair SA body transport | report-only, see open items | 1-5 | `mpi_np1_sa_body_matches_rust` |
+| eqair SA body transport | 4.13e-15 | 1-5 | `mpi_np1_sa_body_matches_rust` |
 | capsule body, SA-regime field | 8.55e-15 | 1-5 | `mpi_np1_matches_rust_capsule` |
 | eqair reservoir inflow | 3.21e-16 | 1-5 | `mpi_eqair_reservoir_matches_rust` |
 | eqair SA reservoir | 1.91e-14 | 1-5 | `mpi_eqair_sa_reservoir_matches_rust` |
@@ -179,5 +180,5 @@ Axiym engine-cut lane (Rust, #31/#33): chemistry replication makes np>=2 net-neg
 ## Open items
 
 - PG body-viscous stencil: RESOLVED. Solid-restore convention gap. The Rust PG lane (`advance2d_model_visc_rk2`) never restored solids after the viscous add, so body-wall shear momentum sat in the solid cells and the stage-2 euler entry captured it, feeding body-adjacent fluid cells. Fortran `restore_pg_solids` and the SA lane already zeroed solids after each viscous add; the PG lane now does the same. Residual 1.45e-7 → 1.29e-15, gate tightened 1e-7 → 1e-12.
-- SA body transport: report-only (Fortran reads body mask, Rust `advance_turb` doesn't → band cells diverge legitimately). Bands in gates.json (off-body 35.4, far-field 0.0776); no bound until transport gap understood. Rule: report before bound.
+- SA body transport: RESOLVED. Contract mismatch, now closed. The body-awareness does not live in the sa transport at all: `sa_transport_slab` (Fortran) and `advance_turb` (Rust) both take no mask; it rides in the stages around them. The Fortran lane seals body faces with the mirror-wall hllc and restores solids per substage (`euler2d_step_rk2` + `restore_eqair_solids`); the serial Rust oracle does the same through its `wall` parameter (`advance2d_model_capped` wall pass + `restore_solids`). The report-only gate had been running the oracle with `wall=None` and hand-freezing solids to the seed, so the flow crossed an unsealed body and the solid momentum convention diverged. Handing the oracle the same distance function collapses the bands to roundoff: off-body 3.54e+01 → 4.13e-15, far-field 7.76e-02 → 2.61e-15, identical at np=1..5. Gate now bounded at 1e-12 (≥100x margin over the worst measured value), with a liveness check so the transport cannot pass vacuously.
 - O-grid (`sphere-cone-o-grid`): no MPI lane. The runner guard stands non-root ranks down with a notice (one writer; np field byte-identical to serial, gate `mpi_cli_ogrid_guard.rs`). Future MPI work validates against the curv-axi-twin record (`cases/curv-axi-twin`).
