@@ -3695,6 +3695,13 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
     if mpi_launched()
         && mpi_euler_lane
         && planar_cut.is_none()
+        // the two-temperature eos carries a live vibrational field the
+        // perfect-gas kernel drops, and it has its own mpi lane below;
+        // inviscid park2t must reach it, so the generic perfect lane skips
+        // it. viscous / turbulent park2t stays here until a viscous
+        // two-temperature kernel exists.
+        && !(matches!(cfg.physics.eos, nufor_config::Eos::Park2t)
+            && cfg.physics.mu.map_or(true, |m| m == 0.0))
         && (cfg.physics.mu.map_or(true, |m| m == 0.0) || visc_lam || rans_sa)
     {
         let is_root = mpi_rank().unwrap_or(0) == 0;
@@ -3978,6 +3985,15 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
     // core plus the landau-teller substep on the post-march state, driven by
     // nufor_core::ffi_mpi::march_pg2t2d_mpi.
     if mpi_launched() && matches!(cfg.physics.eos, nufor_config::Eos::Park2t) {
+        // the pg2t kernel is inviscid (scalar cell widths, no viscous term);
+        // routing keeps viscous park2t on the generic lane above, so this
+        // guard is belt-and-suspenders: a viscous case landing here would
+        // silently drop the viscous flux, which is worse than refusing.
+        if cfg.physics.mu.is_some_and(|m| m > 0.0) {
+            eprintln!("mpi park2t lane is inviscid only; set mu=0 for mpirun");
+            mpi_shutdown();
+            return 2;
+        }
         let is_root = mpi_rank().unwrap_or(0) == 0;
         let model_perfect = ThermoModel::Perfect { gamma };
         let mut solid_mask = vec![false; g.nx * g.ny];
