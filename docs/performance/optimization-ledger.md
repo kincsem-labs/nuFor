@@ -144,6 +144,26 @@ identical at the CLI lane guards); scaling is the perf property and it caps
 here. Cross-ref: [[research/mpi-hardening|mpi hardening]] finding 5
 records the plateau as not actionable at hardening budget.
 
+**grid-size check** (2026-12-30, receipt
+`cases/mpi-hardening/receipts/scaling-body-large.json`). The station probe
+regrown to 640x352 under the same body-lane physics and final_time 0.004.
+1100 steps, double the baseline count, because dx halves under the same
+CFL. np=8 slabs widen to 80 columns with the halo unchanged at 2 columns
+per side, so the halo-to-march ratio halves if halos are what bind.
+
+| ranks | 320x176 speedup | 640x352 speedup |
+|------:|----------------:|----------------:|
+|     2 |            1.82 |            1.69 |
+|     4 |            2.17 |            2.00 |
+|     8 |            1.64 |            1.67 |
+
+Verdict: speedup did not improve with grid size. np=8 still loses to np=4
+at both sizes and the plateau stays near 2x. The wider-slab cure is not
+supported by this measurement; the wall reads as bandwidth, not slab
+width. A same-binary 320x176 control the same day reads 1.86/2.36/1.82x,
+within spread of the committed baseline, so the flat result is not host
+drift.
+
 ## Template
 
 - **date**

@@ -1,0 +1,54 @@
+{
+  "binary": "/home/ebarleb/Bots/nuFor-requiem/target/release/nufor",
+  "ranks": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "repeats": 3,
+  "lanes": {
+    "body": {
+      "final_time": "0.004",
+      "rows": [
+        {
+          "ranks": 1,
+          "steps": [
+            1100
+          ],
+          "best_s": 292.744,
+          "median_s": 294.878,
+          "speedup": 1.0
+        },
+        {
+          "ranks": 2,
+          "steps": [
+            1100
+          ],
+          "best_s": 172.797,
+          "median_s": 175.258,
+          "speedup": 1.694
+        },
+        {
+          "ranks": 4,
+          "steps": [
+            1100
+          ],
+          "best_s": 146.185,
+          "median_s": 159.901,
+          "speedup": 2.003
+        },
+        {
+          "ranks": 8,
+          "steps": [
+            1100
+          ],
+          "best_s": 174.957,
+          "median_s": 180.166,
+          "speedup": 1.673
+        }
+      ]
+    }
+  },
+  "note": "640x352 probe (2x the 320x176 station grid), same body-lane physics as scaling-body.json: euler_2d eqair gamma 1.4, sphere r=2.0 cx=6.0 cy=0.0, domain x -2..36, y -13..13, cfl 0.5, muscl, hllc, threads=1, final_time 0.004. 1100 steps (dx halves vs the 320x176 probe, so the CFL step count roughly doubles; the baseline row is 547 steps). np=8 slabs widen to 80 columns; halo stays 2 columns per side. Host: same 4-core box as Entry 4 (i7-7700T, 8 hardware threads), OpenMPI 5.0.9, loadavg 0.7-1.0 throughout, no other march, bench under nice -19; no run contended, no re-run needed. np=4 best/median spread 146.2/159.9 s. Same-binary 320x176 control measured the same session (scratch, not committed): 36.14/19.38/15.31/19.88 s best = 1.00/1.86/2.36/1.82x, so the 640x352 speedups are not host drift vs the committed baseline."
+}

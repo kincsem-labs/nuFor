@@ -26,3 +26,7 @@ ed8f9ce9d45fe407de5d303ba1837c71  comb20-np4.log
 b7c8bbfc2f88cf8fa03c285021467951  combustion-bug-fields.json
 a3d61888c9593c6472d2270473ae4f33  prefix-np1.log
 09af78c9e848e1f86a875bc4832bc89c  scaling-body.json
+# scaling-body-large.json (2026-12-30, branch worker/requiem/scaling-grid-check):
+#   grid-size check of the entry-4 plateau; tools/bench_mpi.py, body lane,
+#   640x352 probe, 3 repeats, ranks 1/2/4/8, nice -19, head 34cdf77 binary.
+e2b5abec2a978570ea549a053dcb2f86  scaling-body-large.json
