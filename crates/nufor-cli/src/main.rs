@@ -3317,7 +3317,7 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
                     return 0;
                 }
                 println!(
-                    "case {} ({}) [mpi comb li2004]\nthin: 2d, {}x{}\nsteps: {}\ntime: {:.4}\nwall: {:.3}s",
+                    "case {} ({}) [mpi comb li2004]\nthink: 2d, {}x{}\nsteps: {}\ntime: {:.4}\nwall: {:.3}s",
                     cfg.metadata.name, path, g.nx, g.ny, steps, t, wall
                 );
                 let rc = write_case_vtk2d_model(
@@ -3440,7 +3440,7 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
                     return 0;
                 }
                 println!(
-                    "case {} ({}) [mpi park5]\nthin: 2d, {}x{}\nsteps: {}\ntime: {:.4}\nwall: {:.3}s",
+                    "case {} ({}) [mpi park5]\nthink: 2d, {}x{}\nsteps: {}\ntime: {:.4}\nwall: {:.3}s",
                     cfg.metadata.name, path, g.nx, g.ny, steps, t, wall
                 );
                 let rc = write_case_vtk2d_model(
@@ -3639,7 +3639,7 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
                 String::new()
             };
             println!(
-                "case {} ({}) [mpi cut]\nthin: 2d, {}x{}\nsteps: {}\ntime: {:.4}\nwall: {:.3}s{}",
+                "case {} ({}) [mpi cut]\nthink: 2d, {}x{}\nsteps: {}\ntime: {:.4}\nwall: {:.3}s{}",
                 cfg.metadata.name, path, g.nx, g.ny, steps, t, wall, residual_lines
             );
             let rc = write_case_vtk2d_model(path, &cfg.metadata.name, &g, &st, model, None, None);
@@ -4016,7 +4016,7 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
                     return 0;
                 }
                 println!(
-                    "case {} ({}) [mpi park2t]\nthin: 2d, {}x{}\nsteps: {}\ntime: {:.4}\nwall: {:.3}s",
+                    "case {} ({}) [mpi park2t]\nthink: 2d, {}x{}\nsteps: {}\ntime: {:.4}\nwall: {:.3}s",
                     cfg.metadata.name, path, g.nx, g.ny, mr.steps, t, wall
                 );
                 let rc = write_case_vtk2d_model(
