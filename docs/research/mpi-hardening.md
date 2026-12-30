@@ -135,7 +135,7 @@ and GRIP behaviour resolved first.
 
 - No planar MPI combustion kernel: measured and rejected above (the annular kernel's per-step cost on combustion states is 30-2000x the serial planar lane, and no committed planar case is close to a size where serial hurts); also new Fortran surface outside a hardening budget, with no annular-combustion case in-repo to regress against.
 - No annular-combustion regression case: the lane's CI oracle is the axi serial march (`advance2d_combustion_axi_rk2`); adding a committed annular case is a commissioned rung of its own.
-- Viewer spawn gating (finding 3) and the thin/think marker (finding 4): recorded, not shipped.
+- Viewer spawn gating (finding 3) and the thin/think marker (finding 4): recorded, not shipped at the time; both are now closed. Viewer spawn is gated rank-0 via #84 (d993fc2), and the marker was unified to `think:` by 711cfdc6, this branch's lead commit.
 - The pre-fix blow-up's 588x peak-pressure figure quoted in earlier audit notes was superseded by the direct field readout in `combustion-bug-fields.json` (5.87e8 Pa vs 2.24e4 Pa at 20 steps); the earlier figure came from a different step count and is not cited here.
 
 ## Verification
