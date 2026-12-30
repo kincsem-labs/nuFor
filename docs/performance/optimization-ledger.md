@@ -103,6 +103,47 @@ but this is a memory-bound kernel family on a power-limited 4-core desktop:
 expect ~1.4x on fine grids, ~1.0x on medium ones, and nothing under
 background load. Set `threads = 4` only for long fine-grid marches.
 
+## Entry 4 - MPI lanes: x-slab decomposition
+
+**date** 2026-12-30
+
+**change** MPI decomposition landed under the Fortran euler core (195b566):
+column slabs along x, 2 ghost columns per side, halo exchange and the
+global-CFL reduce in Fortran, Rust the front door. Lanes since entry 3:
+viscous and two-temperature (6678968, d051c2c, 88b5e04), annular 9-species
+combustion (7d4cec9; planar routed off the annular-only kernel by #68),
+spray gated single-rank (#82), curvilinear o-grid x-slab (#88).
+
+**platform** the same 4-core box as entries 2-3 (i7-7700T, 8 hardware
+threads), release build, OpenMPI 5.0.9 (`mpirun --version`).
+
+**method** `tools/bench_mpi.py` idiom: march `wall:` line only, every rank
+count incl. np=1 under mpirun with `NFOR_MPI=1` so all rows take the Fortran
+path, 3 repeats, ranks 1/2/4/8, 320x176 station probe, final_time 0.004.
+Receipt `cases/mpi-hardening/receipts/scaling-body.json` (body lane, 547
+steps), committed with #68, 2026-12-25. The euler/viscous/sa probes are
+degenerate at this final_time (uniform inflow is already steady), so the
+body lane is the committed row.
+
+**measured**
+
+| ranks | wall s (best of 3) | speedup |
+|------:|-------------------:|--------:|
+|     1 |              36.50 |    1.00 |
+|     2 |              20.06 |    1.82 |
+|     4 |              16.81 |    2.17 |
+|     8 |              22.23 |    1.64 |
+
+**verdict** PASS with caveat. Strong scaling plateaus near 2x at station
+size: np=4 hits 2.17x, np=8 loses to it because 40-column slabs put halo
+exchange above march cost. Same bandwidth ceiling as entry 2's threading;
+the cure (wider slabs, bigger grids, comm-compute overlap) is a kernel
+change. The correctness property is parity with the serial march at every
+rank count (`cases/mpi-parity/gates.json`: 245 checks, np=1..5; byte-
+identical at the CLI lane guards); scaling is the perf property and it caps
+here. Cross-ref: [[research/mpi-hardening|mpi hardening]] finding 5
+records the plateau as not actionable at hardening budget.
+
 ## Template
 
 - **date**
@@ -115,5 +156,6 @@ background load. Set `threads = 4` only for long fine-grid marches.
 ## See also
 
 - [[numerics/parallel/threading|Threading]]
+- [[numerics/parallel/mpi|MPI]]
 - [[numerics/foundations/memory-layout|Memory layout]]
 - [[numerics/3d/solver|3D solver]]
