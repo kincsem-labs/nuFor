@@ -3692,6 +3692,25 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
     // took the windowed rust lane above; a form it does not serve yet
     // falls to the serial rank-0 march below rather than marching a
     // staircase under an mpi label.
+    //
+    // viscous / turbulent park2t is refused here rather than marched on the
+    // generic perfect-gas lane: that lane has no Landau-Teller substep, so
+    // it would drop the vibrational relaxation the serial park2t march runs
+    // every step — a silent physics divergence. a viscous two-temperature
+    // kernel does not exist yet; refusing loudly beats marching half the
+    // scheme under an mpi label (the cut lane's park2t refusal, above, is
+    // the same contract).
+    if mpi_launched()
+        && matches!(cfg.physics.eos, nufor_config::Eos::Park2t)
+        && cfg.physics.mu.is_some_and(|m| m > 0.0)
+    {
+        eprintln!(
+            "the mpi lane does not serve viscous / turbulent park2t yet; \
+             set mu=0 for the inviscid two-temperature lane, or run serial"
+        );
+        mpi_shutdown();
+        return 1;
+    }
     if mpi_launched()
         && mpi_euler_lane
         && planar_cut.is_none()
