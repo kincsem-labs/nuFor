@@ -1,0 +1,53 @@
+{
+  "binary": "/home/ebarleb/Bots/nuFor-requiem/target/release/nufor",
+  "ranks": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "repeats": 3,
+  "lanes": {
+    "body": {
+      "final_time": "0.004",
+      "rows": [
+        {
+          "ranks": 1,
+          "steps": [
+            547
+          ],
+          "best_s": 36.03,
+          "median_s": 36.273,
+          "speedup": 1.0
+        },
+        {
+          "ranks": 2,
+          "steps": [
+            547
+          ],
+          "best_s": 19.491,
+          "median_s": 19.521,
+          "speedup": 1.849
+        },
+        {
+          "ranks": 4,
+          "steps": [
+            547
+          ],
+          "best_s": 15.628,
+          "median_s": 15.865,
+          "speedup": 2.305
+        },
+        {
+          "ranks": 8,
+          "steps": [
+            547
+          ],
+          "best_s": 19.995,
+          "median_s": 21.174,
+          "speedup": 1.802
+        }
+      ]
+    }
+  }
+}

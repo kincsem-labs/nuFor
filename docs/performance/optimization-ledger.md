@@ -164,6 +164,103 @@ width. A same-binary 320x176 control the same day reads 1.86/2.36/1.82x,
 within spread of the committed baseline, so the flat result is not host
 drift.
 
+## Entry 5 - fused tgas1 pressure+sound closure
+
+**date** 2026-12-31
+
+**change** the face-closure evaluation gained a fused single-lookup
+function: `tgas1_p_a_at(rho, e) -> (p, a)` in `fortran/api/nufoeqair.f90`,
+which evaluates the guard, the two log10 normalizations and
+`gamm_and_partials_tgas1` ONCE per face and then evaluates BOTH tails
+(pressure and sound speed) off the same gamma partials. The split
+`tgas1_pressure_at` and `tgas1_sound_at` are kept (other callers may use
+them); the two face-eval call sites (`fortran/api/nuforfluxes.f90`
+y-sweep, `fortran/api/nuforsolver2d.f90` x-sweep) now call the fused
+function once per face instead of calling the two split functions
+back-to-back on the same (rho, e). This mirrors the Rust core's fused
+`eqair_cea::p_a_at` single-lookup (crates/nufor-core/src/eqair_cea.rs),
+which has shipped the same fusion for the serial lanes.
+
+**platform** the same 4-core box as entries 2-4 (i7-7700T, 8 hardware
+threads), release build (`cargo +1.100.0 build --release`), OpenMPI 5.0.9.
+
+**method** same-box A/B against the split baseline, both revisions built
+fresh in one session and the runs interleaved to cancel host drift. The
+`tools/bench_mpi.py` idiom: march `wall:` line only, body lane (sphere,
+eqair euler, 320x176), final_time 0.004, 547 steps, ranks 1/2/4/8, 3
+repeats, `nice -19`. Receipts:
+`cases/perf-profile/wall-matrix-body-{split,split2,fused,fused2}.json`
+(two independent measurement sessions). Profile:
+`perf record -e task-clock -F 199 --call-graph dwarf,8192` over the full
+np=8 mpirun tree on both builds; bucket split via
+`cases/perf-profile/classify_perf.py`, receipts
+`cases/perf-profile/closure-fusion-np8-{split,fused}.json`. The split
+profile reproduces the 2026-12-31 perf-profile FINDINGS.md np=8 numbers
+(`__log10_finite` 21.34% children).
+
+**measured**
+
+Wall, body lane, best of 3, two independent interleaved sessions. Each
+cell is the same-session split vs fused best-of-3, so the delta cancels
+host drift. Fused wins in all 8 rank-cells; the np=8 row is the noisiest
+(8 ranks oversubscribe 4 physical cores), so its two sessions bracket a
+wider range and the honest np=8 claim is "7-20% faster, direction
+certain, magnitude session-dependent":
+
+| ranks | split s (ses1 / ses2) | fused s (ses1 / ses2) | fused vs split (ses1 / ses2) |
+|------:|:---------------------:|:---------------------:|:----------------------------:|
+|     1 |     36.11 / 37.13     |     29.12 / 29.16     |      -19.3% / -21.5%       |
+|     2 |     19.49 / 20.23     |     15.90 / 16.10     |      -18.4% / -20.4%       |
+|     4 |     14.57 / 16.96     |     13.35 / 13.63     |       -8.4% / -19.6%       |
+|     8 |     20.65 / 21.58     |     19.18 / 17.26     |       -7.1% / -20.0%       |
+
+The separation holds at every rank count: the WORST fused run beats the
+BEST split run (np=1: 29.16 < 36.11; np=2: 16.10 < 19.49; np=4: 13.63 <
+14.57; np=8: 19.18 < 20.65), so the win is not a within-session artifact
+even where the cross-session spread is wide. The residual spread is host
+noise at np>=4, where 8 ranks oversubscribe 4 physical cores; np=1 and
+np=2 are tight across sessions because the closure is the dominant share
+there and communication is smallest.
+
+np=8 profile, both builds (`task-clock:u` over the mpirun tree):
+
+| metric | split | fused |
+|--------|------:|------:|
+| `__log10_finite` children share | 21.34% | 13.68% |
+| eqair closure family share (any-frame) | 33.5% | 23.7% |
+| total march user CPU | 103.5 s | 80.8 s |
+| local stencil share | 62.4% | 56.9% |
+
+The split build shows the duplicate as predicted: `tgas1_pressure_at`
+and `tgas1_sound_at` each call `__log10_finite` on the same face state
+(perf-report-np8.txt callers 3.40% + 3.24% + 13.87% self). The fused
+build collapses both into `tgas1_p_a_at` (15.10% children) and the
+compiler had NOT common-subexpression-eliminated the duplicate log10, so
+the fusion is a real kernel change, not a no-op.
+
+Bit-identity: the fused march is byte-identical to the split march. The
+body case (547 steps) and the eqair-heavy aeroshell-capsule-trim case
+(1804 steps) were marched under both builds with `restart_out`; the
+NUF2 restart files are byte-identical (`cmp`), all four conserved planes
+(rho, mx, my, e) show max absolute and relative delta 0.0 under the
+restart-plane reader idiom of
+`crates/nufor-cli/tests/mpi_cli_parity.rs`, the VTK field output is
+byte-identical, and the run-log lines match exactly except the wall
+figure. Aeroshell wall: 235.0 s split vs 195.6 s fused (-16.8%).
+
+**verdict** PASS. The fusion converts the dominant kernel family into a
+single lookup: the eqair closure was 33.5% of np=8 march user CPU before
+and 23.7% after, and the wall drops 7-20% at every rank count (the gain
+is largest at np=1-2 where the closure is the biggest share and
+communication is smallest). The result is bit-identical to the split
+calls on both the body and the aeroshell cases, so this is a pure
+kernel-cost change with no numeric surface. The np=8 wall gain is smaller
+than np=1 because the np=8 march is partly bound by the chunked-body
+transport protocol (22-28% of march CPU), which the fusion does not
+touch; the closure share still drops there (33.5% -> 23.7%). Entry 4's
+halo-explanation of the np=8 plateau is not confirmed by this; the
+remaining np=8 cost sits in transport, not the closure.
+
 ## Template
 
 - **date**

@@ -5,7 +5,7 @@ module nuforfluxes
   use iso_fortran_env, only: real64
   use nufor_mpi, only: decomp_t
   use nuforfaces, only: DP => DP, MAXN, face_l, face_r, face_e_l, face_e_r, face_a_l, face_a_r, face_p_l, face_p_r, slope
-  use nufoeqair, only: tgas1_pressure_at, tgas1_sound_at
+  use nufoeqair, only: tgas1_p_a_at
   use nuforriemann, only: hllc_face_x
   use nuforboundary, only: bc_ghost
   implicit none
@@ -84,6 +84,7 @@ contains
     real(DP) :: pad(MAXN)
     real(DP) :: eip(MAXN)
     real(DP) :: dm, dp_, fm, fmx, fmy, fe
+    real(DP) :: pa(2)
     real(DP) :: res_rho_w, res_u_w, res_c_w, res_rho_e, res_u_e, res_c_e
     logical :: res_w, res_e
     integer :: i, f, var
@@ -221,13 +222,17 @@ contains
     ! hllc per face: tgas1 face p/a from the reconstructed closure
     ! states, then the riemann flux into this row's fx slice.
     do f = 1, nx_l+1
-      face_p_l(f) = tgas1_pressure_at(face_l(1,f), face_e_l(f))
+      ! one fused closure eval per face state: p and a come off the same
+      ! log10 pair + region search (bit-identical to the split calls)
+      pa = tgas1_p_a_at(face_l(1,f), face_e_l(f))
+      face_p_l(f) = pa(1)
+      face_a_l(f) = pa(2)
+      pa = tgas1_p_a_at(face_r(1,f), face_e_r(f))
+      face_p_r(f) = pa(1)
+      face_a_r(f) = pa(2)
+      ! rust's f64::max(NaN, 1e-12) = 1e-12; floor sentinels explicitly here
       if (face_p_l(f) < 0.0_DP .or. face_p_l(f) /= face_p_l(f)) face_p_l(f) = 1.0e-12_DP
-      face_p_r(f) = tgas1_pressure_at(face_r(1,f), face_e_r(f))
       if (face_p_r(f) < 0.0_DP .or. face_p_r(f) /= face_p_r(f)) face_p_r(f) = 1.0e-12_DP
-      face_a_l(f) = tgas1_sound_at(face_l(1,f), face_e_l(f))
-      face_a_r(f) = tgas1_sound_at(face_r(1,f), face_e_r(f))
-      ! rust's f64::max(NaN, 1e-12) = 1e-12; floor NaN explicitly here
       if (face_a_l(f) /= face_a_l(f)) face_a_l(f) = 1.0e-12_DP
       if (face_a_r(f) /= face_a_r(f)) face_a_r(f) = 1.0e-12_DP
       call hllc_face_x(face_l(1,f), face_l(2,f), face_l(3,f), face_p_l(f), &

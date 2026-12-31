@@ -1,0 +1,53 @@
+{
+  "binary": "/home/ebarleb/.hermes/profiles/nufor/cache/scratch/nufor-fused",
+  "ranks": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "repeats": 3,
+  "lanes": {
+    "body": {
+      "final_time": "0.004",
+      "rows": [
+        {
+          "ranks": 1,
+          "steps": [
+            547
+          ],
+          "best_s": 29.158,
+          "median_s": 29.34,
+          "speedup": 1.0
+        },
+        {
+          "ranks": 2,
+          "steps": [
+            547
+          ],
+          "best_s": 16.102,
+          "median_s": 16.954,
+          "speedup": 1.811
+        },
+        {
+          "ranks": 4,
+          "steps": [
+            547
+          ],
+          "best_s": 13.634,
+          "median_s": 14.145,
+          "speedup": 2.139
+        },
+        {
+          "ranks": 8,
+          "steps": [
+            547
+          ],
+          "best_s": 17.264,
+          "median_s": 18.888,
+          "speedup": 1.689
+        }
+      ]
+    }
+  }
+}

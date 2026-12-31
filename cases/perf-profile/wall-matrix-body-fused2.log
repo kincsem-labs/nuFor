@@ -1,0 +1,5 @@
+body np=1: steps [547] best 29.158s median 29.340s speedup 1.00x
+body np=2: steps [547] best 16.102s median 16.954s speedup 1.81x
+body np=4: steps [547] best 13.634s median 14.145s speedup 2.14x
+body np=8: steps [547] best 17.264s median 18.888s speedup 1.69x
+wrote cases/perf-profile/wall-matrix-body-fused2.json
