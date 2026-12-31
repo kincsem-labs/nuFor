@@ -5,15 +5,15 @@
 //! why this file exists
 //! ====================
 //! the dispatch in `run_case_2d` / `run_case_axi` routes a case to a parallel
-//! lane on (eos, viscosity mu, turbulence, cut, mesh). pr #96 (open, not yet
-//! merged) targets one silent divergence in this class: a viscous
-//! two-temperature case (eos = park2t, mu > 0) falls through to the generic
-//! perfect-gas lane, which has no Landau-Teller vibrational substep, so it
-//! marches WITHOUT the physics the serial park2t march runs every step. until
-//! #96 merges the defect is LIVE on main, and nobody caught the class because
-//! no test pinned which combos the mpi lane serves versus refuses. this file
-//! is that fence: every combo below pins the observed contract at `mpirun -np
-//! 2`, so the class cannot ship silent again.
+//! lane on (eos, viscosity mu, turbulence, cut, mesh). pr #96 (merged, main
+//! 878b40c) fixed one silent divergence in this class: a viscous
+//! two-temperature case (eos = park2t, mu > 0) used to fall through to the
+//! generic perfect-gas lane, which has no Landau-Teller vibrational substep,
+//! so it marched WITHOUT the physics the serial park2t march runs every step.
+//! #96 now refuses that combo at the dispatch instead. nobody caught the
+//! class because no test pinned which combos the mpi lane serves versus
+//! refuses; this file is that fence: every combo below pins the observed
+//! contract at `mpirun -np 2`, so the class cannot ship silent again.
 //!
 //! the contract has three shapes, and the tests keep them apart:
 //!
@@ -21,21 +21,28 @@
 //!   its space on purpose: the generic lane prints a bare `[mpi]`, so a
 //!   marker-less match would not prove the dedicated lane ran.
 //! - REFUSED: nonzero exit plus a refusal message on stderr. the run says no
-//!   instead of pretending.
+//!   instead of pretending. two refusal depths exist and the pins name the
+//!   exit code: the dispatch guard (exit 1, after the case loads) and case
+//!   validation (exit 2, before any lane sees the case).
 //! - FALLBACK: exit 0 but a loud notice and the serial rank-0 march. served in
 //!   the sense that the run completes, but NOT on an mpi lane; the notice is
 //!   the proof it did not claim a parallel lane it did not use.
 //!
-//! KNOWN ISSUES (silent divergence, see findings below)
-//! ====================================================
-//! two combos are SERVED on the WRONG physics lane: the run exits 0 on the
-//! generic `[mpi]` lane while the case's two-temperature physics is dropped.
-//! they are pinned as current behavior with a `KNOWN-ISSUE` label, NOT fixed
-//! here (tests-only lane, zero production diff). pr #96 (open) flips the first
-//! to a refusal; when it merges, the matching pin flips with it.
+//! post-#96 state: no KNOWN-ISSUE rows remain
+//! ==========================================
+//! this fence originally carried two silent-divergence pins (viscous park2t,
+//! park2t + sa): both were served on the generic `[mpi]` lane with the
+//! two-temperature physics dropped. #96's dispatch guard now refuses both, and
+//! both pins are refusal assertions below. the question #96 left open — what
+//! park2t + sa does with mu = 0 — is measured here too: the rans_2d_sa forms
+//! never reach a lane at all (case validation requires mu present and
+//! positive for rans_2d_sa), and the one constructible mu-free form (a
+//! [physics.turbulence] block on an inviscid park2t case) rides the dedicated
+//! park2t lane with the sa request inert — identically to the serial march, so
+//! it is not an mpi-vs-serial divergence and carries no KNOWN-ISSUE label.
 //!
-//! findings: combo -> served / refused / known-issue (measured at mpirun -np 2)
-//! ============================================================================
+//! findings: combo -> served / refused (measured at mpirun -np 2, post-#96)
+//! =========================================================================
 //!
 //! | combo                              | verdict        | evidence                |
 //! |------------------------------------|----------------|-------------------------|
@@ -43,10 +50,16 @@
 //! | perfect, mu > 0 (viscous)          | SERVED  [mpi]  | dedicated viscous kernel|
 //! | perfect, sa turbulence             | SERVED  [mpi]  | dedicated sa kernel     |
 //! | park2t, mu = 0 (inviscid 2t)       | SERVED [mpi park2t] | dedicated two-t lane|
-//! | park2t, mu > 0 (viscous 2t, #96)   | KNOWN-ISSUE    | served on generic [mpi],|
-//! |                                    | (silent diverg.)| no Landau-Teller substep|
-//! | park2t, sa turbulence              | KNOWN-ISSUE    | same class as #96:      |
-//! |                                    | (silent diverg.)| served on generic [mpi]|
+//! | park2t, mu > 0 (viscous 2t, #96)   | REFUSED exit 1 | "does not serve viscous |
+//! |                                    |                | / turbulent park2t"     |
+//! | park2t, sa (mu > 0, #96)           | REFUSED exit 1 | same guard: it catches  |
+//! |                                    |                | mu > 0 park2t any turb  |
+//! | park2t, sa, mu = 0                 | REFUSED exit 2 | validation: physics.mu  |
+//! |                                    |                | must be > 0             |
+//! | park2t, sa, mu unset               | REFUSED exit 2 | validation: physics.mu  |
+//! |                                    |                | is required (rans_2d_sa)|
+//! | park2t, turb block, mu unset       | SERVED [mpi park2t] | sa request inert; same  |
+//! |                                    |                | on serial, not a split  |
 //! | park5, body                        | SERVED [mpi park5] | rank-invariance lane, not serial parity |
 //! | eqair, inviscid                    | SERVED  [mpi]  | eqair kernel            |
 //! | cut, perfect, inviscid             | SERVED  [mpi cut]  | windowed cut lane|
@@ -58,10 +71,16 @@
 //! |   = even_odd                       |                | serves the serial ... only" |
 //! | engine cut (axi combustion + cut)  | SERVED axisymmetric-mpi-cut | windowed split-merge lane |
 //!
-//! the KNOWN-ISSUE rows are the manager's triage list: they are the #96 class
-//! still live on main (pr #96 is open, not merged). a later fix flips their
-//! assertions from "served on the wrong lane" to "refused"; until then the
-//! fence documents the defect instead of hiding it.
+//! the mu = 0 park2t + sa rows answer the question #96 left open. rans_2d_sa
+//! validation requires mu present and positive, so "park2t + sa with mu = 0"
+//! cannot be expressed as a rans case at all: both mu forms are refused at
+//! config load, before any lane dispatch. the one form that does reach a lane
+//! is a [physics.turbulence] block on an inviscid (mu-free) park2t case: it
+//! rides the dedicated park2t lane, and the sa request is inert because a
+//! turbulence state is only built when mu > 0 — the serial march ignores the
+//! same block identically, so there is no mpi-vs-serial divergence to pin. a
+//! future change that starts honoring (or differently ignoring) a mu-free
+//! turbulence block must flip this pin.
 //!
 //! every test that invokes mpirun is `#[ignore]`d: bare `cargo test` has no
 //! mpirun on the path, so the suite skips them and they run via the mpi gate
@@ -136,6 +155,14 @@ const N_CUT_PARK2T: &str = "does not serve the park two-temperature eos";
 const N_CUT_VISC: &str = "serves the inviscid form only";
 const N_FALLBACK: &str = "falling back to the serial rank-0 march";
 const N_SA_FILTER: &str = "sa_production_filter serves the serial";
+/// #96's dispatch guard (merged): viscous / turbulent park2t is refused
+/// before any lane claims it, instead of marching on the generic lane with
+/// the Landau-Teller substep dropped.
+const N_PARK2T_VISC: &str = "does not serve viscous / turbulent park2t";
+/// case-validation refusals (exit 2, before dispatch): rans_2d_sa requires a
+/// positive mu. "mu = 0" and "mu unset" are distinct validation failures.
+const N_MU_POSITIVE: &str = "physics.mu must be > 0";
+const N_MU_REQUIRED: &str = "physics.mu is required";
 
 /// the cut-lane body: a diamond whose faces the embedded boundary resolves.
 const CUT_BODY: &str = "\
@@ -157,6 +184,19 @@ type = \"polygon\"
 verts = [[0.000750, 0.099995], [0.050000, 0.080000], [0.100000, 0.045000], [0.165000, 0.100000], [0.000000, 0.100000]]
 ";
 
+/// how the [physics] mu key is emitted for one combo. the dispatch keys the
+/// viscosity routing on it: absent or zero means the inviscid form, positive
+/// means the viscous or rans lane.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Mu {
+    /// no mu key (euler ignores it)
+    Absent,
+    /// mu = 1.716e-5, the value the served viscous / sa combos use
+    Positive,
+    /// mu = 0.0, the explicit-zero form; validation rejects it for rans_2d_sa
+    Zero,
+}
+
 /// the knob set that selects one dispatch combo. every field maps to a axis
 /// the dispatcher reads: eos, viscosity, turbulence, cut, mesh.
 struct Opts {
@@ -164,8 +204,11 @@ struct Opts {
     equations: &'static str,
     eos: &'static str,
     gas: &'static str,
-    mu: bool,
+    mu: Mu,
     turbulence: bool,
+    /// emit the [physics.turbulence] block without the sa combo's duct
+    /// boundaries / time window: the inert-block probe on an inviscid case.
+    turb_block: bool,
     sa_filter: bool,
     cut: bool,
     body_sphere: bool,
@@ -179,8 +222,9 @@ impl Default for Opts {
             equations: "euler_2d",
             eos: "perfect",
             gas: "air",
-            mu: false,
+            mu: Mu::Absent,
             turbulence: false,
+            turb_block: false,
             sa_filter: false,
             cut: false,
             body_sphere: false,
@@ -216,10 +260,12 @@ fn case_toml(o: &Opts) -> String {
     if o.eos == "park2t" || o.eos == "park5" {
         s.push_str(&format!("gas = \"{}\"\n", o.gas));
     }
-    if o.mu || o.turbulence {
-        s.push_str("mu = 1.716e-5\npr = 0.72\n");
+    match o.mu {
+        Mu::Absent => {}
+        Mu::Positive => s.push_str("mu = 1.716e-5\npr = 0.72\n"),
+        Mu::Zero => s.push_str("mu = 0.0\npr = 0.72\n"),
     }
-    if o.turbulence {
+    if o.turbulence || o.turb_block {
         s.push_str("wall_temperature = 0.0\n\n");
         s.push_str("[physics.turbulence]\n");
         s.push_str("nu_tilde_inf = 3.0e-6\npr_t = 0.9\n");
@@ -401,6 +447,29 @@ fn assert_refused(o: &Opts, refusal: &str) {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// a refused combo at a pinned exit code: the refusal fragment on stderr and
+/// no lane marker on stdout (the run said no before claiming any lane).
+fn assert_refused_exact(o: &Opts, code: i32, refusal: &str) {
+    let (dir, stdout, stderr, got) = march(o, 2);
+    assert_eq!(
+        got,
+        Some(code),
+        "{}: refused combo must exit {code} (got {got:?})\nstdout: {stdout}\nstderr: {stderr}",
+        o.name
+    );
+    assert!(
+        stderr.contains(refusal),
+        "{}: refused combo must print `{refusal}` on stderr\nstdout: {stdout}\nstderr: {stderr}",
+        o.name
+    );
+    assert!(
+        !stdout.contains(M_GENERIC) && !stdout.contains(M_PARK2T),
+        "{}: a refused combo must not claim any lane marker\nstdout: {stdout}",
+        o.name
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 // ---------------------------------------------------------------------------
 // served combos
 // ---------------------------------------------------------------------------
@@ -424,7 +493,7 @@ fn perfect_inviscid_is_served_on_the_generic_lane() {
 fn perfect_viscous_is_served_on_the_generic_lane() {
     let o = Opts {
         name: "perfect-viscous",
-        mu: true,
+        mu: Mu::Positive,
         ..Default::default()
     };
     assert_served(&o, M_GENERIC);
@@ -438,7 +507,7 @@ fn perfect_sa_is_served_on_the_generic_lane() {
     let o = Opts {
         name: "perfect-sa",
         equations: "rans_2d_sa",
-        mu: true,
+        mu: Mu::Positive,
         turbulence: true,
         ..Default::default()
     };
@@ -455,6 +524,32 @@ fn park2t_inviscid_is_served_on_the_park2t_lane() {
         name: "park2t-inviscid",
         eos: "park2t",
         gas: "n2",
+        ..Default::default()
+    };
+    assert_served(&o, M_PARK2T);
+}
+
+/// park2t, inviscid, with a [physics.turbulence] block and no mu: SERVED on
+/// the dedicated park2t lane, sa request INERT.
+///
+/// this is the only constructible "park2t + sa with mu = 0" form: the rans
+/// forms are refused at validation (see the refusal pins below), but a
+/// turbulence block on an inviscid (mu-free) euler case passes validation and
+/// rides the park2t lane. the sa request is dropped without a word because a
+/// turbulence state is only built when mu > 0 — but the serial march ignores
+/// the same block identically, so this is NOT an mpi-vs-serial divergence and
+/// carries no KNOWN-ISSUE label. it is pinned as served-with-inert-sa so a
+/// future change that starts honoring (or differently ignoring) a mu-free
+/// turbulence block flips a pin.
+#[test]
+#[ignore]
+fn park2t_turb_block_inviscid_served_sa_inert() {
+    let o = Opts {
+        name: "park2t-turb-block",
+        eos: "park2t",
+        gas: "n2",
+        mu: Mu::Absent,
+        turb_block: true,
         ..Default::default()
     };
     assert_served(&o, M_PARK2T);
@@ -543,12 +638,97 @@ fn sa_production_filter_is_refused() {
     let o = Opts {
         name: "sa-filter",
         equations: "rans_2d_sa",
-        mu: true,
+        mu: Mu::Positive,
         turbulence: true,
         sa_filter: true,
         ..Default::default()
     };
     assert_refused(&o, N_SA_FILTER);
+}
+
+/// park2t, viscous (mu > 0): REFUSED under mpi by #96's guard (merged).
+///
+/// evidence: pr #96, "fix(mpi): refuse viscous/turbulent park2t under mpirun
+/// instead of diverging silently" (main 878b40c). before #96 this combo was
+/// served on the generic `[mpi]` lane with the Landau-Teller substep dropped
+/// (silent divergence, pinned KNOWN-ISSUE in the first version of this
+/// fence); the guard at the dispatch now exits 1 with the refusal message
+/// before any lane claims the case. the pin flipped from a served assertion
+/// to a refusal assertion when #96 merged.
+#[test]
+#[ignore]
+fn park2t_viscous_is_refused_under_mpi() {
+    let o = Opts {
+        name: "park2t-viscous",
+        eos: "park2t",
+        gas: "n2",
+        mu: Mu::Positive,
+        ..Default::default()
+    };
+    assert_refused_exact(&o, 1, N_PARK2T_VISC);
+}
+
+/// park2t + sa (mu > 0): REFUSED under mpi by the same #96 guard.
+///
+/// evidence: pr #96. the guard keys on eos == park2t && mu > 0 regardless of
+/// the turbulence block, so the rans variant is caught by the same refusal
+/// (measured: exit 1, no lane marker). before #96 it was served on the
+/// generic `[mpi]` rans lane with the two-temperature physics dropped (the
+/// second KNOWN-ISSUE pin of the first version of this fence).
+#[test]
+#[ignore]
+fn park2t_sa_is_refused_under_mpi() {
+    let o = Opts {
+        name: "park2t-sa",
+        eos: "park2t",
+        gas: "n2",
+        equations: "rans_2d_sa",
+        mu: Mu::Positive,
+        turbulence: true,
+        ..Default::default()
+    };
+    assert_refused_exact(&o, 1, N_PARK2T_VISC);
+}
+
+/// park2t + sa with mu = 0: REFUSED at case validation, before dispatch.
+///
+/// this answers the question #96 left open ("which lane does park2t + sa
+/// reach with mu = 0?") for the literal rans form: no lane at all. rans_2d_sa
+/// validation requires mu present and positive, so mu = 0.0 fails the case
+/// load with exit 2 and never reaches the dispatch. pinned so a future change
+/// that lets mu = 0 through to a lane has to flip this pin.
+#[test]
+#[ignore]
+fn park2t_sa_mu_zero_is_refused_at_validation() {
+    let o = Opts {
+        name: "park2t-sa-mu0",
+        eos: "park2t",
+        gas: "n2",
+        equations: "rans_2d_sa",
+        mu: Mu::Zero,
+        turbulence: true,
+        ..Default::default()
+    };
+    assert_refused_exact(&o, 2, N_MU_POSITIVE);
+}
+
+/// park2t + sa with mu unset: REFUSED at case validation, before dispatch.
+///
+/// rans_2d_sa requires the mu key; "unset" is not the inviscid two-temperature
+/// lane, it is an invalid case. exit 2 at config load, no lane marker.
+#[test]
+#[ignore]
+fn park2t_sa_mu_unset_is_refused_at_validation() {
+    let o = Opts {
+        name: "park2t-sa-mu-unset",
+        eos: "park2t",
+        gas: "n2",
+        equations: "rans_2d_sa",
+        mu: Mu::Absent,
+        turbulence: true,
+        ..Default::default()
+    };
+    assert_refused_exact(&o, 2, N_MU_REQUIRED);
 }
 
 // ---------------------------------------------------------------------------
@@ -566,7 +746,7 @@ fn cut_viscous_falls_back_to_serial() {
     let o = Opts {
         name: "cut-viscous",
         cut: true,
-        mu: true,
+        mu: Mu::Positive,
         ..Default::default()
     };
     let (dir, stdout, stderr, code) = march(&o, 2);
@@ -583,94 +763,6 @@ fn cut_viscous_falls_back_to_serial() {
     assert!(
         !stdout.contains(M_CUT),
         "cut-viscous: the fallback must NOT claim the `[mpi cut]` lane\nstdout: {stdout}"
-    );
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-// ---------------------------------------------------------------------------
-// KNOWN-ISSUE combos (silent divergence, see findings in the file header)
-// ---------------------------------------------------------------------------
-
-/// KNOWN-ISSUE: silent divergence, see findings.
-///
-/// eos = park2t with mu > 0 (the #96 case). under mpirun the run is SERVED on
-/// the generic `[mpi]` lane and exits 0, but that lane is a perfect-gas march
-/// with NO Landau-Teller vibrational substep: it drops the two-temperature
-/// physics the serial park2t march runs every step. this is the defect class
-/// pr #96 fixes. the pin below asserts the CURRENT (wrong) behavior so the
-/// fence documents it; it is NOT a fix. when pr #96 merges, this combo becomes
-/// a refusal (nonzero exit) and this assertion must flip with it.
-#[test]
-#[ignore]
-fn park2t_viscous_silently_diverges_on_the_generic_lane() {
-    let o = Opts {
-        name: "park2t-viscous",
-        eos: "park2t",
-        gas: "n2",
-        mu: true,
-        ..Default::default()
-    };
-    let (dir, stdout, stderr, code) = march(&o, 2);
-    // KNOWN-ISSUE: served on the wrong lane. exit 0 + the bare `[mpi]` marker
-    // + NO `[mpi park2t]` marker = the two-temperature physics was dropped.
-    assert_eq!(
-        code,
-        Some(0),
-        "KNOWN-ISSUE (#96): park2t viscous currently exits 0 on the generic \
-         lane; a nonzero exit means pr #96 landed and this pin must flip to a \
-         refusal assertion\nstdout: {stdout}\nstderr: {stderr}"
-    );
-    assert!(
-        stdout.contains(M_GENERIC),
-        "KNOWN-ISSUE (#96): expected the generic `[mpi]` lane to serve this \
-         combo today\nstdout: {stdout}\nstderr: {stderr}"
-    );
-    assert!(
-        !stdout.contains(M_PARK2T),
-        "KNOWN-ISSUE (#96): the `[mpi park2t]` lane must NOT appear; its \
-         presence would mean the two-temperature substep ran and the defect \
-         is already fixed\nstdout: {stdout}"
-    );
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-/// KNOWN-ISSUE: silent divergence, see findings.
-///
-/// eos = park2t with sa turbulence (rans_2d_sa). same class as #96: the run
-/// is SERVED on the generic `[mpi]` rans lane and exits 0, but that lane has
-/// no Landau-Teller vibrational substep, so the two-temperature physics the
-/// serial park2t+sa march runs is dropped. pinned as current behavior, not
-/// fixed here; a fix flips this to a refusal.
-#[test]
-#[ignore]
-fn park2t_sa_silently_diverges_on_the_generic_lane() {
-    let o = Opts {
-        name: "park2t-sa",
-        eos: "park2t",
-        gas: "n2",
-        equations: "rans_2d_sa",
-        mu: true,
-        turbulence: true,
-        ..Default::default()
-    };
-    let (dir, stdout, stderr, code) = march(&o, 2);
-    // KNOWN-ISSUE: served on the wrong lane, two-temperature physics dropped.
-    assert_eq!(
-        code,
-        Some(0),
-        "KNOWN-ISSUE: park2t sa currently exits 0 on the generic rans lane; a \
-         nonzero exit means a fix landed and this pin must flip to a refusal \
-         assertion\nstdout: {stdout}\nstderr: {stderr}"
-    );
-    assert!(
-        stdout.contains(M_GENERIC),
-        "KNOWN-ISSUE: expected the generic `[mpi]` rans lane to serve this \
-         combo today\nstdout: {stdout}\nstderr: {stderr}"
-    );
-    assert!(
-        !stdout.contains(M_PARK2T),
-        "KNOWN-ISSUE: the `[mpi park2t]` lane must NOT appear for the sa \
-         variant; its presence would mean the vibrational substep ran\nstdout: {stdout}"
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
