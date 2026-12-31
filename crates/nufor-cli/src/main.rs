@@ -32,6 +32,7 @@ use nufor_core::{model_from_config, park2t, ThermoModel};
 
 mod bench_threads;
 mod casework;
+mod dispatch;
 mod ignite;
 mod mesh_io;
 mod progress;
