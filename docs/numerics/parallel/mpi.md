@@ -26,7 +26,7 @@ Column slabs along x, 2 ghost cols/side. Full RK2 per rank (MUSCL, HLLC, closure
 | perfect-gas planar | perfect gas | `nfor_mpi_step_pg` (nuforpg2dmpi.f90:22) | `march_perfect2d_mpi` (ffi_mpi.rs:1720) |
 | perfect-gas viscous | perfect gas + `mu` | `nfor_mpi_step_pg_visc` (nuforpg2dmpi.f90:84) | `march_perfect_viscous2d_mpi` (ffi_mpi.rs:1871) |
 | perfect-gas SA | perfect gas + turbulence | `nfor_mpi_step_pg_sa` (nuforpg2dmpi.f90:257) | `march_perfect_rans2d_mpi` (ffi_mpi.rs:2031) |
-| perfect-gas 2T | vibrational-energy plane | nuforpg2tmpi.f90 kernels | `march_pg2t2d_mpi` (ffi_mpi.rs:1487) |
+| perfect-gas 2T | vibrational-energy plane, inviscid only (`mu > 0` refused under mpirun; the generic lane has no Landau-Teller substep) | nuforpg2tmpi.f90 kernels | `march_pg2t2d_mpi` (ffi_mpi.rs:1487) |
 | eqair 2T | eqair + vibrational plane | nufor2t.f90 | `march_2t2d_mpi` (ffi_mpi.rs:1283) |
 | Park-5 species | five mass fractions | nuforpark5mpi.f90 | `march_park5_2d_mpi_geom` (ffi_mpi.rs:2338) |
 | nine-species combustion | Li2004 chemistry | nuforcombmpi.f90 | `march_comb_2d_mpi` (ffi_mpi.rs:2565) |

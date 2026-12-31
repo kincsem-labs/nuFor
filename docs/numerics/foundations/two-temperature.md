@@ -76,7 +76,7 @@ equilibrium-air core reaches that substep through its own two-temperature
 bridge, whose parity with this serial substep is held bit for bit by the
 gate in [[numerics/parallel/mpi|the MPI page]], at np=1 through np=5.
 
-The perfect-gas lane `eos = "park2t"` has its own MPI route: the perfect-gas Euler march in `fortran/api/nuforpg2d.f90` and the bridge in `fortran/api/nuforpg2tmpi.f90`. It cannot ride on the equilibrium-air kernel, because the equilibrium-air closure reconstructs internal energy and takes pressure from the fitted closure temperature, while this closure reconstructs pressure directly.
+The perfect-gas lane `eos = "park2t"` has its own MPI route: the perfect-gas Euler march in `fortran/api/nuforpg2d.f90` and the bridge in `fortran/api/nuforpg2tmpi.f90`. It cannot ride on the equilibrium-air kernel, because the equilibrium-air closure reconstructs internal energy and takes pressure from the fitted closure temperature, while this closure reconstructs pressure directly. That route is inviscid only: a `mu > 0` park2t case is refused under `mpirun`, since the generic perfect-gas lane carries no Landau-Teller substep and would drop the vibrational relaxation. Run viscous park2t serial.
 
 | check | value |
 |---|---|
