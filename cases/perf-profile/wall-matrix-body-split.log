@@ -1,0 +1,5 @@
+body np=1: steps [547] best 36.107s median 36.266s speedup 1.00x
+body np=2: steps [547] best 19.489s median 19.757s speedup 1.85x
+body np=4: steps [547] best 14.571s median 15.504s speedup 2.48x
+body np=8: steps [547] best 20.652s median 22.455s speedup 1.75x
+wrote cases/perf-profile/wall-matrix-body-split.json

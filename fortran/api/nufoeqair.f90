@@ -273,6 +273,35 @@ contains
   end function
 
 
+  ! fused tgas1 face (p, a) from (rho, e): ONE log10 pair + ONE region
+  ! search, both tails evaluated off the same gamma partials. bit-identical
+  ! to calling tgas1_pressure_at + tgas1_sound_at on the same (rho_, e_):
+  ! same expressions, same order, same DP arithmetic. mirrors the rust
+  ! core's fused eqair_cea::p_a_at single-lookup contract.
+  function tgas1_p_a_at(rho_, e_) result(pa)
+    real(DP), intent(in) :: rho_, e_
+    real(DP) :: pa(2)
+    real(DP) :: y, z, gamm, gr, ge, asq
+    ! same invalid-state sentinels as the split functions: pressure -1,
+    ! sound NaN (the call sites floor NaN to 1e-12 like rust f64::max).
+    if (rho_ <= 0.0_DP .or. e_ <= 0.0_DP) then
+      pa(1) = -1.0_DP
+      pa(2) = ieee_value(pa(2), ieee_quiet_nan)
+      return
+    end if
+    y = log10(rho_ / rho0)
+    z = log10(e_ / e0)
+    call gamm_and_partials_tgas1(y, z, gamm, gr, ge)
+    pa(1) = (gamm - 1.0_DP) * e_ * rho_
+    asq = e_ * ((gamm - 1.0_DP) * (gamm + ge / ln10) + gr / ln10)
+    if (asq > 0.0_DP) then
+      pa(2) = sqrt(asq)
+    else
+      pa(2) = ieee_value(pa(2), ieee_quiet_nan)
+    end if
+  end function tgas1_p_a_at
+
+
   ! ship the z-breaks + cold gamma + normalization (rust holds them)
   subroutine set_tgas1_meta(zb, cg, rho0_, e0_)
     real(DP), intent(in) :: zb(3,5), cg(3), rho0_, e0_

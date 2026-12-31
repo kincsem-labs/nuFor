@@ -13,7 +13,7 @@ module nuforsolver2d
   use iso_fortran_env, only: real64
   use nufor_mpi, only: decomp_t, global_max
   use nuforfaces, only: MAXN, face_l, face_r, face_e_l, face_e_r, face_a_l, face_a_r, face_p_l, face_p_r, slope_y
-  use nufoeqair, only: cea_pt_at, tgas1_pressure_at, tgas1_sound_at
+  use nufoeqair, only: cea_pt_at, tgas1_p_a_at
   use nuforriemann, only: hllc_face_x
   use nuforfluxes, only: x_row_fluxes, eqair_res_ghost
   implicit none
@@ -39,6 +39,7 @@ contains
     real(DP), intent(out) :: dt_out
     integer, intent(in) :: steps_flag
     real(DP), allocatable :: u(:,:), v(:,:), p(:,:), a(:,:), ein(:,:)
+    real(DP) :: pa(2)
     real(DP), allocatable :: fx(:,:,:), fy(:,:,:)
     real(DP) :: smax, s_local, dt, ge_ff
     real(DP) :: fm, fmx2, fmy2, fe, dm, dp_
@@ -201,13 +202,17 @@ contains
       do f = 1, ny_+1
         face_e_l(f) = face_l(5,f)
         face_e_r(f) = face_r(5,f)
-        face_p_l(f) = tgas1_pressure_at(face_l(1,f), face_e_l(f))
+        ! one fused closure eval per face state: p and a come off the
+        ! same log10 pair + region search (bit-identical to the split calls)
+        pa = tgas1_p_a_at(face_l(1,f), face_e_l(f))
+        face_p_l(f) = pa(1)
+        face_a_l(f) = pa(2)
+        pa = tgas1_p_a_at(face_r(1,f), face_e_r(f))
+        face_p_r(f) = pa(1)
+        face_a_r(f) = pa(2)
+        ! rust's f64::max(NaN, 1e-12) = 1e-12; floor sentinels explicitly here
         if (face_p_l(f) < 0.0_DP .or. face_p_l(f) /= face_p_l(f)) face_p_l(f) = 1.0e-12_DP
-        face_p_r(f) = tgas1_pressure_at(face_r(1,f), face_e_r(f))
         if (face_p_r(f) < 0.0_DP .or. face_p_r(f) /= face_p_r(f)) face_p_r(f) = 1.0e-12_DP
-        face_a_l(f) = tgas1_sound_at(face_l(1,f), face_e_l(f))
-        face_a_r(f) = tgas1_sound_at(face_r(1,f), face_e_r(f))
-        ! rust's f64::max(NaN, 1e-12) = 1e-12; floor NaN explicitly here
         if (face_a_l(f) /= face_a_l(f)) face_a_l(f) = 1.0e-12_DP
         if (face_a_r(f) /= face_a_r(f)) face_a_r(f) = 1.0e-12_DP
       end do

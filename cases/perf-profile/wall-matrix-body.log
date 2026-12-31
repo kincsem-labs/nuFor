@@ -1,0 +1,16 @@
+=== host metrics before ===
+2026-12-31T09:50:53Z
+1.07 1.29 1.45 1/1387 2402353
+MemAvailable:    8216508 kB
+cpu  45841852 85287495 11052591 389109771 2709530 1875666 1429619 0 0 0
+body np=1: steps [547] best 36.030s median 36.273s speedup 1.00x
+body np=2: steps [547] best 19.491s median 19.521s speedup 1.85x
+body np=4: steps [547] best 15.628s median 15.865s speedup 2.31x
+body np=8: steps [547] best 19.995s median 21.174s speedup 1.80x
+wrote cases/perf-profile/wall-matrix-body.json
+bench_rc=0
+=== host metrics after ===
+2026-12-31T09:55:58Z
+8.26 3.97 2.42 2/1394 2410600
+MemAvailable:    8098272 kB
+DONE

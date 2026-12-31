@@ -1,0 +1,53 @@
+{
+  "binary": "/home/ebarleb/.hermes/profiles/nufor/cache/scratch/nufor-split",
+  "ranks": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "repeats": 3,
+  "lanes": {
+    "body": {
+      "final_time": "0.004",
+      "rows": [
+        {
+          "ranks": 1,
+          "steps": [
+            547
+          ],
+          "best_s": 37.126,
+          "median_s": 37.152,
+          "speedup": 1.0
+        },
+        {
+          "ranks": 2,
+          "steps": [
+            547
+          ],
+          "best_s": 20.23,
+          "median_s": 20.353,
+          "speedup": 1.835
+        },
+        {
+          "ranks": 4,
+          "steps": [
+            547
+          ],
+          "best_s": 16.961,
+          "median_s": 17.13,
+          "speedup": 2.189
+        },
+        {
+          "ranks": 8,
+          "steps": [
+            547
+          ],
+          "best_s": 21.578,
+          "median_s": 21.758,
+          "speedup": 1.721
+        }
+      ]
+    }
+  }
+}

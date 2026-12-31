@@ -1,0 +1,894 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 22K of event 'task-clock:u'
+# Event count (approx.): 111939684500
+#
+# Children      Self  Symbol                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          IPC   [IPC Coverage]
+# ........  ........  ..............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................  ....................
+#
+    21.34%     7.47%  [.] __log10_finite                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              -      -            
+            |          
+            |--13.87%--__log10_finite
+            |          log@@GLIBC_2.29
+            |          
+            |--3.40%--__nufoeqair_MOD_tgas1_pressure_at
+            |          __log10_finite
+            |          
+            |--3.24%--__nufoeqair_MOD_tgas1_sound_at
+            |          __log10_finite
+            |          
+            |--0.36%--__nufoeqair_MOD_cea_pt_at
+            |          __log10_finite
+            |          
+             --0.33%--0xffffffffffffffd2
+                       __nufoeqair_MOD_cea_pt_at
+                       __log10_finite
+
+    15.39%     9.14%  [.] __nuforsolver2d_MOD_euler2d_step_rk2                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        -      -            
+            |          
+             --15.39%--__nuforsolver2d_MOD_euler2d_step_rk2
+                       |          
+                       |--3.48%--__nuforriemann_MOD_hllc_face_x
+                       |          
+                       |--1.58%--__nufoeqair_MOD_cea_pt_at
+                       |          
+                        --1.14%--__nuforriemann_MOD_star_state
+
+    14.34%     0.65%  [.] opal_progress                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               -      -            
+            |          
+            |--13.70%--opal_progress
+            |          |          
+            |          |--11.80%--__sched_yield
+            |          |          
+            |          |--1.23%--mca_btl_sm_component_progress.lto_priv.0
+            |          |          
+            |           --0.46%--mca_part_persist_progress
+            |          
+             --0.44%--__nufor_mpi_MOD_global_max
+                       PMPI_Allreduce_f08
+                       PMPI_Allreduce
+                       ompi_coll_tuned_allreduce_intra_dec_fixed
+                       ompi_coll_base_allreduce_intra_recursivedoubling
+                       ompi_coll_base_sendrecv_actual
+                       ompi_request_default_wait
+                       ompi_request_wait_completion.lto_priv.0.lto_priv.0
+                       opal_progress
+
+    13.87%    13.87%  [.] log@@GLIBC_2.29                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             -      -            
+            |          
+            |--6.37%--__nufoeqair_MOD_tgas1_sound_at
+            |          __log10_finite
+            |          log@@GLIBC_2.29
+            |          
+            |--5.99%--__nufoeqair_MOD_tgas1_pressure_at
+            |          __log10_finite
+            |          log@@GLIBC_2.29
+            |          
+            |--0.71%--__nufoeqair_MOD_cea_pt_at
+            |          __log10_finite
+            |          log@@GLIBC_2.29
+            |          
+             --0.57%--0xffffffffffffffd2
+                       __nufoeqair_MOD_cea_pt_at
+                       __log10_finite
+                       log@@GLIBC_2.29
+
+    11.85%    11.85%  [.] __sched_yield                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               -      -            
+            |          
+            |--8.36%--__nufor_mpi_MOD_global_max
+            |          PMPI_Allreduce_f08
+            |          PMPI_Allreduce
+            |          ompi_coll_tuned_allreduce_intra_dec_fixed
+            |          ompi_coll_base_allreduce_intra_recursivedoubling
+            |          ompi_coll_base_sendrecv_actual
+            |          ompi_request_default_wait
+            |          ompi_request_wait_completion.lto_priv.0.lto_priv.0
+            |          opal_progress
+            |          __sched_yield
+            |          
+            |--1.22%--0xfffffffffffffffe
+            |          nfor_mpi_bcast4
+            |          PMPI_Bcast_f08
+            |          PMPI_Bcast
+            |          ompi_coll_tuned_bcast_intra_dec_fixed
+            |          ompi_coll_base_bcast_intra_basic_linear
+            |          mca_pml_ob1_recv
+            |          opal_progress
+            |          __sched_yield
+            |          
+            |--0.84%--__nufor_mpi_MOD_halo_exchange_x
+            |          PMPI_Waitall_f08
+            |          PMPI_Waitall
+            |          ompi_request_default_wait_all
+            |          opal_progress
+            |          __sched_yield
+            |          
+            |--0.50%--nfor_mpi_gather
+            |          PMPI_Gatherv_f08
+            |          PMPI_Gatherv
+            |          |          
+            |           --0.46%--mca_pml_ob1_send
+            |                     opal_progress
+            |                     __sched_yield
+            |          
+            |--0.41%--0xdbff
+            |          nfor_mpi_bcast4
+            |          PMPI_Bcast_f08
+            |          PMPI_Bcast
+            |          ompi_coll_tuned_bcast_intra_dec_fixed
+            |          ompi_coll_base_bcast_intra_basic_linear
+            |          ompi_request_default_wait_all
+            |          opal_progress
+            |          __sched_yield
+            |          
+             --0.35%--0xffffffffffffffd1
+                       __nufor_mpi_MOD_halo_exchange_x
+                       PMPI_Waitall_f08
+                       PMPI_Waitall
+                       ompi_request_default_wait_all
+                       opal_progress
+                       __sched_yield
+
+    10.66%     0.95%  [.] __nufoeqair_MOD_tgas1_pressure_at                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           -      -            
+            |          
+             --10.59%--__nufoeqair_MOD_tgas1_pressure_at
+                       |          
+                       |--9.39%--__log10_finite
+                       |          |          
+                       |           --5.99%--log@@GLIBC_2.29
+                       |          
+                        --0.32%--__log10
+
+    10.24%    10.24%  [.] nufor_core::ffi_mpi::mpi_bcast_state                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        -      -            
+            |          
+            |--5.27%--0x7
+            |          nufor_core::ffi_mpi::mpi_bcast_state
+            |          
+             --4.81%--nufor_core::ffi_mpi::mpi_bcast_state
+
+    10.24%     0.00%  [.] PMPI_Allreduce_f08                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          -      -            
+            |          
+             --10.24%--PMPI_Allreduce
+                       |          
+                        --10.22%--ompi_coll_tuned_allreduce_intra_dec_fixed
+                                  ompi_coll_base_allreduce_intra_recursivedoubling
+                                  |          
+                                   --10.19%--ompi_coll_base_sendrecv_actual
+                                             |          
+                                              --10.14%--ompi_request_default_wait
+                                                        |          
+                                                         --10.13%--ompi_request_wait_completion.lto_priv.0.lto_priv.0
+                                                                   |          
+                                                                    --9.99%--opal_progress
+                                                                              |          
+                                                                              |--8.36%--__sched_yield
+                                                                              |          
+                                                                              |--0.75%--mca_btl_sm_component_progress.lto_priv.0
+                                                                              |          
+                                                                               --0.34%--mca_part_persist_progress
+
+    10.24%     0.01%  [.] PMPI_Allreduce                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              -      -            
+            |          
+             --10.23%--PMPI_Allreduce
+                       |          
+                        --10.22%--ompi_coll_tuned_allreduce_intra_dec_fixed
+                                  ompi_coll_base_allreduce_intra_recursivedoubling
+                                  |          
+                                   --10.19%--ompi_coll_base_sendrecv_actual
+                                             |          
+                                              --10.14%--ompi_request_default_wait
+                                                        |          
+                                                         --10.13%--ompi_request_wait_completion.lto_priv.0.lto_priv.0
+                                                                   |          
+                                                                    --9.99%--opal_progress
+                                                                              |          
+                                                                              |--8.36%--__sched_yield
+                                                                              |          
+                                                                              |--0.75%--mca_btl_sm_component_progress.lto_priv.0
+                                                                              |          
+                                                                               --0.34%--mca_part_persist_progress
+
+    10.22%     0.00%  [.] ompi_coll_tuned_allreduce_intra_dec_fixed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   -      -            
+            |
+            ---ompi_coll_base_allreduce_intra_recursivedoubling
+               |          
+                --10.19%--ompi_coll_base_sendrecv_actual
+                          |          
+                           --10.14%--ompi_request_default_wait
+                                     |          
+                                      --10.13%--ompi_request_wait_completion.lto_priv.0.lto_priv.0
+                                                |          
+                                                 --9.99%--opal_progress
+                                                           |          
+                                                           |--8.36%--__sched_yield
+                                                           |          
+                                                           |--0.75%--mca_btl_sm_component_progress.lto_priv.0
+                                                           |          
+                                                            --0.34%--mca_part_persist_progress
+
+    10.22%     0.00%  [.] ompi_coll_base_allreduce_intra_recursivedoubling                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            -      -            
+            |          
+             --10.19%--ompi_coll_base_sendrecv_actual
+                       |          
+                        --10.14%--ompi_request_default_wait
+                                  |          
+                                   --10.13%--ompi_request_wait_completion.lto_priv.0.lto_priv.0
+                                             |          
+                                              --9.99%--opal_progress
+                                                        |          
+                                                        |--8.36%--__sched_yield
+                                                        |          
+                                                        |--0.75%--mca_btl_sm_component_progress.lto_priv.0
+                                                        |          
+                                                         --0.34%--mca_part_persist_progress
+
+    10.19%     0.00%  [.] ompi_coll_base_sendrecv_actual                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              -      -            
+            |          
+             --10.19%--ompi_coll_base_sendrecv_actual
+                       |          
+                        --10.14%--ompi_request_default_wait
+                                  |          
+                                   --10.13%--ompi_request_wait_completion.lto_priv.0.lto_priv.0
+                                             |          
+                                              --9.99%--opal_progress
+                                                        |          
+                                                        |--8.36%--__sched_yield
+                                                        |          
+                                                        |--0.75%--mca_btl_sm_component_progress.lto_priv.0
+                                                        |          
+                                                         --0.34%--mca_part_persist_progress
+
+    10.16%     2.28%  [.] __nufoeqair_MOD_tgas1_sound_at                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              -      -            
+            |          
+             --10.12%--__nufoeqair_MOD_tgas1_sound_at
+                       |          
+                        --7.65%--__log10_finite
+                                  |          
+                                   --5.09%--log@@GLIBC_2.29
+
+    10.14%     0.01%  [.] ompi_request_default_wait                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   -      -            
+            |          
+             --10.13%--ompi_request_default_wait
+                       ompi_request_wait_completion.lto_priv.0.lto_priv.0
+                       |          
+                        --9.99%--opal_progress
+                                  |          
+                                  |--8.36%--__sched_yield
+                                  |          
+                                  |--0.75%--mca_btl_sm_component_progress.lto_priv.0
+                                  |          
+                                   --0.34%--mca_part_persist_progress
+
+    10.13%     0.14%  [.] ompi_request_wait_completion.lto_priv.0.lto_priv.0                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          -      -            
+            |          
+             --9.99%--ompi_request_wait_completion.lto_priv.0.lto_priv.0
+                       opal_progress
+                       |          
+                       |--8.36%--__sched_yield
+                       |          
+                       |--0.75%--mca_btl_sm_component_progress.lto_priv.0
+                       |          
+                        --0.34%--mca_part_persist_progress
+
+     8.89%     0.00%  [.] __nufor_mpi_MOD_global_max                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  -      -            
+            |
+            ---PMPI_Allreduce_f08
+               PMPI_Allreduce
+               |          
+                --8.88%--ompi_coll_tuned_allreduce_intra_dec_fixed
+                          ompi_coll_base_allreduce_intra_recursivedoubling
+                          |          
+                           --8.85%--ompi_coll_base_sendrecv_actual
+                                     |          
+                                      --8.81%--ompi_request_default_wait
+                                                |          
+                                                 --8.79%--ompi_request_wait_completion.lto_priv.0.lto_priv.0
+                                                           |          
+                                                            --8.68%--opal_progress
+                                                                      |          
+                                                                      |--7.30%--__sched_yield
+                                                                      |          
+                                                                       --0.62%--mca_btl_sm_component_progress.lto_priv.0
+
+     7.54%     3.09%  [.] __nuforfluxes_MOD_x_row_fluxes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              -      -            
+            |          
+            |--6.45%--__nuforfluxes_MOD_x_row_fluxes
+            |          |          
+            |          |--3.30%--__nuforriemann_MOD_hllc_face_x
+            |          |          
+            |           --1.02%--__nuforriemann_MOD_star_state
+            |          
+             --1.04%--0x2b
+                       __nuforfluxes_MOD_x_row_fluxes
+
+     7.04%     7.04%  [.] __nuforriemann_MOD_hllc_face_x                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              -      -            
+            |          
+            |--3.48%--__nuforsolver2d_MOD_euler2d_step_rk2
+            |          __nuforriemann_MOD_hllc_face_x
+            |          
+             --3.30%--__nuforfluxes_MOD_x_row_fluxes
+                       __nuforriemann_MOD_hllc_face_x
+
+     5.32%     0.00%  [.] 0x0000000000000007                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          -      -            
+            |          
+             --5.27%--nufor_core::ffi_mpi::mpi_bcast_state
+
+     4.89%     2.85%  [.] __nufoeqair_MOD_cea_pt_at                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   -      -            
+            |          
+            |--3.25%--__nufoeqair_MOD_cea_pt_at
+            |          |          
+            |           --1.97%--__log10_finite
+            |                     |          
+            |                      --1.28%--log@@GLIBC_2.29
+            |          
+             --1.58%--__nuforsolver2d_MOD_euler2d_step_rk2
+                       __nufoeqair_MOD_cea_pt_at
+
+     4.88%     3.93%  [.] __nufoeqair_MOD_gamm_and_partials_tgas1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     -      -            
+            |          
+             --3.11%--__nufoeqair_MOD_gamm_and_partials_tgas1
+                       |          
+                        --0.95%--exp@@GLIBC_2.29
+
+     4.60%     4.60%  [.] __memmove_avx_unaligned_erms                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                -      -            
+            |          
+            |--2.83%--0xdbff
+            |          <nufor_core::convergence::Convergence2d>::snapshot
+            |          __memmove_avx_unaligned_erms
+            |          
+             --1.02%--_dl_map_object_from_fd
+                       _dl_map_segments (inlined)
+                       nufor::run_case
+                       nufor::run_case_2d
+                       <nufor_core::convergence::Convergence2d>::snapshot
+                       __memmove_avx_unaligned_erms
+
+     4.25%     4.25%  [.] nufor_core::state2d::state_change2d                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         -      -            
+            |          
+            |--3.79%--0x3f847ae147ae147a
+            |          nufor_core::state2d::state_change2d
+            |          
+             --0.35%--nufor_core::state2d::state_change2d
+
+     3.87%     0.00%  [.] <nufor_core::convergence::Convergence2d>::snapshot                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          -      -            
+            |          
+             --3.85%--__memmove_avx_unaligned_erms
+
+     3.80%     0.00%  [.] 0x3f847ae147ae147a                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          -      -            
+            |          
+             --3.79%--nufor_core::state2d::state_change2d
+
+     3.62%     0.00%  [.] 0x000000000000dbff                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          -      -            
+            |          
+            |--2.84%--<nufor_core::convergence::Convergence2d>::snapshot
+            |          |          
+            |           --2.83%--__memmove_avx_unaligned_erms
+            |          
+             --0.50%--nfor_mpi_bcast4
+                       PMPI_Bcast_f08
+                       PMPI_Bcast
+                       ompi_coll_tuned_bcast_intra_dec_fixed
+                       |          
+                        --0.50%--ompi_coll_base_bcast_intra_basic_linear
+                                  ompi_request_default_wait_all
+                                  opal_progress
+                                  |          
+                                   --0.41%--__sched_yield
+
+     3.21%     1.21%  [.] nufor_core::ffi_mpi::march_euler2d_mpi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      -      -            
+            |          
+            |--2.10%--nufor_core::ffi_mpi::march_euler2d_mpi
+            |          |          
+            |          |--1.01%--__memset_avx2_unaligned_erms
+            |          |          
+            |           --0.88%--nfor_mpi_gather
+            |          
+             --0.82%--0x1
+                       nufor_core::ffi_mpi::march_euler2d_mpi
+
+     2.51%     0.51%  [.] __nufoeqair_MOD_tgas1_sound_at                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              -      -            
+            |          
+             --1.95%--__log10_finite
+                       |          
+                        --1.28%--log@@GLIBC_2.29
+
+     2.35%     0.91%  [.] nfor_mpi_step                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               -      -            
+            |          
+             --2.20%--nfor_mpi_step
+                       |          
+                        --1.19%--__nuforhalos_MOD_halo_exchange_cons
+
+     2.29%     0.05%  [.] nufor::run_case_2d                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          -      -            
+            |          
+             --2.27%--nufor::run_case_2d
+                       |          
+                       |--1.19%--nufor_core::ffi_mpi::march_euler2d_mpi
+                       |          |          
+                       |           --0.84%--__memset_avx2_unaligned_erms
+                       |          
+                        --1.03%--<nufor_core::convergence::Convergence2d>::snapshot
+                                  |          
+                                   --1.02%--__memmove_avx_unaligned_erms
+
+     2.17%     0.01%  [.] ompi_request_default_wait_all                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               -      -            
+            |          
+             --2.16%--ompi_request_default_wait_all
+                       |          
+                        --2.14%--opal_progress
+                                  |          
+                                   --1.71%--__sched_yield
+
+     2.16%     2.16%  [.] __nuforriemann_MOD_star_state                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               -      -            
+            |          
+            |--1.14%--__nuforsolver2d_MOD_euler2d_step_rk2
+            |          __nuforriemann_MOD_star_state
+            |          
+             --1.02%--__nuforfluxes_MOD_x_row_fluxes
+                       __nuforriemann_MOD_star_state
+
+     2.15%     0.00%  [.] nfor_mpi_bcast4                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             -      -            
+            |          
+             --2.14%--nfor_mpi_bcast4
+                       PMPI_Bcast_f08
+                       |          
+                        --2.13%--PMPI_Bcast
+                                  |          
+                                   --2.12%--ompi_coll_tuned_bcast_intra_dec_fixed
+                                             |          
+                                              --2.12%--ompi_coll_base_bcast_intra_basic_linear
+                                                        |          
+                                                        |--1.62%--mca_pml_ob1_recv
+                                                        |          |          
+                                                        |           --1.57%--opal_progress
+                                                        |                     |          
+                                                        |                      --1.22%--__sched_yield
+                                                        |          
+                                                         --0.50%--ompi_request_default_wait_all
+                                                                   opal_progress
+                                                                   |          
+                                                                    --0.41%--__sched_yield
+
+     2.14%     0.00%  [.] PMPI_Bcast_f08                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              -      -            
+            |          
+             --2.13%--PMPI_Bcast
+                       |          
+                        --2.12%--ompi_coll_tuned_bcast_intra_dec_fixed
+                                  |          
+                                   --2.12%--ompi_coll_base_bcast_intra_basic_linear
+                                             |          
+                                             |--1.62%--mca_pml_ob1_recv
+                                             |          |          
+                                             |           --1.57%--opal_progress
+                                             |                     |          
+                                             |                      --1.22%--__sched_yield
+                                             |          
+                                              --0.50%--ompi_request_default_wait_all
+                                                        opal_progress
+                                                        |          
+                                                         --0.41%--__sched_yield
+
+     2.13%     0.00%  [.] PMPI_Bcast                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  -      -            
+            |          
+             --2.12%--ompi_coll_tuned_bcast_intra_dec_fixed
+                       |          
+                        --2.12%--ompi_coll_base_bcast_intra_basic_linear
+                                  |          
+                                  |--1.62%--mca_pml_ob1_recv
+                                  |          |          
+                                  |           --1.57%--opal_progress
+                                  |                     |          
+                                  |                      --1.22%--__sched_yield
+                                  |          
+                                   --0.50%--ompi_request_default_wait_all
+                                             opal_progress
+                                             |          
+                                              --0.41%--__sched_yield
+
+     2.12%     0.00%  [.] ompi_coll_tuned_bcast_intra_dec_fixed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       -      -            
+            |          
+             --2.12%--ompi_coll_base_bcast_intra_basic_linear
+                       |          
+                       |--1.62%--mca_pml_ob1_recv
+                       |          |          
+                       |           --1.57%--opal_progress
+                       |                     |          
+                       |                      --1.22%--__sched_yield
+                       |          
+                        --0.50%--ompi_request_default_wait_all
+                                  opal_progress
+                                  |          
+                                   --0.41%--__sched_yield
+
+     2.12%     0.00%  [.] ompi_coll_base_bcast_intra_basic_linear                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     -      -            
+            |          
+             --2.11%--ompi_coll_base_bcast_intra_basic_linear
+                       |          
+                       |--1.62%--mca_pml_ob1_recv
+                       |          |          
+                       |           --1.57%--opal_progress
+                       |                     |          
+                       |                      --1.22%--__sched_yield
+                       |          
+                        --0.50%--ompi_request_default_wait_all
+                                  opal_progress
+                                  |          
+                                   --0.41%--__sched_yield
+
+     1.68%     0.04%  [.] mca_pml_ob1_recv                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            -      -            
+            |          
+             --1.64%--mca_pml_ob1_recv
+                       |          
+                        --1.62%--opal_progress
+                                  |          
+                                   --1.26%--__sched_yield
+
+     1.67%     0.00%  [.] PMPI_Waitall_f08                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            -      -            
+            |          
+             --1.67%--PMPI_Waitall
+                       ompi_request_default_wait_all
+                       |          
+                        --1.64%--opal_progress
+                                  |          
+                                   --1.30%--__sched_yield
+
+     1.67%     0.00%  [.] PMPI_Waitall                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                -      -            
+            |
+            ---ompi_request_default_wait_all
+               |          
+                --1.64%--opal_progress
+                          |          
+                           --1.30%--__sched_yield
+
+     1.66%     0.85%  [.] nfor_mpi_gather                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             -      -            
+            |          
+            |--0.81%--nfor_mpi_gather
+            |          |          
+            |           --0.78%--PMPI_Gatherv_f08
+            |                     |          
+            |                      --0.75%--PMPI_Gatherv
+            |                                |          
+            |                                 --0.63%--mca_pml_ob1_send
+            |                                           |          
+            |                                            --0.58%--opal_progress
+            |                                                      |          
+            |                                                       --0.46%--__sched_yield
+            |          
+             --0.69%--0x408567ffffffffff
+                       nufor_core::ffi_mpi::march_euler2d_mpi
+                       nfor_mpi_gather
+
+     1.65%     0.00%  [.] 0xfffffffffffffffe                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          -      -            
+            |          
+             --1.64%--nfor_mpi_bcast4
+                       |          
+                        --1.64%--PMPI_Bcast_f08
+                                  |          
+                                   --1.63%--PMPI_Bcast
+                                             |          
+                                              --1.62%--ompi_coll_tuned_bcast_intra_dec_fixed
+                                                        ompi_coll_base_bcast_intra_basic_linear
+                                                        |          
+                                                         --1.62%--mca_pml_ob1_recv
+                                                                   |          
+                                                                    --1.57%--opal_progress
+                                                                              |          
+                                                                               --1.22%--__sched_yield
+
+     1.55%     0.08%  [.] __nufor_mpi_MOD_halo_exchange_x                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             -      -            
+            |          
+             --1.50%--__nufor_mpi_MOD_halo_exchange_x
+                       |          
+                        --1.38%--PMPI_Waitall_f08
+                                  |          
+                                   --1.38%--PMPI_Waitall
+                                             ompi_request_default_wait_all
+                                             |          
+                                              --1.36%--opal_progress
+                                                        |          
+                                                         --1.07%--__sched_yield
+
+     1.35%     0.00%  [.] __nufor_mpi_MOD_global_max                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  -      -            
+            |
+            ---PMPI_Allreduce_f08
+               |          
+                --1.34%--PMPI_Allreduce
+                          ompi_coll_tuned_allreduce_intra_dec_fixed
+                          ompi_coll_base_allreduce_intra_recursivedoubling
+                          |          
+                           --1.34%--ompi_coll_base_sendrecv_actual
+                                     |          
+                                      --1.33%--ompi_request_default_wait
+                                                ompi_request_wait_completion.lto_priv.0.lto_priv.0
+                                                |          
+                                                 --1.31%--opal_progress
+                                                           |          
+                                                            --1.05%--__sched_yield
+
+     1.33%     0.00%  [.] 0x0000000000000001                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          -      -            
+            |          
+             --1.02%--nufor_core::ffi_mpi::march_euler2d_mpi
+
+     1.23%     1.05%  [.] mca_btl_sm_component_progress.lto_priv.0                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    -      -            
+            |          
+             --0.74%--__nufor_mpi_MOD_global_max
+                       PMPI_Allreduce_f08
+                       PMPI_Allreduce
+                       ompi_coll_tuned_allreduce_intra_dec_fixed
+                       ompi_coll_base_allreduce_intra_recursivedoubling
+                       ompi_coll_base_sendrecv_actual
+                       ompi_request_default_wait
+                       ompi_request_wait_completion.lto_priv.0.lto_priv.0
+                       opal_progress
+                       mca_btl_sm_component_progress.lto_priv.0
+
+     1.19%     1.19%  [.] __nuforhalos_MOD_halo_exchange_cons                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         -      -            
+            |          
+             --1.19%--nfor_mpi_step
+                       __nuforhalos_MOD_halo_exchange_cons
+
+     1.19%     0.00%  [.] 0x0000000000000020                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          -      -            
+            |
+            ---nufor::run_case_2d
+               nufor_core::ffi_mpi::march_euler2d_mpi
+               |          
+                --0.84%--__memset_avx2_unaligned_erms
+
+     1.14%     0.00%  [.] 0x000000000000002b                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          -      -            
+            |          
+             --1.10%--__nuforfluxes_MOD_x_row_fluxes
+
+     1.10%     1.10%  [.] __memset_avx2_unaligned_erms                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                -      -            
+            |          
+             --0.84%--0x20
+                       nufor::run_case_2d
+                       nufor_core::ffi_mpi::march_euler2d_mpi
+                       __memset_avx2_unaligned_erms
+
+     1.07%     0.00%  [.] nufor::run_case                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             -      -            
+            |
+            ---nufor::run_case_2d
+               |          
+                --1.03%--<nufor_core::convergence::Convergence2d>::snapshot
+                          |          
+                           --1.02%--__memmove_avx_unaligned_erms
+
+     0.98%     0.98%  [.] exp@@GLIBC_2.29                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             -      -            
+     0.97%     0.00%  [.] 0xffffffffffffffd2                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          -      -            
+            |          
+             --0.96%--__nufoeqair_MOD_cea_pt_at
+                       |          
+                        --0.90%--__log10_finite
+                                  |          
+                                   --0.57%--log@@GLIBC_2.29
+
+     0.78%     0.01%  [.] PMPI_Gatherv_f08                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            -      -            
+            |          
+             --0.77%--PMPI_Gatherv_f08
+                       |          
+                        --0.75%--PMPI_Gatherv
+                                  |          
+                                   --0.63%--mca_pml_ob1_send
+                                             |          
+                                              --0.58%--opal_progress
+                                                        |          
+                                                         --0.46%--__sched_yield
+
+     0.76%     0.00%  [.] _dl_map_object_from_fd                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      -      -            
+            |          
+             --0.75%--_dl_map_object_from_fd
+                       _dl_map_segments (inlined)
+                       nufor::run_case
+                       nufor::run_case_2d
+                       |          
+                        --0.72%--<nufor_core::convergence::Convergence2d>::snapshot
+                                  __memmove_avx_unaligned_erms
+
+     0.75%     0.00%  [.] PMPI_Gatherv                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                -      -            
+            |          
+             --0.63%--mca_pml_ob1_send
+                       |          
+                        --0.58%--opal_progress
+                                  |          
+                                   --0.46%--__sched_yield
+
+     0.70%     0.28%  [.] nfor_mpi_step                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               -      -            
+            |          
+             --0.63%--nfor_mpi_step
+                       |          
+                        --0.36%--__nuforhalos_MOD_halo_exchange_cons
+
+     0.70%     0.00%  [.] 0x408567ffffffffff                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          -      -            
+            |
+            ---nufor_core::ffi_mpi::march_euler2d_mpi
+               nfor_mpi_gather
+
+     0.68%     0.68%  [.] __log10                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     -      -            
+            |          
+             --0.32%--__nufoeqair_MOD_tgas1_pressure_at
+                       __log10
+
+     0.65%     0.02%  [.] mca_pml_ob1_send                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            -      -            
+            |          
+             --0.63%--mca_pml_ob1_send
+                       |          
+                        --0.58%--opal_progress
+                                  |          
+                                   --0.46%--__sched_yield
+
+     0.48%     0.26%  [.] nufor_core::eqair_cea::p_t_at                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               -      -            
+     0.47%     0.00%  [.] 0xffffffffffffffd1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          -      -            
+            |
+            ---__nufor_mpi_MOD_halo_exchange_x
+               |          
+                --0.45%--PMPI_Waitall_f08
+                          PMPI_Waitall
+                          ompi_request_default_wait_all
+                          |          
+                           --0.45%--opal_progress
+                                     |          
+                                      --0.35%--__sched_yield
+
+     0.46%     0.46%  [.] mca_part_persist_progress                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   -      -            
+            |          
+             --0.34%--__nufor_mpi_MOD_global_max
+                       PMPI_Allreduce_f08
+                       PMPI_Allreduce
+                       ompi_coll_tuned_allreduce_intra_dec_fixed
+                       ompi_coll_base_allreduce_intra_recursivedoubling
+                       ompi_coll_base_sendrecv_actual
+                       ompi_request_default_wait
+                       ompi_request_wait_completion.lto_priv.0.lto_priv.0
+                       opal_progress
+                       mca_part_persist_progress
+
+     0.44%     0.00%  [.] ompi_mpi_instance_init_common                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               -      -            
+            |          
+             --0.37%--mca_pml_base_select
+                       |          
+                        --0.35%--mca_pml_cm_component_init.lto_priv.0
+                                  ompi_mtl_base_select
+                                  ompi_mtl_ofi_component_init.lto_priv.0
+                                  fi_getinfo
+                                  fi_getinfo
+                                  vrb_getinfo
+
+     0.44%     0.00%  [.] ompi_mpi_init                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               -      -            
+            |
+            ---ompi_mpi_instance_init
+               ompi_mpi_instance_init_common
+               |          
+                --0.37%--mca_pml_base_select
+                          |          
+                           --0.35%--mca_pml_cm_component_init.lto_priv.0
+                                     ompi_mtl_base_select
+                                     ompi_mtl_ofi_component_init.lto_priv.0
+                                     fi_getinfo
+                                     fi_getinfo
+                                     vrb_getinfo
+
+     0.44%     0.00%  [.] ompi_mpi_instance_init                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      -      -            
+            |
+            ---ompi_mpi_instance_init_common
+               |          
+                --0.37%--mca_pml_base_select
+                          |          
+                           --0.35%--mca_pml_cm_component_init.lto_priv.0
+                                     ompi_mtl_base_select
+                                     ompi_mtl_ofi_component_init.lto_priv.0
+                                     fi_getinfo
+                                     fi_getinfo
+                                     vrb_getinfo
+
+     0.43%     0.00%  [.] PMPI_Init_f08                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               -      -            
+            |
+            ---PMPI_Init
+               ompi_mpi_init
+               ompi_mpi_instance_init
+               ompi_mpi_instance_init_common
+               |          
+                --0.37%--mca_pml_base_select
+                          |          
+                           --0.35%--mca_pml_cm_component_init.lto_priv.0
+                                     ompi_mtl_base_select
+                                     ompi_mtl_ofi_component_init.lto_priv.0
+                                     fi_getinfo
+                                     fi_getinfo
+                                     vrb_getinfo
+
+     0.43%     0.00%  [.] PMPI_Init                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   -      -            
+            |
+            ---ompi_mpi_init
+               ompi_mpi_instance_init
+               ompi_mpi_instance_init_common
+               |          
+                --0.37%--mca_pml_base_select
+                          |          
+                           --0.35%--mca_pml_cm_component_init.lto_priv.0
+                                     ompi_mtl_base_select
+                                     ompi_mtl_ofi_component_init.lto_priv.0
+                                     fi_getinfo
+                                     fi_getinfo
+                                     vrb_getinfo
+
+     0.42%     0.00%  [.] nfor_mpi_init                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               -      -            
+            |
+            ---PMPI_Init_f08
+               PMPI_Init
+               ompi_mpi_init
+               ompi_mpi_instance_init
+               ompi_mpi_instance_init_common
+               |          
+                --0.37%--mca_pml_base_select
+                          |          
+                           --0.35%--mca_pml_cm_component_init.lto_priv.0
+                                     ompi_mtl_base_select
+                                     ompi_mtl_ofi_component_init.lto_priv.0
+                                     fi_getinfo
+                                     fi_getinfo
+                                     vrb_getinfo
+
+     0.38%     0.35%  [.] __nufoeqair_MOD_gamm_and_partials_tgas1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     -      -            
+     0.37%     0.17%  [.] __libc_calloc                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               -      -            
+     0.37%     0.00%  [.] mca_pml_base_select                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         -      -            
+            |          
+             --0.35%--mca_pml_cm_component_init.lto_priv.0
+                       ompi_mtl_base_select
+                       ompi_mtl_ofi_component_init.lto_priv.0
+                       fi_getinfo
+                       fi_getinfo
+                       vrb_getinfo
+
+     0.36%     0.00%  [.] fi_getinfo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  -      -            
+            |
+            ---fi_getinfo
+               |          
+                --0.35%--vrb_getinfo
+
+     0.36%     0.00%  [.] fi_getinfo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  -      -            
+            |          
+             --0.35%--vrb_getinfo
+
+     0.36%     0.22%  [.] nufor_core::eqair_cea::p_t_at                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               -      -            
+     0.35%     0.04%  [.] __nufor_mpi_MOD_halo_exchange_x                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             -      -            
+            |          
+             --0.32%--__nufor_mpi_MOD_halo_exchange_x
+
+     0.35%     0.00%  [.] vrb_getinfo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 -      -            
+            |          
+             --0.35%--vrb_getinfo
+
+     0.35%     0.00%  [.] mca_pml_cm_component_init.lto_priv.0                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        -      -            
+            |
+            ---ompi_mtl_base_select
+               ompi_mtl_ofi_component_init.lto_priv.0
+               fi_getinfo
+               fi_getinfo
+               vrb_getinfo
+
+     0.35%     0.00%  [.] ompi_mtl_base_select                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        -      -            
+            |
+            ---ompi_mtl_ofi_component_init.lto_priv.0
+               fi_getinfo
+               fi_getinfo
+               vrb_getinfo
+
+     0.35%     0.00%  [.] ompi_mtl_ofi_component_init.lto_priv.0                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      -      -            
+            |
+            ---fi_getinfo
+               fi_getinfo
+               vrb_getinfo
+
+     0.35%     0.35%  [.] __nuforhalos_MOD_halo_exchange_cons                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         -      -            
+            |          
+             --0.35%--nfor_mpi_step
+                       __nuforhalos_MOD_halo_exchange_cons
+
+     0.35%     0.13%  [.] <f64 as core::str::traits::FromStr>::from_str                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               -      -            
+
+
+#
+# (Tip: To change sampling frequency to 100 Hz: perf record -F 100)
+#

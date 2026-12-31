@@ -1,0 +1,389 @@
+{
+  "perf_data": "/home/ebarleb/Bots/nuFor-requiem/cases/perf-profile/perf-full-np8.data",
+  "comm_filter": "nufor",
+  "events": [
+    "task-clock:u"
+  ],
+  "samples_counted": 22258,
+  "samples_march": 20602,
+  "cpu_ns_march": 103527625250,
+  "cpu_s_by_comm_all": {
+    "nufor": 111.849,
+    "prte": 0.09
+  },
+  "cpu_s_by_rank_pid": {
+    "2450311": 13.92,
+    "2450312": 13.799,
+    "2450313": 14.482,
+    "2450314": 14.266,
+    "2450315": 14.302,
+    "2450316": 14.02,
+    "2450317": 13.673,
+    "2450318": 13.377,
+    "2450320": 0.005,
+    "2450324": 0.005
+  },
+  "buckets": {
+    "stencil": {
+      "samples": 12861,
+      "cpu_s": 64.628,
+      "pct_of_march": 62.43
+    },
+    "transport": {
+      "samples": 4548,
+      "cpu_s": 22.854,
+      "pct_of_march": 22.08
+    },
+    "mpi_reduce": {
+      "samples": 2282,
+      "cpu_s": 11.467,
+      "pct_of_march": 11.08
+    },
+    "non_march": {
+      "samples": 1656,
+      "cpu_s": 8.322
+    },
+    "halo_comm": {
+      "samples": 793,
+      "cpu_s": 3.985,
+      "pct_of_march": 3.85
+    },
+    "mpi_lib_wait": {
+      "samples": 117,
+      "cpu_s": 0.588,
+      "pct_of_march": 0.57
+    },
+    "ghost_ops": {
+      "samples": 1,
+      "cpu_s": 0.005,
+      "pct_of_march": 0.0
+    }
+  },
+  "per_rank_pct_of_march": {
+    "2450311": {
+      "ghost_ops": 0.0,
+      "halo_comm": 3.2,
+      "mpi_lib_wait": 0.6,
+      "mpi_reduce": 15.6,
+      "non_march": 10.9,
+      "stencil": 54.5,
+      "transport": 26.1
+    },
+    "2450312": {
+      "halo_comm": 3.6,
+      "mpi_lib_wait": 0.2,
+      "mpi_reduce": 10.7,
+      "non_march": 8.0,
+      "stencil": 64.2,
+      "transport": 21.4
+    },
+    "2450313": {
+      "halo_comm": 4.3,
+      "mpi_lib_wait": 0.5,
+      "mpi_reduce": 7.2,
+      "non_march": 7.3,
+      "stencil": 66.9,
+      "transport": 21.1
+    },
+    "2450314": {
+      "halo_comm": 4.3,
+      "mpi_lib_wait": 0.6,
+      "mpi_reduce": 8.2,
+      "non_march": 7.7,
+      "stencil": 65.8,
+      "transport": 21.1
+    },
+    "2450315": {
+      "halo_comm": 3.4,
+      "mpi_lib_wait": 0.6,
+      "mpi_reduce": 8.6,
+      "non_march": 8.1,
+      "stencil": 65.4,
+      "transport": 22.0
+    },
+    "2450316": {
+      "halo_comm": 4.4,
+      "mpi_lib_wait": 0.8,
+      "mpi_reduce": 11.3,
+      "non_march": 7.5,
+      "stencil": 61.7,
+      "transport": 21.9
+    },
+    "2450317": {
+      "halo_comm": 4.1,
+      "mpi_lib_wait": 0.7,
+      "mpi_reduce": 13.3,
+      "non_march": 7.4,
+      "stencil": 60.3,
+      "transport": 21.6
+    },
+    "2450318": {
+      "halo_comm": 3.5,
+      "mpi_lib_wait": 0.4,
+      "mpi_reduce": 14.3,
+      "non_march": 7.4,
+      "stencil": 60.1,
+      "transport": 21.6
+    },
+    "2450320": {
+      "mpi_lib_wait": 100.0
+    },
+    "2450324": {
+      "mpi_lib_wait": 100.0
+    }
+  },
+  "top_leaf_per_bucket": [
+    {
+      "bucket": "stencil",
+      "leaf": "log@@GLIBC_2.29",
+      "cpu_s": 15.523
+    },
+    {
+      "bucket": "transport",
+      "leaf": "nufor_core::ffi_mpi::mpi_bcast_state",
+      "cpu_s": 11.457
+    },
+    {
+      "bucket": "stencil",
+      "leaf": "__nuforsolver2d_MOD_euler2d_step_rk2",
+      "cpu_s": 10.236
+    },
+    {
+      "bucket": "mpi_reduce",
+      "leaf": "__sched_yield",
+      "cpu_s": 9.357
+    },
+    {
+      "bucket": "stencil",
+      "leaf": "__log10_finite",
+      "cpu_s": 8.362
+    },
+    {
+      "bucket": "stencil",
+      "leaf": "__nuforriemann_MOD_hllc_face_x",
+      "cpu_s": 7.879
+    },
+    {
+      "bucket": "stencil",
+      "leaf": "__nufoeqair_MOD_gamm_and_partials_tgas1",
+      "cpu_s": 4.784
+    },
+    {
+      "bucket": "transport",
+      "leaf": "__memmove_avx_unaligned_erms",
+      "cpu_s": 4.367
+    },
+    {
+      "bucket": "stencil",
+      "leaf": "__nuforfluxes_MOD_x_row_fluxes",
+      "cpu_s": 3.457
+    },
+    {
+      "bucket": "stencil",
+      "leaf": "__nufoeqair_MOD_cea_pt_at",
+      "cpu_s": 3.191
+    },
+    {
+      "bucket": "stencil",
+      "leaf": "__nufoeqair_MOD_tgas1_sound_at",
+      "cpu_s": 3.121
+    },
+    {
+      "bucket": "stencil",
+      "leaf": "__nuforriemann_MOD_star_state",
+      "cpu_s": 2.417
+    },
+    {
+      "bucket": "transport",
+      "leaf": "__sched_yield",
+      "cpu_s": 2.392
+    },
+    {
+      "bucket": "halo_comm",
+      "leaf": "__nuforhalos_MOD_halo_exchange_cons",
+      "cpu_s": 1.724
+    },
+    {
+      "bucket": "halo_comm",
+      "leaf": "__sched_yield",
+      "cpu_s": 1.457
+    },
+    {
+      "bucket": "transport",
+      "leaf": "nufor_core::ffi_mpi::march_euler2d_mpi",
+      "cpu_s": 1.352
+    },
+    {
+      "bucket": "stencil",
+      "leaf": "nfor_mpi_step",
+      "cpu_s": 1.332
+    },
+    {
+      "bucket": "transport",
+      "leaf": "__memset_avx2_unaligned_erms",
+      "cpu_s": 1.126
+    },
+    {
+      "bucket": "stencil",
+      "leaf": "exp@@GLIBC_2.29",
+      "cpu_s": 1.101
+    },
+    {
+      "bucket": "stencil",
+      "leaf": "__nufoeqair_MOD_tgas1_pressure_at",
+      "cpu_s": 1.065
+    },
+    {
+      "bucket": "transport",
+      "leaf": "nfor_mpi_gather",
+      "cpu_s": 0.95
+    },
+    {
+      "bucket": "mpi_reduce",
+      "leaf": "mca_btl_sm_component_progress.lto_priv.0",
+      "cpu_s": 0.824
+    },
+    {
+      "bucket": "stencil",
+      "leaf": "__log10",
+      "cpu_s": 0.764
+    },
+    {
+      "bucket": "stencil",
+      "leaf": "nufor_core::eqair_cea::p_t_at",
+      "cpu_s": 0.533
+    },
+    {
+      "bucket": "mpi_reduce",
+      "leaf": "opal_progress",
+      "cpu_s": 0.492
+    }
+  ],
+  "top_chains_per_bucket": [
+    {
+      "bucket": "stencil",
+      "chain": "__nuforsolver2d_MOD_euler2d_step_rk2",
+      "cpu_s": 10.09
+    },
+    {
+      "bucket": "mpi_reduce",
+      "chain": "__sched_yield <- opal_progress <- ompi_request_wait_completion.lto_priv.0.lto_priv.0 <- ompi_request_default_wait",
+      "cpu_s": 9.357
+    },
+    {
+      "bucket": "transport",
+      "chain": "nufor_core::ffi_mpi::mpi_bcast_state",
+      "cpu_s": 8.709
+    },
+    {
+      "bucket": "stencil",
+      "chain": "log@@GLIBC_2.29 <- __log10_finite <- __nufoeqair_MOD_tgas1_sound_at",
+      "cpu_s": 7.131
+    },
+    {
+      "bucket": "stencil",
+      "chain": "log@@GLIBC_2.29 <- __log10_finite <- __nufoeqair_MOD_tgas1_pressure_at",
+      "cpu_s": 6.704
+    },
+    {
+      "bucket": "stencil",
+      "chain": "__nuforriemann_MOD_hllc_face_x <- __nuforsolver2d_MOD_euler2d_step_rk2",
+      "cpu_s": 3.899
+    },
+    {
+      "bucket": "stencil",
+      "chain": "__log10_finite <- __nufoeqair_MOD_tgas1_pressure_at",
+      "cpu_s": 3.804
+    },
+    {
+      "bucket": "stencil",
+      "chain": "__nuforriemann_MOD_hllc_face_x <- __nuforfluxes_MOD_x_row_fluxes",
+      "cpu_s": 3.688
+    },
+    {
+      "bucket": "stencil",
+      "chain": "__log10_finite <- __nufoeqair_MOD_tgas1_sound_at",
+      "cpu_s": 3.623
+    },
+    {
+      "bucket": "transport",
+      "chain": "__memmove_avx_unaligned_erms <- <nufor_core::convergence::Convergence2d>::snapshot <- [unknown]",
+      "cpu_s": 3.166
+    },
+    {
+      "bucket": "stencil",
+      "chain": "__nufoeqair_MOD_tgas1_sound_at",
+      "cpu_s": 3.07
+    },
+    {
+      "bucket": "stencil",
+      "chain": "__nufoeqair_MOD_gamm_and_partials_tgas1",
+      "cpu_s": 2.97
+    },
+    {
+      "bucket": "transport",
+      "chain": "nufor_core::ffi_mpi::mpi_bcast_state <- [unknown]",
+      "cpu_s": 2.749
+    },
+    {
+      "bucket": "stencil",
+      "chain": "__nuforfluxes_MOD_x_row_fluxes",
+      "cpu_s": 2.467
+    },
+    {
+      "bucket": "stencil",
+      "chain": "__nufoeqair_MOD_gamm_and_partials_tgas1 <- [unknown]",
+      "cpu_s": 1.794
+    },
+    {
+      "bucket": "stencil",
+      "chain": "__nufoeqair_MOD_cea_pt_at <- __nuforsolver2d_MOD_euler2d_step_rk2",
+      "cpu_s": 1.578
+    },
+    {
+      "bucket": "halo_comm",
+      "chain": "__sched_yield <- opal_progress <- ompi_request_default_wait_all <- PMPI_Waitall",
+      "cpu_s": 1.457
+    },
+    {
+      "bucket": "stencil",
+      "chain": "log@@GLIBC_2.29 <- __log10_finite <- __nufoeqair_MOD_cea_pt_at <- [unknown]",
+      "cpu_s": 1.432
+    },
+    {
+      "bucket": "transport",
+      "chain": "__sched_yield <- opal_progress <- mca_pml_ob1_recv <- ompi_coll_base_bcast_intra_basic_linear",
+      "cpu_s": 1.367
+    },
+    {
+      "bucket": "stencil",
+      "chain": "__nuforriemann_MOD_star_state <- __nuforsolver2d_MOD_euler2d_step_rk2",
+      "cpu_s": 1.271
+    },
+    {
+      "bucket": "stencil",
+      "chain": "__nufoeqair_MOD_cea_pt_at",
+      "cpu_s": 1.246
+    },
+    {
+      "bucket": "stencil",
+      "chain": "nfor_mpi_step",
+      "cpu_s": 1.241
+    },
+    {
+      "bucket": "transport",
+      "chain": "__memmove_avx_unaligned_erms <- <nufor_core::convergence::Convergence2d>::snapshot <- nufor::run_case_2d <- nufor::run_case",
+      "cpu_s": 1.146
+    },
+    {
+      "bucket": "stencil",
+      "chain": "__nuforriemann_MOD_star_state <- __nuforfluxes_MOD_x_row_fluxes",
+      "cpu_s": 1.146
+    },
+    {
+      "bucket": "stencil",
+      "chain": "exp@@GLIBC_2.29 <- __nufoeqair_MOD_gamm_and_partials_tgas1 <- [unknown]",
+      "cpu_s": 1.101
+    }
+  ]
+}
