@@ -204,8 +204,8 @@ Wall, body lane, best of 3, two independent interleaved sessions. Each
 cell is the same-session split vs fused best-of-3, so the delta cancels
 host drift. Fused wins in all 8 rank-cells; the np=8 row is the noisiest
 (8 ranks oversubscribe 4 physical cores), so its two sessions bracket a
-wider range and the honest np=8 claim is "7-20% faster, direction
-certain, magnitude session-dependent":
+wider range and the np=8 result reads "7-20% faster, direction certain,
+magnitude session-dependent":
 
 | ranks | split s (ses1 / ses2) | fused s (ses1 / ses2) | fused vs split (ses1 / ses2) |
 |------:|:---------------------:|:---------------------:|:----------------------------:|
