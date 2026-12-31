@@ -1,0 +1,31 @@
+name: docs-gate
+
+# The docs build itself only runs on push to main (pages.yml), so a PR that
+# breaks it merges clean and the failure surfaces on the deploy. This gates
+# docs-touching PRs with the exact pages.yml build steps. Paths-filtered so
+# other PRs pay nothing.
+
+on:
+  pull_request:
+    paths:
+      - "docs/**"
+      - "docs-site/**"
+      - ".github/workflows/docs-gate.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: docs-site/package-lock.json
+      - run: cd docs-site && npm ci --legacy-peer-deps
+      - run: cd docs-site && node check_math.cjs
+      - run: cd docs-site && node ./quartz/bootstrap-cli.mjs build -d ../docs
+      - run: cd docs-site && python3 check_rendered.py
