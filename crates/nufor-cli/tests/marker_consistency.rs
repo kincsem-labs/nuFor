@@ -7,14 +7,16 @@
 //! the four sites; this file makes the drift class fail closed at
 //! `cargo test` time by scanning the CLI source itself.
 //!
-//! Scan scope: crates/nufor-cli/src/main.rs, lane_planar.rs, and
-//! lane_axi.rs. The scope grew when the generic planar march loop was
-//! extracted out of main.rs into lane_planar.rs (the main.rs
-//! decomposition, blueprint full-tier step 4) and again when the
-//! axisymmetric march loop was extracted into lane_axi.rs (brick 2). A
-//! guard that only read main.rs would pass vacuously (0 hits) the moment
-//! a march-summary marker string lived in an extracted module, so all
-//! three files are scanned together.
+//! Scan scope: crates/nufor-cli/src/main.rs, lane_planar.rs,
+//! lane_axi.rs, and lane_serial_planar.rs. The scope grew when the
+//! generic planar march loop was extracted out of main.rs into
+//! lane_planar.rs (the main.rs decomposition, blueprint full-tier step
+//! 4), again when the axisymmetric march loop was extracted into
+//! lane_axi.rs (brick 2), and again when the serial planar march loop
+//! was extracted into lane_serial_planar.rs (brick 3). A guard that
+//! only read main.rs would pass vacuously (0 hits) the moment a
+//! march-summary marker string lived in an extracted module, so all
+//! four files are scanned together.
 //!
 //! Measured blast radius at the head this guard was first written
 //! (711cfdc6):
@@ -34,6 +36,13 @@
 //!     string (measured: 0 `think:` and 0 `thin:` inside the moved
 //!     span), so the scan starts empty there too and stays a
 //!     fail-closed tripwire for it.
+//!   - `thin:` in lane_serial_planar.rs: 0 hits at the extraction
+//!     head (brick 3), same as the other two modules: the moved serial
+//!     planar march loop carried no marker string (measured: 0
+//!     `think:` and 0 `thin:` inside the moved 368-line span), so the
+//!     scan starts empty there too and stays a fail-closed tripwire
+//!     for it. main.rs keeps its 13 `think:` markers: the extraction
+//!     moved none of them.
 //!
 //! Historical receipts (cases/mpi-hardening/receipts/*.log) and the
 //! research notes under docs/ legitimately quote the old `thin: 2d`
@@ -64,21 +73,28 @@ fn lane_axi_source() -> String {
     read_cli_src("lane_axi.rs")
 }
 
+/// The extracted serial planar-lane source (lane_serial_planar.rs).
+fn lane_serial_planar_source() -> String {
+    read_cli_src("lane_serial_planar.rs")
+}
+
 /// Drift guard: the retired march-summary marker must not reappear in
 /// the CLI source. Reintroducing any `thin:` summary format string (the
 /// drift class PR #90 closed) fails this test. The scan covers main.rs,
-/// lane_planar.rs, and lane_axi.rs together so the guard cannot pass
-/// vacuously once a march-summary marker string lives in an extracted
-/// module.
+/// lane_planar.rs, lane_axi.rs, and lane_serial_planar.rs together so
+/// the guard cannot pass vacuously once a march-summary marker string
+/// lives in an extracted module.
 #[test]
 fn march_summary_marker_never_reverts_to_thin() {
     let main_src = cli_main_source();
     let planar_src = lane_planar_source();
     let axi_src = lane_axi_source();
+    let serial_src = lane_serial_planar_source();
     let sources = [
         ("main.rs", main_src.as_str()),
         ("lane_planar.rs", planar_src.as_str()),
         ("lane_axi.rs", axi_src.as_str()),
+        ("lane_serial_planar.rs", serial_src.as_str()),
     ];
     let mut hits: Vec<(&'static str, usize, String)> = Vec::new();
     for (name, src) in sources {
@@ -92,12 +108,12 @@ fn march_summary_marker_never_reverts_to_thin() {
         hits.is_empty(),
         "march-summary marker drift: found {} line(s) carrying the retired \
          `thin:` marker in the CLI march source (file:line: text): {:#?}\n\
-         look at the march-summary format strings in main.rs / lane_planar.rs \
-         / lane_axi.rs; the marker was unified to `think:` (PR #90, lead \
-         commit 711cfdc6). A historical receipt or prose comment does not \
-         belong in any of those files either: if this hit is not a \
-         march-summary format string, rework it so the marker string itself \
-         never appears.",
+         look at the march-summary format strings in main.rs / \
+         lane_planar.rs / lane_axi.rs / lane_serial_planar.rs; the marker \
+         was unified to `think:` (PR #90, lead commit 711cfdc6). A \
+         historical receipt or prose comment does not belong in any of \
+         those files either: if this hit is not a march-summary format \
+         string, rework it so the marker string itself never appears.",
         hits.len(),
         hits
     );
@@ -175,5 +191,41 @@ fn lane_axi_source_anchor_present() {
          march loop carried none; a marker here means the loop moved \
          again or the extraction picked up new code. Re-measure and \
          update this anchor."
+    );
+}
+
+/// Anti-vacuity anchor for the serial planar-lane module:
+/// lane_serial_planar.rs must be a populated file carrying the
+/// extracted serial planar march fn. If this fires while the drift
+/// guard above passes, lane_serial_planar.rs went empty or the serial
+/// planar march loop moved again, and the lane_serial_planar.rs half
+/// of the drift scan would be passing vacuously.
+#[test]
+fn lane_serial_planar_source_anchor_present() {
+    let src = lane_serial_planar_source();
+    assert!(
+        !src.trim().is_empty(),
+        "anti-vacuity anchor failed: crates/nufor-cli/src/lane_serial_planar.rs \
+         is empty; the drift guard over it would pass vacuously."
+    );
+    assert!(
+        src.contains("fn march"),
+        "anti-vacuity anchor failed: crates/nufor-cli/src/lane_serial_planar.rs \
+         no longer carries the extracted `fn march`; the serial planar march \
+         loop moved again and the drift guard over lane_serial_planar.rs would \
+         be meaningless. Re-scope this guard to the new home."
+    );
+    // the moved span's own marker census, measured at the extraction
+    // head (brick 3): the 368-line serial planar march loop carried
+    // 0 `think:` and 0 `thin:` markers, so the drift scan starts empty
+    // here by construction. main.rs keeps its 13 `think:` markers:
+    // the extraction moved none of them. this keeps the empty-start
+    // fact pinned instead of assumed.
+    assert!(
+        src.matches("think:").count() == 0,
+        "unexpected `think:` markers in lane_serial_planar.rs: the \
+         extracted serial planar march loop carried none; a marker here \
+         means the loop moved again or the extraction picked up new \
+         code. Re-measure and update this anchor."
     );
 }
