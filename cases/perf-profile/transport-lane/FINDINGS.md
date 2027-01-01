@@ -52,15 +52,16 @@ transport wire; changing it is a separate design, not a layout fix.
 - transport-split-before.json - classify_perf.py output, main e14f3f2 build
   (AoS-interleaved bcast), np=8 body lane
 - transport-split-after.json / transport-split-after-rep.json - same tool,
-  changed build; the repeat ran under heavier external host load and pins
-  the staging reduction to the code change (identical absolute transport
-  CPU: 19.42 s)
+  changed build; the repeat ran under heavier external host load and is
+  the staging reduction, not independent corroboration (both after runs
+  report identical absolute transport CPU 19.42 s)
 - bcast_wire_bench.c - stand-alone micro-benchmark: pack
-  (extend_from_slice planar) + MPI_Bcast + unpack, np=8, 547 steps, the
-  wire-bounding measurement (scratch, not part of the workspace)
-- wall-ab-matrix.txt - 6 rounds interleaved base/planar np=8 wall
+  (AoS interleave, the pre-change staging layout) + MPI_Bcast + unpack,
+  np=8, 547 steps, the wire-bounding measurement (scratch, not part of
+  the workspace)
+- wall-ab-matrix.txt - 5 rounds interleaved base/planar np=8 wall
   (not separable from host noise; kept as the honest negative receipt)
-- wall-ab-quiet.txt - 5 rounds in a quieter window, same result
+- wall-ab-quiet.txt - 6 rounds in a quieter window, same result
 - crates/nufor-core/src/ffi_mpi.rs - the change (mpi_bcast_state pack/unpack
   only; no Fortran change)
 

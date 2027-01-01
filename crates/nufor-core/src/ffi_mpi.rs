@@ -2804,8 +2804,9 @@ pub fn mpi_bcast_state(st: &mut ConservedState2d) -> Result<(), Error> {
     // the byte order inside the buffer, so the two layouts ship the same 4n
     // doubles and yield the same planar state on every rank; the pack and
     // unpack just become four contiguous block copies instead of a strided
-    // 4-way merge (measured: the interleave was ~2.5 ms of CPU per step per
-    // rank, ~28% of the np=8 march's transport budget). this is numerically
+    // 4-way merge (measured: the interleave was ~2.7 ms of CPU per step per
+    // rank, ~52% of the np=8 march's transport bucket (transport itself is
+    // ~28% of march CPU)). this is numerically
     // neutral, not a physics change.
     let mut buf: Vec<f64> = Vec::with_capacity(4 * n);
     buf.extend_from_slice(&st.rho);

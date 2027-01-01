@@ -296,7 +296,8 @@ stand-alone scratch micro-benchmark (receipt:
 workspace) measured the pure MPI_Bcast of the exact 4n payload (225280
 doubles, np=8, 547 steps) with the same pack/unpack copies to bound the
 wire cost independently of perf. Bit-identity: body case under np=8 with
-`restart_out` on the base binary (87e229118e4f) vs the changed binary,
+`restart_out` on the base binary (e14f3f2, the commit the fix branch was
+cut from) vs the changed binary,
 NUF2 restart byte-compare (`cmp`) plus the restart-plane reader idiom of
 `crates/nufor-cli/tests/mpi_cli_parity.rs` (4 planes, rho/mx/my/e). Wall
 the usual 3-repeat matrix was attempted (`wall-ab-*.txt`); see the
@@ -318,8 +319,8 @@ numbers from `perf record` + `classify_perf.py`,
 | mpi reduce (CFL allreduce spin) | 7.62 s (9.34%) | 9.53 s (11.44%) | 21.04 s (20.64%) |
 
 *the repeat profile ran under heavier external host load; transport's
-ABSOLUTE CPU is identical to the after-run (19.42 s), which is what pins
-the staging reduction to the code change and not to host drift.
+ABSOLUTE CPU is identical to the after-run (19.42 s), which is consistent
+with the reduction coming from the code change rather than host drift.
 
 The wire was never the problem at this payload size: the micro-benchmark
 pinned a pure MPI_Bcast of 225280 doubles at 1.2 s per 547 steps
@@ -340,11 +341,12 @@ delta 0.0 under the restart-plane parser. VTK field output and run-log
 lines unchanged except the wall figure.
 
 Wall: not claimed. The interleaved A/B wall matrix on this host
-(every round base and planar, same command, 6 rounds) spanned 20-44 s on
-both sides with no separable signal (base mean 33.6 s, planar mean 30.0 s,
+(every round base and planar, same command, 5 rounds) spanned 19-38 s on
+both sides with no separable signal (base mean 26.16 s, planar mean 24.39 s,
 but the external-load co-drift exceeds the expected ~0.4 s per rank the
-staging change should return); an earlier quieter 5-round window read
-the same ordering with no resolvable delta. The measured claim is the
+staging change should return); an earlier quieter 6-round window read
+the same ordering with no resolvable delta (base mean 33.6 s, planar
+mean 30.0 s). The measured claim is the
 CPU-share one: 3.4-3.6 s less transport staging per march, wire
 unchanged.
 
