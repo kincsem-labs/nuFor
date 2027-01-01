@@ -1,0 +1,25 @@
+# base-profile (perf-snap.data, task-clock:u, np=8 body 547 chunks) memmove-leaf disambiguation
+# entry 6 recorded the __memmove_avx_unaligned_erms leaf (~4.3s) as the snapshot clone.
+# chain-level breakdown shows that leaf is the WHOLE transport memmove leaf:
+#   bcast pack/unpack (mpi_bcast_state)  ~4.17s
+#   snapshot clone (Convergence2d::snapshot memmove) ~1.51s
+#   stencil / other                        ~0.46s
+# plus the measure read (state_change2d, untouched by this lane) ~2.14s.
+# => entry 6's '~4.3s snapshot clone' over-attributed; the clone is ~1.5s of
+#    user-CPU memcpy, and its eliminable cost is the kernel-side allocation +
+#    first-touch page faults (112303/rank/march), invisible to task-clock:u.
+
+## memmove/memset/malloc/free leaf totals (all chains):
+memmove 6.156s / memset 0.628s / malloc 0.141s / free 0.090s
+
+## (leaf, nearest-caller) pairs >= 0.05s:
+memmove <- bcast_pack      4.166s
+memmove <- snapshot_clone  1.513s
+memset  <- march_glue      0.548s
+memmove <- stencil         0.246s
+memmove <- other           0.211s
+
+## convergence-family leaf breakdown (base profile):
+state_change2d (measure)   2.141s
+__memmove (snapshot clone) 1.513s
+malloc/_int_malloc/_int_free ~0.025s

@@ -1,0 +1,27 @@
+=== bit-identity proof: np=8 residual-target body case, base vs changed ===
+base binary md5:   03e1e93c3048a7ebf6a1e0d834d2c6f6
+changed binary md5: 6c083db8ce374fdfbf3012ff87d5683c
+
+--- restart cmp ---
+NUF2 restart: BYTE-IDENTICAL
+
+--- 4-plane worst relative delta (restart_planes idiom) ---
+cells=56320 worst_rel_delta=0.0 per_field: rho=0.000e+00 mx=0.000e+00 my=0.000e+00 e=0.000e+00
+RESULT: PASS (delta 0.0)
+
+--- vtk ---
+VTK: BYTE-IDENTICAL
+
+--- run-log.txt (ex-wall) ---
+run-log.txt: IDENTICAL ex-wall
+
+--- final residual / converged ---
+steps: 547
+wall: 15.542s
+final residual: 8.029e4
+converged: false
+  vs
+steps: 547
+wall: 21.737s
+final residual: 8.029e4
+converged: false
