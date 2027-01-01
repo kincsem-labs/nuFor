@@ -7,8 +7,16 @@
 //! the four sites; this file makes the drift class fail closed at
 //! `cargo test` time by scanning the CLI source itself.
 //!
-//! Scan scope: crates/nufor-cli/src/main.rs only. Measured blast radius
-//! at the time this guard was written (head 711cfdc6):
+//! Scan scope: crates/nufor-cli/src/main.rs plus
+//! crates/nufor-cli/src/lane_planar.rs. The scope grew when the generic
+//! planar march loop was extracted out of main.rs into lane_planar.rs
+//! (the main.rs decomposition, blueprint full-tier step 4). A guard that
+//! only read main.rs would pass vacuously (0 hits) the moment a
+//! march-summary marker string lived in the extracted module, so both
+//! files are scanned together.
+//!
+//! Measured blast radius at the head this guard was first written
+//! (711cfdc6):
 //!   - `thin:` in crates/*/src: 1 hit, a prose comment in
 //!     crates/nufor-core/src/cutcell_axi_geom.rs:137 ("the band is
 //!     deliberately thin: ..."), not a march-summary marker. A
@@ -17,6 +25,9 @@
 //!   - `thin:` in main.rs: 0 hits at this head. The four drifted format
 //!     strings (mpi comb li2004, mpi park5, mpi cut, mpi park2t) are
 //!     the ones 711cfdc6 unified; before that commit main.rs carried 4.
+//!   - `thin:` in lane_planar.rs: 0 hits at the extraction head. The
+//!     moved planar march loop carried no marker string, so the scan
+//!     starts empty there and stays a fail-closed tripwire for it.
 //!
 //! Historical receipts (cases/mpi-hardening/receipts/*.log) and the
 //! research notes under docs/ legitimately quote the old `thin: 2d`
@@ -25,42 +36,59 @@
 use std::fs;
 use std::path::Path;
 
-/// Read the CLI source at test time. CARGO_MANIFEST_DIR is baked in at
-/// build time, so the test reads the same main.rs that was compiled.
-fn cli_main_source() -> String {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("src")
-        .join("main.rs");
+/// Read one CLI source file at test time. CARGO_MANIFEST_DIR is baked in
+/// at build time, so the test reads the same source that was compiled.
+fn read_cli_src(name: &str) -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(name);
     fs::read_to_string(&path).unwrap_or_else(|e| panic!("could not read {}: {e}", path.display()))
+}
+
+/// The CLI driver source (main.rs).
+fn cli_main_source() -> String {
+    read_cli_src("main.rs")
+}
+
+/// The extracted planar-lane source (lane_planar.rs).
+fn lane_planar_source() -> String {
+    read_cli_src("lane_planar.rs")
 }
 
 /// Drift guard: the retired march-summary marker must not reappear in
 /// the CLI source. Reintroducing any `thin:` summary format string (the
-/// drift class PR #90 closed) fails this test.
+/// drift class PR #90 closed) fails this test. The scan covers main.rs
+/// and lane_planar.rs together so the guard cannot pass vacuously once a
+/// march-summary marker string lives in the extracted module.
 #[test]
 fn march_summary_marker_never_reverts_to_thin() {
-    let src = cli_main_source();
-    let hits: Vec<(usize, &str)> = src
-        .lines()
-        .enumerate()
-        .filter(|(_, line)| line.contains("thin:"))
-        .map(|(i, line)| (i + 1, line.trim()))
-        .collect();
+    let main_src = cli_main_source();
+    let lane_src = lane_planar_source();
+    let sources = [
+        ("main.rs", main_src.as_str()),
+        ("lane_planar.rs", lane_src.as_str()),
+    ];
+    let mut hits: Vec<(&'static str, usize, String)> = Vec::new();
+    for (name, src) in sources {
+        for (i, line) in src.lines().enumerate() {
+            if line.contains("thin:") {
+                hits.push((name, i + 1, line.trim().to_string()));
+            }
+        }
+    }
     assert!(
         hits.is_empty(),
         "march-summary marker drift: found {} line(s) carrying the retired \
-         `thin:` marker in crates/nufor-cli/src/main.rs (line: text): {:#?}\n\
-         look at the march-summary format strings in main.rs; the marker was \
-         unified to `think:` (PR #90, lead commit 711cfdc6). A historical \
-         receipt or prose comment does not belong in main.rs either: if this \
-         hit is not a march-summary format string, rework it so the marker \
-         string itself never appears.",
+         `thin:` marker in the CLI march source (file:line: text): {:#?}\n\
+         look at the march-summary format strings in main.rs / lane_planar.rs; \
+         the marker was unified to `think:` (PR #90, lead commit 711cfdc6). A \
+         historical receipt or prose comment does not belong in either file \
+         either: if this hit is not a march-summary format string, rework it so \
+         the marker string itself never appears.",
         hits.len(),
         hits
     );
 }
 
-/// Anti-vacuity anchor: the scan must have read a populated file. The
+/// Anti-vacuity anchor: the scan must have read a populated main.rs. The
 /// post-unification count of `think:` in main.rs is exactly 13 (9
 /// pre-existing sites plus the 4 MPI lanes unified by 711cfdc6;
 /// measured with `grep -o 'think:' | wc -l` at head 711cfdc6). If this
@@ -77,5 +105,27 @@ fn march_summary_marker_think_anchor_present() {
          post-unification count at 711cfdc6 is 13: 9 serial sites plus 4 \
          MPI lanes), found {count}. The drift guard is only meaningful if \
          it scanned a populated main.rs."
+    );
+}
+
+/// Anti-vacuity anchor for the extracted module: lane_planar.rs must be
+/// a populated file carrying the extracted march fn. If this fires while
+/// the drift guard above passes, lane_planar.rs went empty or the march
+/// loop moved again, and the lane_planar.rs half of the drift scan would
+/// be passing vacuously.
+#[test]
+fn lane_planar_source_anchor_present() {
+    let src = lane_planar_source();
+    assert!(
+        !src.trim().is_empty(),
+        "anti-vacuity anchor failed: crates/nufor-cli/src/lane_planar.rs is \
+         empty; the drift guard over it would pass vacuously."
+    );
+    assert!(
+        src.contains("fn march"),
+        "anti-vacuity anchor failed: crates/nufor-cli/src/lane_planar.rs no \
+         longer carries the extracted `fn march`; the generic planar march \
+         loop moved again and the drift guard over lane_planar.rs would be \
+         meaningless. Re-scope this guard to the new home."
     );
 }
