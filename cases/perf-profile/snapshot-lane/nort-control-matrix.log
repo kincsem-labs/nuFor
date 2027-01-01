@@ -1,0 +1,9 @@
+round1 base-res rc=0 steps=547 wall=18.194 faults=1019726 user=90.378218000 sys=43.205099000 loadavg=2.90
+round1 changed-res rc=0 steps=547 wall=19.425 faults=1641840 user=90.589703000 sys=43.680137000 loadavg=4.56
+round1 base-nort rc=0 steps=547 wall=12.305 faults=1639559 user=73.622000000 sys=24.403256000 loadavg=5.32
+round2 base-res rc=0 steps=547 wall=19.000 faults=996135 user=93.001391000 sys=41.279407000 loadavg=6.70
+round2 changed-res rc=0 steps=547 wall=17.325 faults=1638283 user=91.810390000 sys=35.226180000 loadavg=6.71
+round2 base-nort rc=0 steps=547 wall=15.780 faults=1635850 user=81.451840000 sys=34.768784000 loadavg=7.29
+round3 base-res rc=0 steps=547 wall=19.570 faults=990346 user=98.022612000 sys=43.345555000 loadavg=7.92
+round3 changed-res rc=0 steps=547 wall=19.702 faults=1639980 user=95.923363000 sys=42.590772000 loadavg=8.29
+round3 base-nort rc=0 steps=547 wall=17.212 faults=1640156 user=86.779152000 sys=40.088310000 loadavg=8.00

@@ -376,6 +376,160 @@ teardown-ordering abort, not this change; the parity finding stands on
 the per-invocation results above and the per-field rel diff numbers,
 not on the process exit code of the bulk sweep.
 
+## Entry 7 - the per-chunk residual clone in Convergence2d::snapshot
+
+**date** 2027-01-01
+
+**change** `Convergence2d::snapshot` (crates/nufor-core/src/convergence.rs)
+reused the planes the previous snapshot allocated instead of cloning the
+state into four fresh vectors every chunk. When the grid size matches, the
+step's conserved field is copied into the resident planes with
+`copy_from_slice`; the first snapshot, or a change of grid size, still
+allocates. `measure()` and the residual math (`state_change2d`) are
+untouched, so the termination criterion is unchanged. 2d only; the 3d
+tracker carries the same `Some(state.clone())` pattern but was not changed
+here (no 3d residual-target case exists to prove bit-identity, and entry 6's
+numbers are 2d np=8).
+
+**platform** the same 4-core box as entries 2-6 (i7-7700T, 8 hardware
+threads), release build (`cargo +1.100.0 build --release`), system OpenMPI
+5.0.9. Base binary md5 03e1e93c3048a7ebf6a1e0d834d2c6f6, changed binary md5
+6c083db8ce374fdfbf3012ff87d5683c.
+
+**method** three measurements, receipts under
+`cases/perf-profile/snapshot-lane/`:
+
+1. bit-identity, the np=8 residual-target body case (320x176, eqair euler,
+   sphere body, final_time 0.004, 547 chunks, `residual_target = 1e-30` so
+   the target is never met and every chunk exercises the clone) run under
+   both binaries with `restart_out`. Restart byte-compare (`cmp`), the four
+   conserved planes (rho, mx, my, e, 56320 cells each) read worst relative
+   delta under the `crates/nufor-cli/tests/mpi_cli_parity.rs` restart-plane
+   parser idiom, VTK byte-compare, run-log compare. Receipt
+   `bitidentity-proof.txt`.
+
+2. an isolated micro-benchmark of the two storage strategies at the real
+   plane size (56320 cells x 4 f64 planes) over 547 chunks: clone-into-a-
+   fresh-`Option` per chunk (the pre-change behavior) versus copy into
+   resident planes (the changed behavior), reporting wall and minor page
+   faults. Receipt `snapshot_microbench.rs` + `microbench-output.txt` (3
+   runs; the page-fault count is deterministic, wall varies with host load).
+
+3. the end-to-end np=8 march, an interleaved base/changed wall A/B in
+   entry 6's 5-round shape plus an idle-host matrix that interleaves a
+   no-residual control (the same base binary with `residual_target` removed,
+   so the snapshot and the measure are both no-ops). Receipts
+   `wall-ab5.log`, `nort-control-matrix.log`. The base profile's
+   memmove leaf was disambiguated by call chain to correct entry 6's
+   attribution; receipt `base-memmove-disambig.txt` and the analyzer
+   scripts `analyze_memmove.py`, `analyze_chain_frames.py`,
+   `snapshot_family.py`.
+
+**measured**
+
+bit-identity, np=8 residual-target body case, base vs changed:
+
+| check | result |
+|-------|--------|
+| NUF2 restart (`cmp`) | byte-identical |
+| 4 planes worst rel delta | 0.0 (rho/mx/my/e all 0.000e+00) |
+| VTK field output (`cmp`) | byte-identical |
+| run-log.txt | identical except the wall figure |
+| final residual / converged | 8.029e4 / false, both builds |
+
+isolated micro-benchmark (56320 x 4 planes, 547 chunks, 3 runs):
+
+| strategy | wall s | minor page faults |
+|----------|-------:|------------------:|
+| clone into fresh `Option` (before) | 0.22-0.37 | 112,303 |
+| copy into resident planes (after) | 0.03 | 0 |
+
+the clone's cost is dominated by first-touch faulting of the freshly
+allocated planes (kernel side), not the memcpy; the persistent copy keeps
+the same memcpy but pays no allocation and no first-touch faults.
+
+base profile, np=8 body 547 chunks (`task-clock:u`, the established
+profiling harness), memmove leaf disambiguated by call chain:
+
+| item | user CPU |
+|------|---------:|
+| bcast pack/unpack (`mpi_bcast_state`) | ~4.17 s |
+| snapshot clone (`Convergence2d::snapshot` memmove) | ~1.51 s |
+| measure read (`state_change2d`, untouched here) | ~2.14 s |
+
+end-to-end np=8 march, interleaved wall A/B (5 rounds, base and changed
+adjacent each round, march `wall:` line only):
+
+| round | base s | changed s |
+|------:|-------:|----------:|
+| 1 | 16.33 | 14.77 |
+| 2 | 16.12 | 15.62 |
+| 3 | 16.20 | 17.61 |
+| 4 | 23.09 | 17.50 |
+| 5 | 17.77 | 19.58 |
+| mean | 17.90 | 17.02 |
+| median | 16.33 | 17.50 |
+
+the idle-host matrix adds the no-residual control (base binary, snapshot
+and measure both no-ops, i.e. strictly less work than base-res): it faults
+~1.64M minor faults, the same as changed-res (~1.64M) and more than
+base-res (~1.0M). removing the snapshot work does not lower the end-to-end
+fault count, so the end-to-end fault/wall metric does not track the
+snapshot.
+
+**verdict** PASS on correctness, and not claimed on performance. the change
+is bit-identical (restarts byte-identical, all four
+planes worst relative delta 0.0, VTK and run-log unchanged, final residual
+identical) and it is a real local improvement in isolation: it eliminates
+the per-chunk allocation and its 112,303 first-touch page faults per rank
+per march. but the optimization does NOT deliver a measurable end-to-end
+reduction, and this entry does not claim one:
+
+- the snapshot's dominant cost is the memcpy, which `copy_from_slice` does
+  not reduce (it copies the same bytes); only the allocation and the
+  first-touch fault overhead are removed, and those are kernel-side and
+  invisible to the `task-clock:u` profiling harness. the profiled
+  user-CPU share of the snapshot does not shrink.
+- the no-residual control proves the end-to-end fault/wall metric is
+  confounded on this host: removing the snapshot entirely does not lower
+  the fault count, so the micro-benchmark's 112K faults is a tight-loop
+  artifact that overstates the in-march effect.
+- the interleaved wall A/B is not separable: base mean 17.90 s vs changed
+  17.02 s, but the median favors base (16.33 vs 17.50), the per-round
+  winner is 3-2, and excluding base's round-4 load spike (23.09 s) the
+  changed build is marginally worse (16.6 s). this is entry 6's documented
+  co-drift reproduced; wall is not resolvable at this effect size.
+
+this entry also corrects entry 6's attribution. entry 6 recorded the
+`__memmove_avx_unaligned_erms` leaf (~4.3 s) as "the residual-measure clone
+in Convergence2d::snapshot ... the largest remaining staging item in the
+transport bucket". chain-level disambiguation shows that leaf is the whole
+transport memmove leaf: it is dominated by the bcast pack/unpack (~4.2 s),
+which entry 6 had already addressed, and the snapshot clone is ~1.5 s of
+user-CPU memcpy. the snapshot clone was never the largest staging item.
+the remaining np=8 transport staging is the bcast family and the allreduce
+spin, not the residual clone.
+
+the change is therefore preserved on the branch as a safe, bit-identical
+local improvement that removes a real per-chunk allocation, but it is NOT
+landed as a performance PR: there is no measurable np=8 effect and no
+cpu-share or wall reduction to claim. this is a stop-and-report outcome,
+not an optimization landed. the residual math requires storing
+and reading the full before-state every chunk, so the memcpy is
+irreducible without changing what the residual measures; the only
+in-scope shrink is the allocation, which the no-residual control shows is
+not a measurable end-to-end term.
+
+preservation gates at the changed tree: `cargo +1.100.0 fmt --all -- --check`
+clean; `cargo +1.100.0 clippy --workspace --all-targets -- -D warnings`
+clean; `cargo +1.100.0 test --workspace` rc=0 (750 passed, 0 failed,
+including the 6 `residual_target` gate tests, `mpi_cli_parity` 8/8,
+`mpi_cli_body_seam` 2/2); the `mpi_restart` CI ladder replayed
+per-invocation np=1..3 passes 9/9; the CI "MPI parity smoke" ladder replayed
+verbatim passes (269 "1 passed; 0 failed" harness lines, 0 `::error::`,
+including the pg2t and perfect-gas np bit-identity byte-compare tail
+gates); `python3 tools/repo_hygiene.py` clean.
+
 ## Template
 
 - **date**

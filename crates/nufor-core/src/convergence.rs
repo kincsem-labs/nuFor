@@ -136,8 +136,35 @@ impl Convergence2d {
     }
 
     /// keep the field the step is about to start from.
+    ///
+    /// the copy reuses the planes the previous snapshot allocated when
+    /// the grid size matches, so a long march copies into the same
+    /// resident buffers instead of allocating four fresh vectors and
+    /// faulting their pages in every chunk. the first snapshot, or a
+    /// change of grid size, allocates. the values copied are the same
+    /// bytes `state.clone()` would have stored, so the residual the
+    /// step measures against is unchanged.
     pub fn snapshot(&mut self, state: &ConservedState2d) {
-        if self.conv.wanted() {
+        if !self.conv.wanted() {
+            return;
+        }
+        let fits = match &self.before {
+            Some(b) => {
+                b.rho.len() == state.rho.len()
+                    && b.mx.len() == state.mx.len()
+                    && b.my.len() == state.my.len()
+                    && b.e.len() == state.e.len()
+            }
+            None => false,
+        };
+        if fits {
+            if let Some(b) = self.before.as_mut() {
+                b.rho.copy_from_slice(&state.rho);
+                b.mx.copy_from_slice(&state.mx);
+                b.my.copy_from_slice(&state.my);
+                b.e.copy_from_slice(&state.e);
+            }
+        } else {
             self.before = Some(state.clone());
         }
     }

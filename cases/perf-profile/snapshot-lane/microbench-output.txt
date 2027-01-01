@@ -1,0 +1,16 @@
+# isolated micro-benchmark output (snapshot_microbench.rs, this tree)
+# 3 runs on the 4-core box; page-fault count is deterministic,
+# wall varies with host load. the point is the 112303 minor page
+# faults the fresh-clone strategy pays and the persistent copy avoids.
+
+clone   : 0.2259s  minflt=112303
+persist : 0.0289s  minflt=0
+delta   : clone-persist = 0.1970s, minflt delta = 112303
+---
+clone   : 0.2253s  minflt=112303
+persist : 0.0307s  minflt=0
+delta   : clone-persist = 0.1946s, minflt delta = 112303
+---
+clone   : 0.2248s  minflt=112303
+persist : 0.0296s  minflt=0
+delta   : clone-persist = 0.1952s, minflt delta = 112303
