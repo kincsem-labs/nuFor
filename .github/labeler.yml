@@ -1,0 +1,56 @@
+kernel:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'crates/nufor-core/**'
+          - 'crates/**/src/**'
+fortran:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'fortran/**'
+mpi:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'crates/**/mpi_*.rs'
+          - 'crates/**/ffi_mpi.rs'
+          - 'crates/nufor-cli/src/dispatch.rs'
+perf:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'cases/perf-profile/**'
+          - 'docs/performance/**'
+receipts:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'cases/**/receipts/**'
+deps:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'Cargo.toml'
+          - 'Cargo.lock'
+          - '**/dependabot.yml'
+docs:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'docs/**'
+          - 'docs-site/**'
+          - '*.md'
+ci:
+  - changed-files:
+      - any-glob-to-any-file:
+          - '.github/**'
+security:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'SECURITY.md'
+          - '.github/workflows/**'
+tier-c:
+  - changed-files:
+      - any-glob-to-any-file:
+          - '.github/**'
+          - 'fortran/**'
+          - 'crates/nufor-core/**'
+test:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'crates/**/tests/**'
+          - 'tests/**'
