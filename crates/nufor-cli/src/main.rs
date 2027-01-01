@@ -3002,6 +3002,24 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
     } else {
         None
     };
+    // the park5 lane exclusion inputs, computed once here so the dispatch
+    // Facts can read them: the annular+body and viscous+annular
+    // combinations stay on the serial rust lane. this used to sit down by
+    // the park5 lane body; the dispatch now needs the mask earlier.
+    let park5_visc = cfg.physics.mu.is_some_and(|m| m > 0.0);
+    let park5_annular = g.faces_y.first().is_some_and(|r| *r > 0.0);
+    let park5_solid: Vec<i32> = match &body {
+        Some((dist, _)) => {
+            let band = 1.5 * g.dx.min(g.dy);
+            body_cache(&g, dist.as_ref(), band)
+                .mask
+                .iter()
+                .map(|&b| i32::from(b))
+                .collect()
+        }
+        None => vec![],
+    };
+    let park5_tw = cfg.physics.wall_temperature.unwrap_or(0.0);
     // the viscous lane owns its wall: the solid fill takes the freestream
     // reference (the eqair closure reads the scalar inert reference as a
     // cold dense slug) and the slip band projection stays off so the
@@ -3191,22 +3209,39 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
         }
         _ => None,
     };
-    // the production-shear filter lives in the rust sa kernels. the mpi
-    // rans lane marches in the fortran core, whose transport slab samples
-    // the production shear itself, so the filter cannot reach it: refuse
-    // loudly rather than silently dropping the requested numerics.
-    if mpi_launched() {
-        if let Some(tb) = &turb {
-            if tb.params.production_filter != nufor_core::ProductionFilter::Off {
-                eprintln!(
-                    "sa_production_filter serves the serial rust sa lane only; \
-                     the mpi rans lane (fortran core) does not carry it yet. \
-                     unset the key or rerun without mpirun."
-                );
-                mpi_shutdown();
-                return 2;
-            }
-        }
+    // the dispatch table decides the lane before any gate gets a say:
+    // one `choose()` here, first match wins, mirroring today's if-chain
+    // order (G4, G6, G7, G8, G10, G11). the `Refuse` arm is the single
+    // refusal site: it prints the reason verbatim and returns the code
+    // every gate used to carry itself. serve arms fall through to the
+    // inline lane bodies below, unchanged.
+    let mech_name = cfg.physics.mechanism_name();
+    let facts = dispatch::Facts {
+        equations: cfg.physics.equations,
+        eos: cfg.physics.eos,
+        viscous: cfg.physics.mu.is_some_and(|m| m > 0.0),
+        turbulence: turb.is_some(),
+        sa_filter_active: turb
+            .as_ref()
+            .is_some_and(|tb| tb.params.production_filter != nufor_core::ProductionFilter::Off),
+        cut: planar_cut.is_some(),
+        body: body.is_some(),
+        park5_solid_any: park5_solid.iter().any(|&s| s != 0),
+        annular: g.faces_y.first().is_some_and(|r| *r > 0.0),
+        spray: cfg.physics.spray.is_some(),
+        mech_li2004: mech_name == "li2004-h2",
+        combustion_state_missing: matches!(model, ThermoModel::Combustion { .. })
+            && combustion_state.is_none(),
+        park5_species_missing: matches!(model, ThermoModel::Park5 { .. })
+            && park5_species.is_none(),
+        o_grid: false,
+        msh: false,
+        mpi: mpi_launched(),
+    };
+    if let dispatch::Choice::Refuse { reason, code } = dispatch::choose(&facts) {
+        eprintln!("{}", dispatch::render_reason(reason, mech_name));
+        mpi_shutdown();
+        return code;
     }
     // mpi path: under mpirun (or NFOR_MPI=1) the eqair euler march runs in
     // the fortran core across ranks. laminar viscous eqair cases route
@@ -3257,29 +3292,12 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
         );
     }
     if comb_mpi && comb_annular {
-        let mech = cfg.physics.mechanism_name();
-        if mech != "li2004-h2" {
-            eprintln!(
-                "mpi combustion lane supports li2004-h2 only; mechanism {mech:?} stays serial (rerun without mpirun)"
-            );
-            mpi_shutdown();
-            return 2;
-        }
-        if cfg.physics.mu.is_some_and(|m| m > 0.0) {
-            eprintln!("mpi combustion lane is inviscid only; set mu=0 for mpirun");
-            mpi_shutdown();
-            return 2;
-        }
-        if body.is_some() {
-            eprintln!("mpi combustion lane is body-free only; the solid band stays serial");
-            mpi_shutdown();
-            return 2;
-        }
+        // the refusals (mech / inviscid / body-free / species state)
+        // are already handled by the dispatch table above; reaching
+        // here means the lane is claimed.
         let lane = combustion_lane(model);
         let Some(cb) = combustion_state.as_ref() else {
-            eprintln!("combustion mpi lane missing the species state");
-            mpi_shutdown();
-            return 2;
+            unreachable!("dispatch guarantees the combustion species state is present")
         };
         let fill = cb.fill.clone();
         let t0p = Instant::now();
@@ -3371,23 +3389,6 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
             }
         }
     }
-    let park5_visc = cfg.physics.mu.is_some_and(|m| m > 0.0);
-    let park5_annular = g.faces_y.first().is_some_and(|r| *r > 0.0);
-    // the park5 body mask (global, row-major, nonzero = solid) and the body
-    // wall temperature; an empty body yields an all-zero mask, which the
-    // kernel reads as the plain body-free path.
-    let park5_solid: Vec<i32> = match &body {
-        Some((dist, _)) => {
-            let band = 1.5 * g.dx.min(g.dy);
-            body_cache(&g, dist.as_ref(), band)
-                .mask
-                .iter()
-                .map(|&b| i32::from(b))
-                .collect()
-        }
-        None => vec![],
-    };
-    let park5_tw = cfg.physics.wall_temperature.unwrap_or(0.0);
     if mpi_launched()
         && matches!(model, ThermoModel::Park5 { .. })
         // the body layer is planar only: an annular channel with a masked
@@ -3397,14 +3398,11 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
         // + mu > 0 combination stays on the serial rust lane.
         && !(park5_visc && park5_annular)
     {
-        let sp = match park5_species.as_ref() {
-            Some(sp) => sp,
-            None => {
-                eprintln!("park5 mpi lane missing the species state");
-                mpi_shutdown();
-                return 2;
-            }
-        };
+        // the species-state refusal is the dispatch table's job now;
+        // reaching here means park5_species is present.
+        let sp = park5_species
+            .as_ref()
+            .expect("dispatch guarantees the park5 species state is present");
         let y_fill = park5_start_composition(cfg);
         let t0p = Instant::now();
         let aim = (t_end - restart_time).max(0.0);
@@ -3511,29 +3509,16 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
         None
     };
     if let Some(cut) = windowed_cut {
-        match model {
-            ThermoModel::Perfect { .. } | ThermoModel::EqAir { .. } => {}
-            _ => {
-                eprintln!("the mpi cut-cell lane serves perfect gas and equilibrium air only");
-                mpi_shutdown();
-                return 1;
-            }
-        }
-        // the cut lane and the sa turbulence lane do not combine, exactly
-        // as on the serial path.
-        if turb.is_some() {
-            eprintln!("the planar cut-cell lane does not serve sa turbulence");
-            mpi_shutdown();
-            return 1;
-        }
-        // the two-temperature vibrational substep rides the serial march's
-        // shared loop tail; the windowed lane keeps its scope to the euler
-        // operator and says so rather than marching half the scheme.
-        if matches!(cfg.physics.eos, nufor_config::Eos::Park2t) {
-            eprintln!("the mpi cut-cell lane does not serve the park two-temperature eos yet");
-            mpi_shutdown();
-            return 1;
-        }
+        // the cut-lane refusals (model / sa turbulence / park2t) are the
+        // dispatch table's job now; reaching here means the lane is
+        // claimed.
+        let _ = &model;
+        debug_assert!(matches!(
+            model,
+            ThermoModel::Perfect { .. } | ThermoModel::EqAir { .. }
+        ));
+        debug_assert!(turb.is_none());
+        debug_assert!(!matches!(cfg.physics.eos, nufor_config::Eos::Park2t));
         // the viscous cut term is NOT windowable yet. the interior viscous
         // momentum stencil walks each row to its two nearest fluid cells
         // and skips solid runs of unbounded length, so its nodes can land
@@ -3694,24 +3679,8 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
     // falls to the serial rank-0 march below rather than marching a
     // staircase under an mpi label.
     //
-    // viscous / turbulent park2t is refused here rather than marched on the
-    // generic perfect-gas lane: that lane has no Landau-Teller substep, so
-    // it would drop the vibrational relaxation the serial park2t march runs
-    // every step — a silent physics divergence. a viscous two-temperature
-    // kernel does not exist yet; refusing loudly beats marching half the
-    // scheme under an mpi label (the cut lane's park2t refusal, above, is
-    // the same contract).
-    if mpi_launched()
-        && matches!(cfg.physics.eos, nufor_config::Eos::Park2t)
-        && cfg.physics.mu.is_some_and(|m| m > 0.0)
-    {
-        eprintln!(
-            "the mpi lane does not serve viscous / turbulent park2t yet; \
-             set mu=0 for the inviscid two-temperature lane, or run serial"
-        );
-        mpi_shutdown();
-        return 1;
-    }
+    // viscous / turbulent park2t is refused by the dispatch table above
+    // (G10, exit 1); reaching here with park2t means the inviscid lane.
     if mpi_launched()
         && mpi_euler_lane
         && planar_cut.is_none()
@@ -4005,15 +3974,11 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
     // core plus the landau-teller substep on the post-march state, driven by
     // nufor_core::ffi_mpi::march_pg2t2d_mpi.
     if mpi_launched() && matches!(cfg.physics.eos, nufor_config::Eos::Park2t) {
-        // the pg2t kernel is inviscid (scalar cell widths, no viscous term);
-        // routing keeps viscous park2t on the generic lane above, so this
-        // guard is belt-and-suspenders: a viscous case landing here would
-        // silently drop the viscous flux, which is worse than refusing.
-        if cfg.physics.mu.is_some_and(|m| m > 0.0) {
-            eprintln!("mpi park2t lane is inviscid only; set mu=0 for mpirun");
-            mpi_shutdown();
-            return 2;
-        }
+        // viscous / turbulent park2t is refused by the dispatch table
+        // above (G10, exit 1); reaching here with park2t means the
+        // inviscid lane. the old belt-and-suspenders guard inside this
+        // body stays gone: the table is the one site now.
+        debug_assert!(!cfg.physics.mu.is_some_and(|m| m > 0.0));
         let is_root = mpi_rank().unwrap_or(0) == 0;
         let model_perfect = ThermoModel::Perfect { gamma };
         let mut solid_mask = vec![false; g.nx * g.ny];
@@ -5448,13 +5413,12 @@ fn run_case_2d_sa(cfg: &CaseConfig, path: &str) -> i32 {
     };
     // same honesty contract as run_case_2d: the fortran mpi rans lane does
     // not carry the production-shear filter yet, so refuse loudly instead
-    // of marching unfiltered numerics under the requested flag.
+    // of marching unfiltered numerics under the requested flag. this
+    // belt lives in the sa driver (the 2d dispatch table only routes
+    // euler_2d/rans_2d_sa-on-eqair/perfect through the mpi rans lane);
+    // the message bytes are shared with the table via dispatch.
     if mpi_launched() && turb.params.production_filter != nufor_core::ProductionFilter::Off {
-        eprintln!(
-            "sa_production_filter serves the serial rust sa lane only; \
-             the mpi rans lane (fortran core) does not carry it yet. \
-             unset the key or rerun without mpirun."
-        );
+        eprintln!("{}", dispatch::SA_FILTER_REASON);
         mpi_shutdown();
         return 2;
     }

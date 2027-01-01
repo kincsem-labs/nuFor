@@ -26,11 +26,8 @@
 //! VERBATIM; unifying those registers is a later step gated by the
 //! fence's nonzero assertion.
 //
-// step 2/3 wire `choose()` into `run_case_2d`; until then nothing in the
-// non-test build constructs the table, so dead_code would fire. this
-// allow is removed in step 2's commit.
-#![allow(dead_code)]
-
+//! step 2 wires `choose()` into `run_case_2d` / `run_case_2d_sa`; serve
+//! arms fall through to the existing inline lane bodies.
 use nufor_config::{Eos, Equations};
 
 /// the physics combination a case presents, reduced to the facts the lane
@@ -89,15 +86,22 @@ pub enum Lane {
     OGrid,
     /// axisymmetric combustion cut split-merge (rust; all ranks, replicated).
     EngineAxiCut,
-    /// serial rank-0 math: rust serial planar march.
+    /// serial rank-0 math: rust serial planar march. not constructed in
+    /// the minimal tier (serve arms fall through to inline bodies); the
+    /// full tier names it.
+    #[allow(dead_code)]
     SerialPlanar,
-    /// serial rank-0 math: rust serial sa march.
+    /// serial rank-0 math: rust serial sa march. not constructed in the
+    /// minimal tier; the full tier names it.
+    #[allow(dead_code)]
     SerialSa,
 }
 
 impl Lane {
     /// who marches: every mpi rank (an mpi decomposition exists) or rank 0
-    /// alone (#56 one-writer idiom; non-roots stand down).
+    /// alone (#56 one-writer idiom; non-roots stand down). consumed by the
+    /// full tier's rank executor; the minimal tier keeps it for the table.
+    #[allow(dead_code)]
     pub fn march_scope(&self) -> MarchScope {
         match self {
             Lane::Planar
@@ -112,7 +116,9 @@ impl Lane {
     }
 }
 
-/// rank executor scope for the chosen lane.
+/// rank executor scope for the chosen lane. consumed by the full tier;
+/// the minimal tier keeps it for the table.
+#[allow(dead_code)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MarchScope {
     /// every rank advances an owned slab/window; rank 0 writes.
@@ -149,10 +155,15 @@ fn planar_equations(f: &Facts) -> bool {
 fn g4(f: &Facts) -> bool {
     f.mpi && planar_equations(f) && f.sa_filter_active
 }
+/// the G4/G14 refusal reason, shared by the table and the sa driver's
+/// identical belt in `run_case_2d_sa` (the sa march cannot route through
+/// the 2d table; it prints the same bytes from one place).
+pub const SA_FILTER_REASON: &str = "sa_production_filter serves the serial rust sa lane only; the mpi rans lane (fortran core) does not carry it yet. unset the key or rerun without mpirun.";
+
 const G4: Rule = Rule {
     when: g4,
     choice: Choice::Refuse {
-        reason: "sa_production_filter serves the serial rust sa lane only; the mpi rans lane (fortran core) does not carry it yet. unset the key or rerun without mpirun.",
+        reason: SA_FILTER_REASON,
         code: 2,
     },
 };
@@ -257,7 +268,10 @@ pub const DISPATCH: &[Rule] = &[
     // --- refusal gates, current evaluation order ----------------------
     G4,
     Rule { when: g6_mech, choice: Choice::Refuse {
-        reason: "mpi combustion lane supports li2004-h2 only; mechanism stays serial (rerun without mpirun)",
+        // `{mechanism:?}` is filled in at the single refusal site with the
+        // runtime mechanism name; the static table cannot carry the Debug
+        // formatting inline without a String (choice is Copy).
+        reason: "mpi combustion lane supports li2004-h2 only; mechanism {mechanism:?} stays serial (rerun without mpirun)",
         code: 2 } },
     Rule { when: g6_visc, choice: Choice::Refuse {
         reason: "mpi combustion lane is inviscid only; set mu=0 for mpirun",
@@ -347,6 +361,13 @@ pub fn choose(f: &Facts) -> Choice {
         })
 }
 
+/// render a table reason to the exact bytes the inline refusal printed.
+/// the one interpolation the table carries is `{mechanism:?}` (the li2004
+/// mech name); everything else is already fully spelled out.
+pub fn render_reason(reason: &str, mechanism: &str) -> String {
+    reason.replace("{mechanism:?}", &format!("{mechanism:?}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -431,9 +452,31 @@ mod tests {
         f.viscous = true;
         f.turbulence = true;
         f.sa_filter_active = true;
-        assert_eq!(choose(&f), Choice::Refuse {
-            reason: "sa_production_filter serves the serial rust sa lane only; the mpi rans lane (fortran core) does not carry it yet. unset the key or rerun without mpirun.",
-            code: 2 });
+        assert_eq!(
+            choose(&f),
+            Choice::Refuse {
+                reason: SA_FILTER_REASON,
+                code: 2
+            }
+        );
+        // li2004 mech name is interpolated at render time; pre-render here
+        // so the unit pin sees the exact bytes the refusal site prints.
+        let mut f = facts(Eos::Combustion);
+        f.annular = true;
+        f.mech_li2004 = false;
+        f.viscous = false;
+        f.body = false;
+        f.combustion_state_missing = false;
+        match choose(&f) {
+            Choice::Refuse { reason, code } => {
+                assert_eq!(code, 2);
+                assert_eq!(
+                    render_reason(reason, "gri30"),
+                    "mpi combustion lane supports li2004-h2 only; mechanism \"gri30\" stays serial (rerun without mpirun)"
+                );
+            }
+            other => panic!("expected refuse, got {other:?}"),
+        }
         // park2t, viscous: REFUSED (G10), exit 1
         let mut f = facts(Eos::Park2t);
         f.viscous = true;
@@ -457,9 +500,13 @@ mod tests {
         f.viscous = true;
         f.turbulence = true;
         f.sa_filter_active = true;
-        assert_eq!(choose(&f), Choice::Refuse {
-            reason: "sa_production_filter serves the serial rust sa lane only; the mpi rans lane (fortran core) does not carry it yet. unset the key or rerun without mpirun.",
-            code: 2 });
+        assert_eq!(
+            choose(&f),
+            Choice::Refuse {
+                reason: SA_FILTER_REASON,
+                code: 2
+            }
+        );
     }
 
     /// the catch-all: annular+viscous park5 has no mpi lane -> rank-0 serial.
