@@ -1,0 +1,36 @@
+{
+  "case": "cases/flat-plate/case.toml",
+  "case_sha256": "4b48dfc3fb2c0f801d1aaa5b1fddd59b59c4ad780b8aed99ddc0ec75314d6f9b",
+  "case_sha256_note": "informational: the sha256 of the committed case.toml at freeze time. the gate re-derives its cadence from the LIVE case.toml (threads/max_steps rewritten in-test) and does not pin this hash, so a comment-only edit to the case does not stale the record; a change to the march does, via the output hashes below",
+  "kind": "regression anchor for the sa march lane (run_case_2d_sa), frozen for decomposition brick 6 (extracting the sa march loop out of main.rs). it pins byte identity of the lane's outputs across the extraction. it is NOT a claim about historical correctness of the sa numerics",
+  "cadence": {
+    "threads": 1,
+    "max_steps": 500,
+    "note": "the gate re-marches the committed case.toml with threads and max_steps rewritten to these values and asserts each rewrite landed. interval_steps stays at the committed 5000: run_case_2d_sa writes no numbered interval snapshots (the interval/keep_interval_fields writers live in the run_case_2d and park5 lanes only), so interval_steps is inert for this lane and the record's outputs do not depend on it. the committed case's own final_time = 40 / max_steps = 60000 horizon is an hour-scale march and is not what this record froze"
+  },
+  "outputs": {
+    "sa-flat-plate.vtk": "224e9fc306e1d0a0766506ff5e9a2ffd1364f25c52e25543accc1deceb2a900a",
+    "cf_profile_bottom": "a3450dec468a562c5799fef96eaaac5c9c4f03dd4051c9a7dac43bae677b008b"
+  },
+  "cf_block_extraction": "cf_profile_bottom is not a file: it is the sha256 of the wall skin-friction block the lane prints to stdout after the march (the case's named observable, per the case.toml header comment). extraction rule, byte-exact: take every stdout line after the 'cf profile (bottom): x, cf' header that splits into exactly two whitespace-separated tokens that both parse as f64, trim each line, join the lines with newlines plus one trailing newline, sha256 those bytes. 160 rows at the committed nx = 160, 3040 bytes. raw stdout is NOT anchored because it carries the wall-clock seconds line and the viewer port line, which vary run to run",
+  "determinism": {
+    "release_runs_compared": 4,
+    "debug_run_agrees": true,
+    "all_output_sha256_identical": true,
+    "wall_s": {
+      "release_threads_1": "7.3 to 8.8",
+      "debug_threads_1": 43.8
+    },
+    "note": "four release-build runs and one debug-build run at this cadence, threads = 1, all reproduced both hashes below byte for byte. the kernel is single-threaded scalar f64 arithmetic over a fixed grid with a deterministic seed"
+  },
+  "liveness_at_the_frozen_cadence": {
+    "cf_rows": 160,
+    "cf_min": 0.1406252,
+    "cf_max": 0.5271393,
+    "cf_spread": 0.3865141,
+    "density_min": 0.9866346,
+    "density_max": 1.0,
+    "density_spread": 0.0133654,
+    "note": "a fully-developed boundary layer at step 500, not the uniform seed: the cf profile spans a factor of nearly four and the density plane moved off 1.0, so the byte compares below are not testing nothing"
+  }
+}
