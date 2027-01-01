@@ -1,0 +1,5 @@
+round1 base=16.329 changed=14.771 (loadavg at launch of round: 5.15)
+round2 base=16.124 changed=15.621 (loadavg at launch of round: 6.81)
+round3 base=16.201 changed=17.610 (loadavg at launch of round: 8.25)
+round4 base=23.089 changed=17.495 (loadavg at launch of round: 8.73)
+round5 base=17.770 changed=19.580 (loadavg at launch of round: 8.19)
