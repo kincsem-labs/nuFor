@@ -443,7 +443,7 @@ isolated micro-benchmark (56320 x 4 planes, 547 chunks, 3 runs):
 
 | strategy | wall s | minor page faults |
 |----------|-------:|------------------:|
-| clone into fresh `Option` (before) | 0.22-0.37 | 112,303 |
+| clone into fresh `Option` (before) | 0.22-0.23 | 112,303 |
 | copy into resident planes (after) | 0.03 | 0 |
 
 the clone's cost is dominated by first-touch faulting of the freshly
@@ -499,8 +499,9 @@ reduction, and this entry does not claim one:
 - the interleaved wall A/B is not separable: base mean 17.90 s vs changed
   17.02 s, but the median favors base (16.33 vs 17.50), the per-round
   winner is 3-2, and excluding base's round-4 load spike (23.09 s) the
-  changed build is marginally worse (16.6 s). this is entry 6's documented
-  co-drift reproduced; wall is not resolvable at this effect size.
+  means are 16.6 s (base) vs 16.9 s (changed), the changed build is
+  marginally worse. this is entry 6's documented co-drift reproduced;
+  wall is not resolvable at this effect size.
 
 this entry also corrects entry 6's attribution. entry 6 recorded the
 `__memmove_avx_unaligned_erms` leaf (~4.3 s) as "the residual-measure clone

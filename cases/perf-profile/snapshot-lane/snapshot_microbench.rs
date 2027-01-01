@@ -21,7 +21,7 @@
 //   rustc -O snapshot_microbench.rs -o snapshot_microbench && ./snapshot_microbench
 //
 // measured on the 4-core box, three runs (receipt microbench-output.txt):
-//   clone   : 0.23-0.32 s, 112303 minor page faults
+//   clone   : 0.22-0.23 s, 112303 minor page faults
 //   persist : 0.03 s,      0 minor page faults
 
 use std::time::Instant;
