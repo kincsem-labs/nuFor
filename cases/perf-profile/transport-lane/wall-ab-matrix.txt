@@ -1,0 +1,5 @@
+round1 base=20.101 planar=19.007
+round2 base=26.553 planar=19.402
+round3 base=23.742 planar=24.823
+round4 base=33.822 planar=37.926
+round5 base=26.576 planar=20.801

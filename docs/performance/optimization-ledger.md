@@ -261,6 +261,121 @@ touch; the closure share still drops there (33.5% -> 23.7%). Entry 4's
 halo-explanation of the np=8 plateau is not confirmed by this; the
 remaining np=8 cost sits in transport, not the closure.
 
+## Entry 6 - np=8 chunked-body transport protocol: profiled, and the bcast staging was reducible
+
+**date** 2026-12-31
+
+**change** `mpi_bcast_state` (crates/nufor-core/src/ffi_mpi.rs), the per-step
+full-state refresh after the rank-0 band projection in the chunked-body
+march: the packed wire buffer changed from per-cell interleaved
+([r, mx, my, e] per cell) to planar concatenated ([rho | mx | my | e]).
+The Fortran broadcast (nfor_mpi_bcast4 in fortran/api/nuforcollect.f90) is
+byte-agnostic and needed no change. The pack and unpack loops collapsed
+from a strided 4-way `Vec::push` merge plus a strided de-interleave into
+four contiguous `extend_from_slice` / `copy_from_slice` copies. Every
+rank computes the same 4n doubles in the same order; only the byte order
+inside the message changed. Not a physics change.
+
+**platform** the same 4-core box as entries 2-5 (i7-7700T, 8 hardware
+threads), release build (`cargo +1.100.0 build --release`), system
+OpenMPI 5.0.9 (`mpif90`/`mpirun` under /usr/lib64/openmpi).
+
+**method** fresh np=8 profile of the body lane (sphere, eqair euler,
+320x176, final_time 0.004, 547 steps), taken before and after the change
+in the same session, `perf record -e task-clock -F 199 --call-graph
+dwarf,8192` over the mpirun tree, classified with
+`cases/perf-profile/classify_perf.py` (buckets: any-frame match, chains
+truncate under -O2/dwarf; see the committed FINDINGS.md limits). The
+wire-vs-staging split was classified by chain content: a sample lands in
+wire-wait when an MPI runtime wait/progress frame is visible anywhere in
+the chain (sched_yield, opal_progress, mca/ompi/pmpi/btl frames);
+staging when the chain shows the copies under bcast/gather/carve/
+convergence frames; the residual remainder is reported separately. A
+stand-alone scratch micro-benchmark (receipt:
+`cases/perf-profile/transport-lane/bcast_wire_bench.c`, not part of the
+workspace) measured the pure MPI_Bcast of the exact 4n payload (225280
+doubles, np=8, 547 steps) with the same pack/unpack copies to bound the
+wire cost independently of perf. Bit-identity: body case under np=8 with
+`restart_out` on the base binary (e14f3f2, the commit the fix branch was
+cut from) vs the changed binary,
+NUF2 restart byte-compare (`cmp`) plus the restart-plane reader idiom of
+`crates/nufor-cli/tests/mpi_cli_parity.rs` (4 planes, rho/mx/my/e). Wall
+the usual 3-repeat matrix was attempted (`wall-ab-*.txt`); see the
+verdict for why it is not used as the headline.
+
+**measured** np=8 march user CPU, both builds, same session (all
+numbers from `perf record` + `classify_perf.py`,
+`cases/perf-profile/transport-lane/transport-split-{before,after,after-rep}.json`):
+
+| bucket | before (main) | after | after (repeat) |
+|--------|--------------:|------:|---------------:|
+| march user CPU (rank-aggregated) | 81.61 s | 83.28 s | 101.94 s* |
+| chunked-body transport total | 22.87 s (28.03%) | 19.42 s (23.32%) | 19.42 s (19.05%) |
+| - transport, staging (copies/pack/unpack) | 19.99 s (87.5%) | 16.41 s (84.5%) | n/a |
+| - transport, wire-wait (MPI runtime frames) | 2.85 s (12.5%) | 2.94 s (15.1%) | n/a |
+| - mpi_bcast_state family (staging incl. the 4n message copies) | 11.91 s | 8.37 s | n/a |
+| halo exchange | 3.46 s (4.24%) | 3.91 s (4.69%) | 5.54 s (5.44%) |
+| local stencil | 46.89 s (57.46%) | 49.94 s (59.96%) | 55.21 s (54.16%) |
+| mpi reduce (CFL allreduce spin) | 7.62 s (9.34%) | 9.53 s (11.44%) | 21.04 s (20.64%) |
+
+*the repeat profile ran under heavier external host load; transport's
+ABSOLUTE CPU is identical to the after-run (19.42 s), which is consistent
+with the reduction coming from the code change rather than host drift.
+
+The wire was never the problem at this payload size: the micro-benchmark
+pinned a pure MPI_Bcast of 225280 doubles at 1.2 s per 547 steps
+(~2.2 ms per step per np=8 tree), versus the 11.9 s the bcast path
+attributed before the change. The cost was the strided staging copies
+around the wire, and those fell 11.91 -> 8.37 s with the layout change
+(-30% in the bcast family; -3.4 to -3.6 s in the transport staging
+class). The residual-measure clone in Convergence2d::snapshot
+(`state.clone()` once per chunk on residual-target cases, ~4.3 s at np=8)
+is now the largest remaining staging item in the transport bucket; it
+is left alone because it implements the residual termination feature,
+not the wire protocol, and changing it is a separate design, not a
+layout fix.
+
+Bit-identity: the restart files are byte-identical (`cmp`) and all four
+conserved planes (rho, mx, my, e, 56320 cells each) read worst relative
+delta 0.0 under the restart-plane parser. VTK field output and run-log
+lines unchanged except the wall figure.
+
+Wall: not claimed. The interleaved A/B wall matrix on this host
+(every round base and planar, same command, 5 rounds) spanned 19-38 s on
+both sides with no separable signal (base mean 26.16 s, planar mean 24.39 s,
+but the external-load co-drift exceeds the expected ~0.4 s per rank the
+staging change should return); an earlier quieter 6-round window read
+the same ordering with no resolvable delta (base mean 33.6 s, planar
+mean 30.0 s). The measured claim is the
+CPU-share one: 3.4-3.6 s less transport staging per march, wire
+unchanged.
+
+**verdict** PASS, with the wall explicitly not claimed. The np=8
+transport cost is reducible staging overhead, not a wire/bandwidth or
+halo wall: the pure MPI wire was ~12% of the bucket; the staging copies
+around it were ~88%, and the biggest single staging family (the bcast
+interleave) yielded to a byte-order-only layout change with bit-identical
+output. This confirms Entry 5's placement of the remaining np=8 cost in
+transport rather than the closure, and refines it: not wire time but
+staging CPU. The remaining bucket is still dominated by staging
+(Convergence2d::snapshot's clone) and the allreduce spin, both
+identifiable, neither touched here (one-change rule for this lane).
+
+Preservation gates at the changed tree: `cargo build --release` clean;
+`cargo test --release` (workspace) rc=0; the CI "MPI parity smoke"
+ladder replayed per invocation (one test per mpirun process, the CI
+retry idiom) passes 102/102; `mpi_restart` passes 3/3 per invocation;
+`mpi_cli_parity` 8/8; `mpi_cli_body_seam` 2/2; `cargo fmt --all
+-- --check` clean; `cargo +1.100.0 clippy --workspace --all-targets --
+-D warnings` clean; `python3 tools/repo_hygiene.py` clean. A bulk
+`--ignored --test-threads=1` sweep under one np=8 mpirun dies at the
+same point on the UNCHANGED base tree (exit 14, `MPI_Comm_f2c` called
+after `MPI_FINALIZE`, identical abort location and 7 passing tests as
+the edited tree), so that bulk shape is a pre-existing harness
+teardown-ordering abort, not this change; the parity finding stands on
+the per-invocation results above and the per-field rel diff numbers,
+not on the process exit code of the bulk sweep.
+
 ## Template
 
 - **date**
