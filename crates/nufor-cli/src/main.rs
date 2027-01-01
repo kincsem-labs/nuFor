@@ -11,9 +11,7 @@ use nufor_config::{
     Mesh, OutputFormat, Reconstruction, Turbulence,
 };
 use nufor_core::ffi_mpi::{
-    march_comb_2d_mpi, march_euler2d_mpi, march_park5_2d_mpi_body, march_perfect2d_mpi,
-    march_perfect_rans2d_mpi, march_perfect_viscous2d_mpi, march_rans2d_mpi, march_viscous2d_mpi,
-    mpi_bcast_state, mpi_launched, mpi_rank, mpi_shutdown,
+    march_comb_2d_mpi, march_park5_2d_mpi_body, mpi_launched, mpi_rank, mpi_shutdown,
 };
 use nufor_core::{
     advance2d_axi_lts, advance2d_axi_rk2, advance2d_model_rk2, advance2d_model_visc_rk2,
@@ -34,6 +32,7 @@ mod bench_threads;
 mod casework;
 mod dispatch;
 mod ignite;
+mod lane_planar;
 mod mesh_io;
 mod progress;
 mod quasi1d;
@@ -3701,9 +3700,6 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
             solid_mask = body_cache(&g, dist.as_ref(), band).mask.clone();
         }
         let t0m = Instant::now();
-        let mut t = restart_time;
-        let mut steps = 0usize;
-        let mut ok = true;
         // rank 0 owns the progress heartbeat for the chunked march.
         let mut prog = if is_root {
             progress::Progress::new(path, "2d-mpi")
@@ -3721,178 +3717,31 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
         // state after the broadcast, so the residual and the stop
         // decision are the same on every rank.
         let mut term = termination::Termination2d::from_case(cfg, max_steps);
-        loop {
-            if !term.keep_going(t, steps) {
-                break;
-            }
-            term.snapshot(&st);
-            let pr_t = turb.as_ref().map_or(0.9, |tb| tb.params.pr_t);
-            let r = match (&mu0, &turb) {
-                (Some(m), Some(tb)) => match model {
-                    // the perfect-gas lane has its own coupled sa kernel;
-                    // the eqair lane uses the eqair one.
-                    ThermoModel::Perfect { .. } => march_perfect_rans2d_mpi(
-                        &st,
-                        tb,
-                        &g,
-                        model,
-                        &bc,
-                        cfl,
-                        1,
-                        &solid_mask,
-                        *m,
-                        pr,
-                        pr_t,
-                        tw,
-                    ),
-                    _ => march_rans2d_mpi(
-                        &st,
-                        tb,
-                        &g,
-                        model,
-                        &bc,
-                        cfl,
-                        1,
-                        &solid_mask,
-                        *m,
-                        pr,
-                        pr_t,
-                        tw,
-                    ),
-                },
-                (Some(m), None) => {
-                    // the perfect-gas viscous lane has its own fortran
-                    // kernel; the eqair lane uses the eqair one.
-                    let r = match model {
-                        ThermoModel::Perfect { .. } => march_perfect_viscous2d_mpi(
-                            &st,
-                            &g,
-                            model,
-                            &bc,
-                            cfl,
-                            f64::INFINITY,
-                            1,
-                            &solid_mask,
-                            *m,
-                            pr,
-                            tw,
-                        ),
-                        _ => march_viscous2d_mpi(
-                            &st,
-                            &g,
-                            model,
-                            &bc,
-                            cfl,
-                            f64::INFINITY,
-                            1,
-                            &solid_mask,
-                            *m,
-                            pr,
-                            tw,
-                        ),
-                    };
-                    r.map(|r| (r, None))
-                }
-                (None, _) => {
-                    // the perfect-gas lane runs its own fortran kernel
-                    // (nuforpg2d); the eqair lane runs the eqair one.
-                    let r = match model {
-                        ThermoModel::Perfect { .. } => march_perfect2d_mpi(
-                            &st,
-                            &g,
-                            model,
-                            &bc,
-                            cfl,
-                            f64::INFINITY,
-                            1,
-                            &solid_mask,
-                        ),
-                        _ => march_euler2d_mpi(
-                            &st,
-                            &g,
-                            model,
-                            &bc,
-                            cfl,
-                            f64::INFINITY,
-                            1,
-                            &solid_mask,
-                        ),
-                    };
-                    r.map(|r| (r, None))
-                }
-            };
-            if let Some(nt) = r.as_ref().ok().and_then(|(_, nt)| nt.clone()) {
-                // keep the local turb field in lockstep with the gathered
-                // fortran transport output
-                if let Some(tb) = turb.as_mut() {
-                    tb.nu_tilde = nt;
-                }
-            }
-            #[allow(unused_assignments)]
-            let mut dt_chunk = 0.0f64;
-            match r {
-                Ok((mr, _)) => {
-                    if let Some(gathered) = mr.state {
-                        st = gathered;
-                    }
-                    // one step per call: the march's internal clock starts
-                    // at zero each call, so accumulate the step's dt here.
-                    t += mr.dt_last;
-                    dt_chunk = mr.dt_last;
-                    if is_root {
-                        eprintln!(
-                            "chunk {steps}: t={t:.6e} dt_last={:.6e} rho_min={:.6} rho_max={:.6}",
-                            mr.dt_last,
-                            st.rho.iter().cloned().fold(f64::INFINITY, f64::min),
-                            st.rho.iter().cloned().fold(f64::NEG_INFINITY, f64::max),
-                        );
-                    }
-                }
-                Err(e) => {
-                    eprintln!("solver error at step {steps}: {e}");
-                    ok = false;
-                    break;
-                }
-            }
-            if let Some((dist, normal)) = &body {
-                // the solid fill has to match the serial lane's: the eqair
-                // closure reads the scalar inert reference as a cold dense
-                // slug, so a solid cell holding that reference is a rho=1
-                // blob inside a rho=0.01 flow and the band stencil reads
-                // it. the serial lane fills the solid with the freestream
-                // for the same reason.
-                if let Some((rho_fs, p_fs, _u_fs)) = fs_ref {
-                    apply_solid_ref(
-                        &mut st,
-                        &g,
-                        dist.as_ref(),
-                        normal.as_ref(),
-                        gamma,
-                        Some((rho_fs, p_fs)),
-                        band_no_slip,
-                    );
-                } else {
-                    apply_solid_fn(&mut st, &g, dist.as_ref(), normal.as_ref(), gamma);
-                }
-            }
-            // refresh every rank's full state from rank 0 so the next chunk
-            // carves identical slabs (and band projection lands everywhere)
-            let _ = mpi_bcast_state(&mut st);
-            // the residual is the change the step made to the conserved
-            // field. every rank now holds the same full state, so the
-            // residual and the stop decision are the same on every rank.
-            term.measure(&st);
-            steps += 1;
-            if let Some(p) = prog.as_mut() {
-                p.tick(
-                    steps as u64,
-                    t,
-                    dt_chunk,
-                    &st,
-                    progress::SampleExtra::default(),
-                );
-            }
-        }
+        // the generic planar march loop lives in lane_planar.rs now (the
+        // main.rs decomposition, blueprint full-tier step 4). the lane fn
+        // owns the loop and returns the march outcome; the exit-code and
+        // stand-down discipline stays here.
+        let (ok, st, t, steps, turb, g) = lane_planar::march(
+            st,
+            restart_time,
+            0,
+            &mut term,
+            turb,
+            mu0,
+            model,
+            &mut prog,
+            g,
+            bc,
+            cfl,
+            solid_mask,
+            pr,
+            tw,
+            body,
+            fs_ref,
+            band_no_slip,
+            gamma,
+            is_root,
+        );
         if !ok {
             if let Some(p) = prog.as_mut() {
                 p.finish(false, steps as u64, t);
