@@ -1,0 +1,11 @@
+# Fleet lane routing for reviewer requests (advisory; no ruleset requires code-owner review).
+# One reviewer per PR, lane-matched — see MULTI_REVIEW.md.
+/.github/             @trawler-ksl[bot]
+/Cargo.toml           @iguazu-ksl[bot]
+/Cargo.lock           @iguazu-ksl[bot]
+/.github/dependabot.yml @iguazu-ksl[bot]
+/docs/                @cinder-ksl[bot]
+/docs-site/           @cinder-ksl[bot]
+/SECURITY.md          @requiem-ksl[bot]
+/crates/nufor-core/   @meridian-ksl[bot]
+/fortran/             @meridian-ksl[bot]
