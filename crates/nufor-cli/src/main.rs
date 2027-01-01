@@ -911,6 +911,16 @@ thread_local! {
 static ENGINE_WORKER_EXIT: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
+/// the uniform worker exit under mpirun: the report belongs to the
+/// writer rank, so every non-root rank that leaves early flags the
+/// exit before finalizing -- this keeps it off the outer report block
+/// and stops it racing rank 0 onto the same html path. always sets
+/// ENGINE_WORKER_EXIT, then finalizes the mpi session.
+fn stand_down() {
+    ENGINE_WORKER_EXIT.store(true, std::sync::atomic::Ordering::Release);
+    mpi_shutdown();
+}
+
 fn get_adhoc_max_steps() -> Option<usize> {
     ADHOC_MAX_STEPS.with(|c| c.get())
 }
@@ -1692,7 +1702,7 @@ fn run_case_axi(cfg: &CaseConfig, path: &str) -> i32 {
             // the staircase lanes ride the generic axi kernels, which the
             // planar lanes' decompositions cannot serve.
             if mpi_rank().unwrap_or(0) != 0 {
-                mpi_shutdown();
+                stand_down();
                 return 0;
             }
             eprintln!(
@@ -1702,13 +1712,7 @@ fn run_case_axi(cfg: &CaseConfig, path: &str) -> i32 {
         }
     } else if mpi_launched() {
         if mpi_rank().unwrap_or(0) != 0 {
-            if spray_serial {
-                // the report belongs to the serial writer: this rank must
-                // not race rank 0 onto the same html path (the same guard
-                // the engine lane carries).
-                ENGINE_WORKER_EXIT.store(true, std::sync::atomic::Ordering::Release);
-            }
-            mpi_shutdown();
+            stand_down();
             return 0;
         }
         if spray_serial {
@@ -2167,8 +2171,7 @@ fn run_case_axi(cfg: &CaseConfig, path: &str) -> i32 {
     // where every rank duplicated the serial march and raced on the
     // outputs. their session still finalizes, or mpirun exits nonzero.
     if engine_mpi && !is_root {
-        ENGINE_WORKER_EXIT.store(true, std::sync::atomic::Ordering::Release);
-        mpi_shutdown();
+        stand_down();
         if ok {
             return 0;
         }
@@ -2543,8 +2546,7 @@ fn run_case_axi_curv(cfg: &CaseConfig, path: &str) -> i32 {
     // summary and the report are rank 0's. the flag keeps the outer
     // report block off this rank's exit path (the engine lane's idiom).
     if mpi_ogrid && !is_root {
-        ENGINE_WORKER_EXIT.store(true, std::sync::atomic::Ordering::Release);
-        mpi_shutdown();
+        stand_down();
         if ok {
             return 0;
         }
@@ -3282,8 +3284,7 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
         // race rank 0 onto the report html, and flag the exit so the
         // outer report block stays the writer's alone.
         if mpi_rank().unwrap_or(0) != 0 {
-            ENGINE_WORKER_EXIT.store(true, std::sync::atomic::Ordering::Release);
-            mpi_shutdown();
+            stand_down();
             return 0;
         }
         eprintln!(
@@ -3332,7 +3333,7 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
                 let steps = r.steps;
                 let t = restart_time + r.time;
                 if mpi_rank().unwrap_or(0) != 0 {
-                    mpi_shutdown();
+                    stand_down();
                     return 0;
                 }
                 println!(
@@ -3435,7 +3436,7 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
                 let steps = r.steps;
                 let t = restart_time + r.time;
                 if mpi_rank().unwrap_or(0) != 0 {
-                    mpi_shutdown();
+                    stand_down();
                     return 0;
                 }
                 println!(
@@ -3609,7 +3610,7 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
             }
             let wall = t0m.elapsed().as_secs_f64();
             if !is_root {
-                mpi_shutdown();
+                stand_down();
                 return 0;
             }
             if let Some(p) = prog.as_mut() {
@@ -3901,7 +3902,7 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
         }
         let wall = t0m.elapsed().as_secs_f64();
         if !is_root {
-            mpi_shutdown();
+            stand_down();
             return 0;
         }
         if let Some(p) = prog.as_mut() {
@@ -4013,7 +4014,7 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
                 let wall = t0p.elapsed().as_secs_f64();
                 let t = restart_time + mr.time;
                 if !is_root {
-                    mpi_shutdown();
+                    stand_down();
                     return 0;
                 }
                 println!(
@@ -4073,7 +4074,7 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
     // writes. non-root ranks would just duplicate the serial run and
     // clobber the output files.
     if mpi_launched() && mpi_rank().unwrap_or(0) != 0 {
-        mpi_shutdown();
+        stand_down();
         return 0;
     }
 
