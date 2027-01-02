@@ -40,9 +40,12 @@
 //! the rk2 wrapper mirrors the serial one exactly: two kernel calls on
 //! clones, the element-wise average, the composition renormalization,
 //! the post-step dt probe -- all full-state on every rank (identical by
-//! induction). the chemistry substep is the single exception: it runs
-//! rank-local bands and merges bytes (candidate A), so the merged
-//! composition stays bitwise identical across ranks.
+//! induction). the chemistry substep is the single exception: at np>=2
+//! it runs rank-local bands and merges bytes (candidate A), so the
+//! merged composition stays bitwise identical across ranks. at np==1
+//! the band partition is the whole field and the wire has nothing to
+//! carry, so the substep routes through the serial threaded full pass
+//! instead -- the same per-cell `advance_cell` dispatch, no collectives.
 //!
 //! # why the pooling needs no halo
 //!
@@ -99,8 +102,11 @@
 //! generically, so a fifty-three-species field rides the same
 //! collectives without a change here. the chemistry substep integrates
 //! only each rank's own column band (candidate A of the engine-cut
-//! design study), its species planes ride the same plane collectives,
-//! and its stiffness report reduces by max (exact, order-free); every
+//! design study); at np==1 the substep routes through the serial
+//! threaded full pass instead, since the band would be the whole field
+//! and the wire would carry nothing. its species planes ride the same
+//! plane collectives, and its stiffness report reduces by max (exact,
+//! order-free); every
 //! other stage -- the dt probe and the stop decision included -- reads
 //! the replicated full state, so they agree across ranks bit for bit
 //! and every rank marches the same number of steps.
@@ -641,14 +647,36 @@ pub fn engine_cut_step_merged_rk2(
     };
     let mut oversub = 0.0f64;
     if react {
-        // candidate A: each rank integrates only its own column band,
-        // the merged species planes ride the byte-only collectives, and
-        // the oversub reduces by MAX (exact, order-free) -- see the
-        // helper's comment. the serial twin's full-pass substep is
-        // untouched; this call site is the ONLY consumer change.
-        oversub = chemistry_band_merge(state, species, g, dt)?;
+        // candidate A at np>=2: each rank integrates only its own
+        // column band, the merged species planes ride the byte-only
+        // collectives, and the oversub reduces by MAX (exact,
+        // order-free) -- see the helper's comment. at np==1 the band
+        // would be the whole field and the wire nothing, so the np==1
+        // path routes through the serial threaded full pass instead,
+        // the same per-cell `advance_cell` dispatch the serial twin
+        // calls. the serial twin's full-pass substep is untouched;
+        // this call site is the ONLY consumer change.
+        if mpi_world_size() == 1 {
+            oversub = crate::combustion_march::chemistry_substep9(state, species, g, dt, nthreads)?;
+        } else {
+            oversub = chemistry_band_merge(state, species, g, dt)?;
+        }
     }
     Ok((dt, oversub))
+}
+
+/// the world size as the launcher stamps it: a plain launch is one rank,
+/// `mpirun -np 1` is one rank, and anything else keeps the band path. the
+/// launcher env is the same source `mpi_launched` trusts, read without
+/// initializing mpi. the full-pass path stays byte-identical even if this
+/// misreads the rank count (every rank owns the replicated full state), so
+/// a miss costs redundant work, never correctness.
+fn mpi_world_size() -> usize {
+    std::env::var("OMPI_COMM_WORLD_SIZE")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .or_else(|| std::env::var("PMI_SIZE").ok().and_then(|v| v.parse().ok()))
+        .unwrap_or(1)
 }
 
 /// the rank-local chemistry band step under mpi (candidate A): integrate
