@@ -8,16 +8,17 @@
 //! `cargo test` time by scanning the CLI source itself.
 //!
 //! Scan scope: crates/nufor-cli/src/main.rs, lane_planar.rs,
-//! lane_axi.rs, lane_serial_planar.rs, and lane_sa.rs. The scope grew
-//! when the generic planar march loop was extracted out of main.rs
-//! into lane_planar.rs (the main.rs decomposition, blueprint full-tier
-//! step 4), again when the axisymmetric march loop was extracted into
-//! lane_axi.rs (brick 2), again when the serial planar march loop was
-//! extracted into lane_serial_planar.rs (brick 3), and again when the
-//! serial sa march loop was extracted into lane_sa.rs (brick 4). A
-//! guard that only read main.rs would pass vacuously (0 hits) the
-//! moment a march-summary marker string lived in an extracted module,
-//! so all five files are scanned together.
+//! lane_axi.rs, lane_serial_planar.rs, lane_sa.rs, and lane_mpi_cut.rs.
+//! The scope grew when the generic planar march loop was extracted out
+//! of main.rs into lane_planar.rs (the main.rs decomposition, blueprint
+//! full-tier step 4), again when the axisymmetric march loop was
+//! extracted into lane_axi.rs (brick 2), again when the serial planar
+//! march loop was extracted into lane_serial_planar.rs (brick 3), again
+//! when the serial sa march loop was extracted into lane_sa.rs (brick
+//! 4), and again when the windowed mpi cut march loop was extracted
+//! into lane_mpi_cut.rs (brick 5). A guard that only read main.rs would
+//! pass vacuously (0 hits) the moment a march-summary marker string
+//! lived in an extracted module, so all six files are scanned together.
 //!
 //! Measured blast radius at the head this guard was first written
 //! (711cfdc6):
@@ -49,6 +50,14 @@
 //!     inside the moved 85-line span), so the scan starts empty there
 //!     too and stays a fail-closed tripwire for it. main.rs keeps its
 //!     13 `think:` markers: the extraction moved none of them.
+//!   - `thin:` in lane_mpi_cut.rs: 0 hits at the extraction head
+//!     (brick 5), same as the other four modules: the moved windowed
+//!     mpi cut march loop carried no marker string (measured: 0
+//!     `think:` and 0 `thin:` inside the moved 49-line span), so the
+//!     scan starts empty there too and stays a fail-closed tripwire
+//!     for it. main.rs keeps its 13 `think:` markers: the extraction
+//!     moved none of them (the `[mpi cut]` summary stays in the
+//!     caller's reporting tail).
 //!
 //! Historical receipts (cases/mpi-hardening/receipts/*.log) and the
 //! research notes under docs/ legitimately quote the old `thin: 2d`
@@ -89,12 +98,17 @@ fn lane_sa_source() -> String {
     read_cli_src("lane_sa.rs")
 }
 
+/// The extracted windowed mpi cut-lane source (lane_mpi_cut.rs).
+fn lane_mpi_cut_source() -> String {
+    read_cli_src("lane_mpi_cut.rs")
+}
+
 /// Drift guard: the retired march-summary marker must not reappear in
 /// the CLI source. Reintroducing any `thin:` summary format string (the
 /// drift class PR #90 closed) fails this test. The scan covers main.rs,
-/// lane_planar.rs, lane_axi.rs, lane_serial_planar.rs, and lane_sa.rs
-/// together so the guard cannot pass vacuously once a march-summary
-/// marker string lives in an extracted module.
+/// lane_planar.rs, lane_axi.rs, lane_serial_planar.rs, lane_sa.rs, and
+/// lane_mpi_cut.rs together so the guard cannot pass vacuously once a
+/// march-summary marker string lives in an extracted module.
 #[test]
 fn march_summary_marker_never_reverts_to_thin() {
     let main_src = cli_main_source();
@@ -102,12 +116,14 @@ fn march_summary_marker_never_reverts_to_thin() {
     let axi_src = lane_axi_source();
     let serial_src = lane_serial_planar_source();
     let sa_src = lane_sa_source();
+    let mpi_cut_src = lane_mpi_cut_source();
     let sources = [
         ("main.rs", main_src.as_str()),
         ("lane_planar.rs", planar_src.as_str()),
         ("lane_axi.rs", axi_src.as_str()),
         ("lane_serial_planar.rs", serial_src.as_str()),
         ("lane_sa.rs", sa_src.as_str()),
+        ("lane_mpi_cut.rs", mpi_cut_src.as_str()),
     ];
     let mut hits: Vec<(&'static str, usize, String)> = Vec::new();
     for (name, src) in sources {
@@ -123,7 +139,7 @@ fn march_summary_marker_never_reverts_to_thin() {
          `thin:` marker in the CLI march source (file:line: text): {:#?}\n\
          look at the march-summary format strings in main.rs / \
          lane_planar.rs / lane_axi.rs / lane_serial_planar.rs / \
-         lane_sa.rs; the marker \
+         lane_sa.rs / lane_mpi_cut.rs; the marker \
          was unified to `think:` (PR #90, lead commit 711cfdc6). A \
          historical receipt or prose comment does not belong in any of \
          those files either: if this hit is not a march-summary format \
@@ -333,5 +349,171 @@ fn lane_sa_source_anchor_present() {
          extraction wires exactly one. A different count means the call \
          site drifted.",
         main_src.matches("lane_sa::march").count()
+    );
+}
+
+/// Anti-vacuity anchor for the windowed mpi cut-lane module:
+/// lane_mpi_cut.rs must be a populated file carrying the extracted mpi
+/// cut march fn, and the march kernel must actually have left the
+/// windowed_cut branch of `run_case_2d`. If this fires while the drift
+/// guard above passes, lane_mpi_cut.rs went empty or the cut march loop
+/// moved again, and the lane_mpi_cut.rs half of the drift scan would be
+/// passing vacuously. This is the brick-5 extraction guard: it pins the
+/// kernel identity inside the module (the loop must carry
+/// `cut_step_merged`, the termination tracker, the sponge relax, and
+/// the progress tick) and their absence from the windowed_cut branch
+/// of `run_case_2d` in main.rs (the loop body no longer lives there).
+#[test]
+fn lane_mpi_cut_source_anchor_present() {
+    let src = lane_mpi_cut_source();
+    assert!(
+        !src.trim().is_empty(),
+        "anti-vacuity anchor failed: crates/nufor-cli/src/lane_mpi_cut.rs \
+         is empty; the drift guard over it would pass vacuously."
+    );
+    assert!(
+        src.contains("fn march"),
+        "anti-vacuity anchor failed: crates/nufor-cli/src/lane_mpi_cut.rs no \
+         longer carries the extracted `fn march`; the windowed mpi cut march \
+         loop moved again and the drift guard over lane_mpi_cut.rs would be \
+         meaningless. Re-scope this guard to the new home."
+    );
+    // the moved span's own marker census, measured at the extraction
+    // head (brick 5): the 49-line windowed mpi cut march loop carried
+    // 0 `think:` and 0 `thin:` markers, so the drift scan starts empty
+    // here by construction. main.rs keeps its 13 `think:` markers: the
+    // extraction moved none of them (the `[mpi cut]` summary stays in
+    // the caller's reporting tail). this keeps the empty-start fact
+    // pinned instead of assumed.
+    assert!(
+        src.matches("think:").count() == 0,
+        "unexpected `think:` markers in lane_mpi_cut.rs: the extracted \
+         windowed mpi cut march loop carried none; a marker here means the \
+         loop moved again or the extraction picked up new code. Re-measure \
+         and update this anchor."
+    );
+    // kernel identity: the extracted loop MUST carry the windowed cut
+    // kernel, the termination tracker, the sponge relax, and the
+    // progress heartbeat. if any of these is missing the module no
+    // longer holds the whole march and the byte-identity claim is
+    // broken. call-form tokens (with the opening paren): the module doc
+    // comment names the kernel in prose, so a bare-name scan would pass
+    // even if the code lost it. the paren form only matches the call
+    // sites, which is what the byte-identity claim rests on.
+    for kernel in [
+        "cut_step_merged(",
+        "term.keep_going(",
+        "term.snapshot(",
+        "term.measure(",
+        "sp.relax(",
+        "p.tick(",
+    ] {
+        assert!(
+            src.contains(kernel),
+            "lane_mpi_cut.rs is missing the mpi cut march kernel marker \
+             `{kernel}`: the extracted loop no longer carries the full \
+             march, so the byte-identity of the extraction is broken. \
+             Re-extract the whole loop."
+        );
+    }
+    // absence from main.rs: the mpi cut march loop body no longer lives
+    // in the windowed_cut branch of `run_case_2d`. the windowed kernel
+    // is reached only through lane_mpi_cut now, and main.rs delegates
+    // via the single `lane_mpi_cut::march` call. the scan is scoped to
+    // the windowed_cut branch so an unrelated `cut_step_merged` mention
+    // elsewhere in main.rs (there is none today) cannot mask a stale
+    // loop body.
+    let main_src = cli_main_source();
+    let branch_start = main_src
+        .find("if let Some(cut) = windowed_cut {")
+        .expect("main.rs no longer carries the `if let Some(cut) = windowed_cut {` branch");
+    // brace-match the branch body from its opening brace
+    let body_start = branch_start + "if let Some(cut) = windowed_cut {".len();
+    let mut depth = 1usize;
+    let mut end = body_start;
+    let bytes = main_src.as_bytes();
+    let mut in_str = false;
+    let mut in_char = false;
+    let mut in_line_comment = false;
+    let mut esc = false;
+    let mut i = body_start;
+    while i < bytes.len() && depth > 0 {
+        let c = bytes[i] as char;
+        let next = if i + 1 < bytes.len() {
+            bytes[i + 1] as char
+        } else {
+            '\0'
+        };
+        if in_line_comment {
+            if c == '\n' {
+                in_line_comment = false;
+            }
+            i += 1;
+            continue;
+        }
+        if in_str {
+            if esc {
+                esc = false;
+            } else if c == '\\' {
+                esc = true;
+            } else if c == '"' {
+                in_str = false;
+            }
+            i += 1;
+            continue;
+        }
+        if in_char {
+            if esc {
+                esc = false;
+            } else if c == '\\' {
+                esc = true;
+            } else if c == '\'' {
+                in_char = false;
+            }
+            i += 1;
+            continue;
+        }
+        if c == '"' {
+            in_str = true;
+        } else if c == '\'' {
+            in_char = true;
+        } else if c == '/' && next == '/' {
+            in_line_comment = true;
+            i += 2;
+            continue;
+        } else if c == '{' {
+            depth += 1;
+        } else if c == '}' {
+            depth -= 1;
+            if depth == 0 {
+                end = i;
+                break;
+            }
+        }
+        i += 1;
+    }
+    assert!(depth == 0, "windowed_cut branch braces do not balance");
+    let branch = &main_src[branch_start..end];
+    assert!(
+        !branch.contains("cut_step_merged("),
+        "main.rs still calls `cut_step_merged(` inside the windowed_cut \
+         branch after the brick-5 extraction: the mpi cut march loop body \
+         did not fully leave `run_case_2d`. The loop belongs in \
+         lane_mpi_cut.rs now."
+    );
+    assert!(
+        !branch.contains("term.keep_going("),
+        "main.rs still marches `term.keep_going(` inside the windowed_cut \
+         branch after the brick-5 extraction: the mpi cut march loop body \
+         did not fully leave `run_case_2d`. The loop belongs in \
+         lane_mpi_cut.rs now."
+    );
+    assert_eq!(
+        main_src.matches("lane_mpi_cut::march").count(),
+        1,
+        "main.rs carries {} `lane_mpi_cut::march` call sites; the brick-5 \
+         extraction wires exactly one. A different count means the call \
+         site drifted.",
+        main_src.matches("lane_mpi_cut::march").count()
     );
 }
