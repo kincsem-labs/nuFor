@@ -31,6 +31,7 @@ mod casework;
 mod dispatch;
 mod ignite;
 mod lane_axi;
+mod lane_mpi_cut;
 mod lane_planar;
 mod lane_sa;
 mod lane_serial_planar;
@@ -3194,64 +3195,24 @@ fn run_case_2d(cfg: &CaseConfig, path: &str) -> i32 {
             let mu_cut = cfg.physics.mu.unwrap_or(0.0);
             let muscl = cfg.numerics.reconstruction == nufor_config::Reconstruction::Muscl;
             let t0m = Instant::now();
-            let mut t = restart_time;
-            let mut steps = 0usize;
-            let mut ok = true;
+            let t = restart_time;
+            let steps = 0usize;
             let mut prog = if is_root {
                 progress::Progress::new(path, "2d-mpi-cut")
             } else {
                 None
             };
             let mut term = termination::Termination2d::from_case(cfg, max_steps);
-            loop {
-                if !term.keep_going(t, steps) {
-                    break;
-                }
-                term.snapshot(&st);
-                let dt = nufor_core::cutcell_planar_mpi::cut_step_merged(
-                    &mut st,
-                    &g,
-                    cut,
-                    model,
-                    &bc,
-                    cfl,
-                    muscl,
-                    cfg.numerics.threads,
-                    mu_cut,
-                );
-                #[allow(unused_assignments)]
-                let mut dt_chunk = 0.0f64;
-                match dt {
-                    Ok(dt) => {
-                        t += dt;
-                        dt_chunk = dt;
-                    }
-                    Err(e) => {
-                        eprintln!("cut solver error at step {steps}: {e}");
-                        ok = false;
-                        break;
-                    }
-                }
-                // the cut lane owns the wall itself: the staircase's solid
-                // fill would overwrite the very cells the cut step advanced.
-                // the sponge sees the full replicated state, so it answers
-                // identically on every rank; the park2t substep is refused
-                // above, so it cannot reach here.
-                if let Some((sp, target)) = &sponge {
-                    sp.relax(&mut st, &g, target, dt_chunk);
-                }
-                term.measure(&st);
-                steps += 1;
-                if let Some(p) = prog.as_mut() {
-                    p.tick(
-                        steps as u64,
-                        t,
-                        dt_chunk,
-                        &st,
-                        progress::SampleExtra::default(),
-                    );
-                }
-            }
+            // the windowed mpi cut march loop lives in lane_mpi_cut.rs now
+            // (the main.rs decomposition, brick 5). the lane fn owns the
+            // loop and returns the march outcome; the exit-code and
+            // reporting discipline (the `if !ok` tail, the stand-down /
+            // mpi_shutdown rank dance, and the restart and vtk writes)
+            // stays here.
+            let (ok, st, t, steps, g) = lane_mpi_cut::march(
+                st, t, steps, &mut term, &mut prog, g, cut, model, bc, cfl, muscl, cfg, mu_cut,
+                sponge,
+            );
             if !ok {
                 if let Some(p) = prog.as_mut() {
                     p.finish(false, steps as u64, t);
