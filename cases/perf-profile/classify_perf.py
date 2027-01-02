@@ -11,7 +11,7 @@ buckets (priority order):
   halo_comm   : halo_exchange_* / seam_column_check frames (the MPI exchange)
   ghost_ops   : reseed_edge_ghosts / reseed_eqair_res_ghosts / restore_*solids
                 (local ghost-column management around the exchange protocol)
-  mpi_reduce  : global_max / global_min / allreduce frames (cfl + scheme vote)
+  mpi_reduce  : global_max / global_min / allreduce frames (cfl)
   visc_chem   : viscous / sa transport / species / chemistry kernels
                 (structurally zero on the euler body probe; measured anyway)
   transport   : per-step chunk machinery: nfor_mpi_gather/bcast, band
@@ -19,7 +19,7 @@ buckets (priority order):
                 (convergence), progress ticks, slab-carve glue
                 (march_euler2d_mpi frames)
   stencil     : euler2d_step_rk2 + flux/riemann/eqair-closure work + the
-                nfor_mpi_step frame itself (pack/unpack + scheme choice)
+                nfor_mpi_step frame itself (pack/unpack)
   mpi_lib_wait: chains whose only identifiable frames are the MPI runtime's
                 own wait/progress machinery (opal_progress, ompi_request_*,
                 mca_*, PMPI_Wait, sched_yield under those) with no solver
