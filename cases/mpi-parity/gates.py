@@ -26,9 +26,8 @@ those measurements state:
   and the two-temperature lanes.
 
 five ranks are exercised on purpose: the decomposition splits the mesh
-so that the outermost rank owns no body cell, which is where a
-rank-local decision would leave the ranks marching different schemes
-and the collector would never close.
+so that the outermost rank owns no body cell, and every rank still hits
+the per-stage CFL dt allreduce in lock-step.
 
 every run carries a timeout, so a rank-seam deadlock fails the gate
 instead of hanging it.
