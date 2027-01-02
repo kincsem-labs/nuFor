@@ -8,15 +8,16 @@
 //! `cargo test` time by scanning the CLI source itself.
 //!
 //! Scan scope: crates/nufor-cli/src/main.rs, lane_planar.rs,
-//! lane_axi.rs, and lane_serial_planar.rs. The scope grew when the
-//! generic planar march loop was extracted out of main.rs into
-//! lane_planar.rs (the main.rs decomposition, blueprint full-tier step
-//! 4), again when the axisymmetric march loop was extracted into
-//! lane_axi.rs (brick 2), and again when the serial planar march loop
-//! was extracted into lane_serial_planar.rs (brick 3). A guard that
-//! only read main.rs would pass vacuously (0 hits) the moment a
-//! march-summary marker string lived in an extracted module, so all
-//! four files are scanned together.
+//! lane_axi.rs, lane_serial_planar.rs, and lane_sa.rs. The scope grew
+//! when the generic planar march loop was extracted out of main.rs
+//! into lane_planar.rs (the main.rs decomposition, blueprint full-tier
+//! step 4), again when the axisymmetric march loop was extracted into
+//! lane_axi.rs (brick 2), again when the serial planar march loop was
+//! extracted into lane_serial_planar.rs (brick 3), and again when the
+//! serial sa march loop was extracted into lane_sa.rs (brick 4). A
+//! guard that only read main.rs would pass vacuously (0 hits) the
+//! moment a march-summary marker string lived in an extracted module,
+//! so all five files are scanned together.
 //!
 //! Measured blast radius at the head this guard was first written
 //! (711cfdc6):
@@ -41,8 +42,13 @@
 //!     planar march loop carried no marker string (measured: 0
 //!     `think:` and 0 `thin:` inside the moved 368-line span), so the
 //!     scan starts empty there too and stays a fail-closed tripwire
-//!     for it. main.rs keeps its 13 `think:` markers: the extraction
-//!     moved none of them.
+//!     for it.
+//!   - `thin:` in lane_sa.rs: 0 hits at the extraction head (brick 4),
+//!     same as the other three modules: the moved serial sa march loop
+//!     carried no marker string (measured: 0 `think:` and 0 `thin:`
+//!     inside the moved 85-line span), so the scan starts empty there
+//!     too and stays a fail-closed tripwire for it. main.rs keeps its
+//!     13 `think:` markers: the extraction moved none of them.
 //!
 //! Historical receipts (cases/mpi-hardening/receipts/*.log) and the
 //! research notes under docs/ legitimately quote the old `thin: 2d`
@@ -78,23 +84,30 @@ fn lane_serial_planar_source() -> String {
     read_cli_src("lane_serial_planar.rs")
 }
 
+/// The extracted serial sa-lane source (lane_sa.rs).
+fn lane_sa_source() -> String {
+    read_cli_src("lane_sa.rs")
+}
+
 /// Drift guard: the retired march-summary marker must not reappear in
 /// the CLI source. Reintroducing any `thin:` summary format string (the
 /// drift class PR #90 closed) fails this test. The scan covers main.rs,
-/// lane_planar.rs, lane_axi.rs, and lane_serial_planar.rs together so
-/// the guard cannot pass vacuously once a march-summary marker string
-/// lives in an extracted module.
+/// lane_planar.rs, lane_axi.rs, lane_serial_planar.rs, and lane_sa.rs
+/// together so the guard cannot pass vacuously once a march-summary
+/// marker string lives in an extracted module.
 #[test]
 fn march_summary_marker_never_reverts_to_thin() {
     let main_src = cli_main_source();
     let planar_src = lane_planar_source();
     let axi_src = lane_axi_source();
     let serial_src = lane_serial_planar_source();
+    let sa_src = lane_sa_source();
     let sources = [
         ("main.rs", main_src.as_str()),
         ("lane_planar.rs", planar_src.as_str()),
         ("lane_axi.rs", axi_src.as_str()),
         ("lane_serial_planar.rs", serial_src.as_str()),
+        ("lane_sa.rs", sa_src.as_str()),
     ];
     let mut hits: Vec<(&'static str, usize, String)> = Vec::new();
     for (name, src) in sources {
@@ -109,7 +122,8 @@ fn march_summary_marker_never_reverts_to_thin() {
         "march-summary marker drift: found {} line(s) carrying the retired \
          `thin:` marker in the CLI march source (file:line: text): {:#?}\n\
          look at the march-summary format strings in main.rs / \
-         lane_planar.rs / lane_axi.rs / lane_serial_planar.rs; the marker \
+         lane_planar.rs / lane_axi.rs / lane_serial_planar.rs / \
+         lane_sa.rs; the marker \
          was unified to `think:` (PR #90, lead commit 711cfdc6). A \
          historical receipt or prose comment does not belong in any of \
          those files either: if this hit is not a march-summary format \
@@ -227,5 +241,97 @@ fn lane_serial_planar_source_anchor_present() {
          extracted serial planar march loop carried none; a marker here \
          means the loop moved again or the extraction picked up new \
          code. Re-measure and update this anchor."
+    );
+}
+
+/// Anti-vacuity anchor for the serial sa-lane module: lane_sa.rs must
+/// be a populated file carrying the extracted sa march fn, and the
+/// march must actually have left main.rs. If this fires while the drift
+/// guard above passes, lane_sa.rs went empty or the sa march loop moved
+/// again, and the lane_sa.rs half of the drift scan would be passing
+/// vacuously. This is the brick-4 extraction guard: it pins both the
+/// kernel identity inside the module (the loop must carry both sa kernel
+/// branches, the solid fill, the termination tracker, and the progress
+/// tick) and their absence from `run_case_2d_sa` in main.rs (the loop
+/// body no longer lives there).
+#[test]
+fn lane_sa_source_anchor_present() {
+    let src = lane_sa_source();
+    assert!(
+        !src.trim().is_empty(),
+        "anti-vacuity anchor failed: crates/nufor-cli/src/lane_sa.rs is \
+         empty; the drift guard over it would pass vacuously."
+    );
+    assert!(
+        src.contains("fn march"),
+        "anti-vacuity anchor failed: crates/nufor-cli/src/lane_sa.rs no \
+         longer carries the extracted `fn march`; the serial sa march \
+         loop moved again and the drift guard over lane_sa.rs would be \
+         meaningless. Re-scope this guard to the new home."
+    );
+    // the moved span's own marker census, measured at the extraction
+    // head (brick 4): the 85-line serial sa march loop carried 0
+    // `think:` and 0 `thin:` markers, so the drift scan starts empty
+    // here by construction. main.rs keeps its 13 `think:` markers: the
+    // extraction moved none of them. this keeps the empty-start fact
+    // pinned instead of assumed.
+    assert!(
+        src.matches("think:").count() == 0,
+        "unexpected `think:` markers in lane_sa.rs: the extracted \
+         serial sa march loop carried none; a marker here means the \
+         loop moved again or the extraction picked up new code. \
+         Re-measure and update this anchor."
+    );
+    // kernel identity: the extracted loop MUST carry both sa kernel
+    // branches, the solid band fill, the termination tracker, and the
+    // progress heartbeat. if any of these is missing the module no
+    // longer holds the whole march and the byte-identity claim is
+    // broken.
+    // call-form tokens (with the opening paren): the module doc comment
+    // names the kernels in prose, so a bare-name scan would pass even
+    // if the code lost a kernel. the paren form only matches the call
+    // sites, which is what the byte-identity claim rests on.
+    for kernel in [
+        "advance2d_sa_lts(",
+        "advance2d_sa_model_rk2(",
+        "apply_solid_ref(",
+        "apply_solid_fn(",
+        "term.keep_going(",
+        "term.snapshot(",
+        "term.measure(",
+        "p.tick(",
+    ] {
+        assert!(
+            src.contains(kernel),
+            "lane_sa.rs is missing the sa march kernel marker `{kernel}`: \
+             the extracted loop no longer carries the full march, so the \
+             byte-identity of the extraction is broken. Re-extract the \
+             whole loop."
+        );
+    }
+    // absence from main.rs: the sa march loop body no longer lives in
+    // `run_case_2d_sa`. the local-time-stepping kernel and the
+    // closure-aware rk2 kernel are reached only through lane_sa now,
+    // and main.rs delegates via the single `lane_sa::march` call.
+    let main_src = cli_main_source();
+    assert!(
+        !main_src.contains("advance2d_sa_lts"),
+        "main.rs still references `advance2d_sa_lts` after the brick-4 \
+         extraction: the sa march loop body did not fully leave \
+         `run_case_2d_sa`. The loop belongs in lane_sa.rs now."
+    );
+    assert!(
+        !main_src.contains("advance2d_sa_model_rk2"),
+        "main.rs still references `advance2d_sa_model_rk2` after the \
+         brick-4 extraction: the sa march loop body did not fully leave \
+         `run_case_2d_sa`. The loop belongs in lane_sa.rs now."
+    );
+    assert_eq!(
+        main_src.matches("lane_sa::march").count(),
+        1,
+        "main.rs carries {} `lane_sa::march` call sites; the brick-4 \
+         extraction wires exactly one. A different count means the call \
+         site drifted.",
+        main_src.matches("lane_sa::march").count()
     );
 }

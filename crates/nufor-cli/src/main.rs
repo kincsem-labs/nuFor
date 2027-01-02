@@ -14,15 +14,15 @@ use nufor_core::ffi_mpi::{
     march_comb_2d_mpi, march_park5_2d_mpi_body, mpi_launched, mpi_rank, mpi_shutdown,
 };
 use nufor_core::{
-    advance2d_sa_lts, advance3d_rk2, advance_ugrid, advance_ugrid_recon, apply_solid_combustion,
-    apply_solid_fn, apply_solid_ref, body_cache, cons_to_prim2d, eos_pressure2d, euler_solve,
-    face_flow_area, grid1d, grid2d, grid3d, prim_to_cons, prim_to_cons2d, prim_to_cons3d,
-    read_restart, read_restart2d, read_restart2d_species, render_png, wall_distance2d, write_csv,
-    write_h5, write_restart, write_restart2d, write_restart2d_aux, write_restart2d_species,
-    write_vtk, write_vtk2d_combustion, write_vtk2d_model, write_vtk2d_park5, write_vtk3d, Bc2d,
-    Boundaries2d, Boundary, Bounds3d, ConservedState, ConservedState2d, ConservedState3d, Error,
-    EulerConfig, Grid1d, Grid2d, Grid3d, OutputState, Restart2dMeta, SaParams, SolidPolygon,
-    SolidShape, SphereCone, SphereConeSdf, Sponge, SpongeSide, SpongeTarget, TurbState, Ugrid,
+    advance3d_rk2, advance_ugrid, advance_ugrid_recon, apply_solid_combustion, apply_solid_fn,
+    apply_solid_ref, body_cache, cons_to_prim2d, eos_pressure2d, euler_solve, face_flow_area,
+    grid1d, grid2d, grid3d, prim_to_cons, prim_to_cons2d, prim_to_cons3d, read_restart,
+    read_restart2d, read_restart2d_species, render_png, wall_distance2d, write_csv, write_h5,
+    write_restart, write_restart2d, write_restart2d_aux, write_restart2d_species, write_vtk,
+    write_vtk2d_combustion, write_vtk2d_model, write_vtk2d_park5, write_vtk3d, Bc2d, Boundaries2d,
+    Boundary, Bounds3d, ConservedState, ConservedState2d, ConservedState3d, Error, EulerConfig,
+    Grid1d, Grid2d, Grid3d, OutputState, Restart2dMeta, SaParams, SolidPolygon, SolidShape,
+    SphereCone, SphereConeSdf, Sponge, SpongeSide, SpongeTarget, TurbState, Ugrid,
 };
 use nufor_core::{model_from_config, park2t, ThermoModel};
 
@@ -32,6 +32,7 @@ mod dispatch;
 mod ignite;
 mod lane_axi;
 mod lane_planar;
+mod lane_sa;
 mod lane_serial_planar;
 mod mesh_io;
 mod progress;
@@ -4564,7 +4565,7 @@ fn run_case_2d_sa(cfg: &CaseConfig, path: &str) -> i32 {
     let d = wall_distance2d(&g, &bc, (g.xmax - g.xmin).max(g.ymax - g.ymin));
     // a restart carrying an aux plane recovers the developed nu_tilde;
     // without one the field reseeds from nu_tilde_inf like a fresh run.
-    let mut turb = TurbState {
+    let turb = TurbState {
         nu_tilde: restart_aux
             .take()
             .unwrap_or_else(|| vec![turb_cfg.nu_tilde_inf; n]),
@@ -4595,9 +4596,8 @@ fn run_case_2d_sa(cfg: &CaseConfig, path: &str) -> i32 {
         1_000_000
     };
     let t0 = Instant::now();
-    let mut t = restart_time;
-    let mut steps = 0usize;
-    let mut ok = true;
+    let t = restart_time;
+    let steps = 0usize;
     let mut prog = progress::Progress::new(path, "2d-sa");
     // local time stepping trades time accuracy for convergence speed: the
     // wall-clock budget goes to sweeps toward the steady state.
@@ -4605,91 +4605,29 @@ fn run_case_2d_sa(cfg: &CaseConfig, path: &str) -> i32 {
     // the stop conditions the case asked for: the stop time, the step
     // cap, and the residual target.
     let mut term = termination::Termination2d::from_case(cfg, max_steps);
-    loop {
-        if !term.keep_going(t, steps) {
-            break;
-        }
-        term.snapshot(&st);
-        let stepped = if lts {
-            match advance2d_sa_lts(&mut st, &mut turb, &g, gamma, cfl, true, &bc) {
-                Ok(dt) => {
-                    t += dt;
-                    true
-                }
-                Err(e) => {
-                    eprintln!("solver error: {e}");
-                    ok = false;
-                    break;
-                }
-            }
-        } else {
-            // the closure-aware sa driver: per-cell sutherland viscosity and
-            // the case's eos for pressure/temperature, threaded on
-            // cfg.numerics.threads. matches the fortran mpi rans lane.
-            match nufor_core::advance2d_sa_model_rk2(
-                &mut st,
-                &mut turb,
-                &g,
-                model,
-                cfl,
-                true,
-                &bc,
-                mu,
-                273.15,
-                110.4,
-                cfg.physics.wall_temperature.unwrap_or(0.0),
-                cfg.numerics.threads.max(1),
-                body.as_ref()
-                    .map(|(dist, _)| &**dist as &dyn Fn(f64, f64) -> f64),
-            ) {
-                Ok(dt) => {
-                    t += dt;
-                    true
-                }
-                Err(e) => {
-                    eprintln!("solver error: {e}");
-                    ok = false;
-                    break;
-                }
-            }
-        };
-        if !stepped {
-            break;
-        }
-        // the residual is measured after the band projection, so it
-        // covers everything the step wrote.
-        term.measure(&st);
-        steps += 1;
-        // the band projection runs after every step, so the solid cells and
-        // the first fluid row carry the wall closure into the next step.
-        // the mpi lane re-projects between its single-step chunks, and the
-        // serial lane has to do the same or the two drift apart.
-        // the band projection runs after every step, so the solid cells and
-        // the first fluid row carry the wall closure into the next step.
-        // the mpi lane re-projects between its single-step chunks, and the
-        // serial lane has to do the same or the two drift apart. the fill
-        // has to match the mpi lane's too: a serial lane that filled with
-        // the inert reference and an mpi lane that filled with the
-        // freestream held different states inside the same body.
-        if let Some((dist, normal)) = &body {
-            if let Some((rho_fs, p_fs, _u_fs)) = fs_ref {
-                apply_solid_ref(
-                    &mut st,
-                    &g,
-                    dist.as_ref(),
-                    normal.as_ref(),
-                    gamma,
-                    Some((rho_fs, p_fs)),
-                    band_no_slip,
-                );
-            } else {
-                apply_solid_fn(&mut st, &g, dist.as_ref(), normal.as_ref(), gamma);
-            }
-        }
-        if let Some(p) = prog.as_mut() {
-            p.tick(steps as u64, t, 0.0, &st, progress::SampleExtra::default());
-        }
-    }
+    // the serial sa march loop lives in lane_sa.rs now (the main.rs
+    // decomposition, brick 4). the lane fn owns the loop and returns
+    // the march outcome; the exit-code and output-writing discipline
+    // stays here.
+    let (ok, st, turb, t, steps, g, bc) = lane_sa::march(
+        st,
+        turb,
+        t,
+        steps,
+        &mut term,
+        &mut prog,
+        g,
+        bc,
+        body,
+        fs_ref,
+        band_no_slip,
+        lts,
+        gamma,
+        cfl,
+        model,
+        mu,
+        cfg,
+    );
     if ok {
         if let Some(p) = prog.as_mut() {
             p.finish(true, steps as u64, t);
