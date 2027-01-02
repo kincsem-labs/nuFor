@@ -58,7 +58,7 @@
     "@quartz-community/created-modified-date": "^0.1.0",
     "@quartz-community/darkmode": "^0.1.0",
     "@quartz-community/description": "^0.1.0",
-    "@quartz-community/encrypted-pages": "^0.1.0",
+    "@quartz-community/encrypted-pages": "^1.3.2",
     "@quartz-community/explicit-publish": "^0.1.0",
     "@quartz-community/explorer": "^0.1.0",
     "@quartz-community/favicon": "^0.1.1",
