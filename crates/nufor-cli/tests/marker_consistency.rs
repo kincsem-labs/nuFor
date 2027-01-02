@@ -8,17 +8,20 @@
 //! `cargo test` time by scanning the CLI source itself.
 //!
 //! Scan scope: crates/nufor-cli/src/main.rs, lane_planar.rs,
-//! lane_axi.rs, lane_serial_planar.rs, lane_sa.rs, and lane_mpi_cut.rs.
+//! lane_axi.rs, lane_serial_planar.rs, lane_sa.rs, lane_mpi_cut.rs,
+//! and lane_axi_curv.rs.
 //! The scope grew when the generic planar march loop was extracted out
 //! of main.rs into lane_planar.rs (the main.rs decomposition, blueprint
 //! full-tier step 4), again when the axisymmetric march loop was
 //! extracted into lane_axi.rs (brick 2), again when the serial planar
 //! march loop was extracted into lane_serial_planar.rs (brick 3), again
 //! when the serial sa march loop was extracted into lane_sa.rs (brick
-//! 4), and again when the windowed mpi cut march loop was extracted
-//! into lane_mpi_cut.rs (brick 5). A guard that only read main.rs would
-//! pass vacuously (0 hits) the moment a march-summary marker string
-//! lived in an extracted module, so all six files are scanned together.
+//! 4), again when the windowed mpi cut march loop was extracted
+//! into lane_mpi_cut.rs (brick 5), and again when the axi-curvilinear
+//! mpi march loop was extracted into lane_axi_curv.rs (brick 6). A
+//! guard that only read main.rs would pass vacuously (0 hits) the
+//! moment a march-summary marker string lived in an extracted module,
+//! so all seven files are scanned together.
 //!
 //! Measured blast radius at the head this guard was first written
 //! (711cfdc6):
@@ -58,6 +61,14 @@
 //!     for it. main.rs keeps its 13 `think:` markers: the extraction
 //!     moved none of them (the `[mpi cut]` summary stays in the
 //!     caller's reporting tail).
+//!   - `thin:` in lane_axi_curv.rs: 0 hits at the extraction head
+//!     (brick 6), same as the other five modules: the moved
+//!     axi-curvilinear mpi march loop carried no marker string
+//!     (measured: 0 `think:` and 0 `thin:` inside the moved 48-line
+//!     span), so the scan starts empty there too and stays a
+//!     fail-closed tripwire for it. main.rs keeps its 13 `think:`
+//!     markers: the extraction moved none of them (the
+//!     `[mpi o-grid]` summary stays in the caller's reporting tail).
 //!
 //! Historical receipts (cases/mpi-hardening/receipts/*.log) and the
 //! research notes under docs/ legitimately quote the old `thin: 2d`
@@ -103,12 +114,18 @@ fn lane_mpi_cut_source() -> String {
     read_cli_src("lane_mpi_cut.rs")
 }
 
+/// The extracted axi-curvilinear mpi-lane source (lane_axi_curv.rs).
+fn lane_axi_curv_source() -> String {
+    read_cli_src("lane_axi_curv.rs")
+}
+
 /// Drift guard: the retired march-summary marker must not reappear in
 /// the CLI source. Reintroducing any `thin:` summary format string (the
 /// drift class PR #90 closed) fails this test. The scan covers main.rs,
-/// lane_planar.rs, lane_axi.rs, lane_serial_planar.rs, lane_sa.rs, and
-/// lane_mpi_cut.rs together so the guard cannot pass vacuously once a
-/// march-summary marker string lives in an extracted module.
+/// lane_planar.rs, lane_axi.rs, lane_serial_planar.rs, lane_sa.rs,
+/// lane_mpi_cut.rs, and lane_axi_curv.rs together so the guard cannot
+/// pass vacuously once a march-summary marker string lives in an
+/// extracted module.
 #[test]
 fn march_summary_marker_never_reverts_to_thin() {
     let main_src = cli_main_source();
@@ -117,6 +134,7 @@ fn march_summary_marker_never_reverts_to_thin() {
     let serial_src = lane_serial_planar_source();
     let sa_src = lane_sa_source();
     let mpi_cut_src = lane_mpi_cut_source();
+    let axi_curv_src = lane_axi_curv_source();
     let sources = [
         ("main.rs", main_src.as_str()),
         ("lane_planar.rs", planar_src.as_str()),
@@ -124,6 +142,7 @@ fn march_summary_marker_never_reverts_to_thin() {
         ("lane_serial_planar.rs", serial_src.as_str()),
         ("lane_sa.rs", sa_src.as_str()),
         ("lane_mpi_cut.rs", mpi_cut_src.as_str()),
+        ("lane_axi_curv.rs", axi_curv_src.as_str()),
     ];
     let mut hits: Vec<(&'static str, usize, String)> = Vec::new();
     for (name, src) in sources {
@@ -139,7 +158,7 @@ fn march_summary_marker_never_reverts_to_thin() {
          `thin:` marker in the CLI march source (file:line: text): {:#?}\n\
          look at the march-summary format strings in main.rs / \
          lane_planar.rs / lane_axi.rs / lane_serial_planar.rs / \
-         lane_sa.rs / lane_mpi_cut.rs; the marker \
+         lane_sa.rs / lane_mpi_cut.rs / lane_axi_curv.rs; the marker \
          was unified to `think:` (PR #90, lead commit 711cfdc6). A \
          historical receipt or prose comment does not belong in any of \
          those files either: if this hit is not a march-summary format \
@@ -515,5 +534,127 @@ fn lane_mpi_cut_source_anchor_present() {
          extraction wires exactly one. A different count means the call \
          site drifted.",
         main_src.matches("lane_mpi_cut::march").count()
+    );
+}
+
+/// Anti-vacuity anchor for the axi-curvilinear mpi-lane module:
+/// lane_axi_curv.rs must be a populated file carrying the extracted
+/// axi-curvilinear mpi march fn, and the march kernel must actually
+/// have left `run_case_axi_curv` in main.rs. If this fires while the
+/// drift guard above passes, lane_axi_curv.rs went empty or the curv
+/// march loop moved again, and the lane_axi_curv.rs half of the drift
+/// scan would be passing vacuously. This is the brick-6 extraction
+/// guard: it pins the kernel identity inside the module (the loop must
+/// carry `curv_step_merged`, the serial `advance2d_axi_curv` fallback,
+/// the termination tracker, and the progress tick) and their absence
+/// from `run_case_axi_curv` in main.rs (the loop body no longer lives
+/// there).
+#[test]
+fn lane_axi_curv_source_anchor_present() {
+    let src = lane_axi_curv_source();
+    assert!(
+        !src.trim().is_empty(),
+        "anti-vacuity anchor failed: crates/nufor-cli/src/lane_axi_curv.rs \
+         is empty; the drift guard over it would pass vacuously."
+    );
+    assert!(
+        src.contains("fn march"),
+        "anti-vacuity anchor failed: crates/nufor-cli/src/lane_axi_curv.rs no \
+         longer carries the extracted `fn march`; the axi-curvilinear mpi march \
+         loop moved again and the drift guard over lane_axi_curv.rs would be \
+         meaningless. Re-scope this guard to the new home."
+    );
+    // the moved span's own marker census, measured at the extraction
+    // head (brick 6): the 48-line axi-curvilinear mpi march loop carried
+    // 0 `think:` and 0 `thin:` markers, so the drift scan starts empty
+    // here by construction. main.rs keeps its 13 `think:` markers: the
+    // extraction moved none of them (the `[mpi o-grid]` summary stays in
+    // the caller's reporting tail). this keeps the empty-start fact
+    // pinned instead of assumed.
+    assert!(
+        src.matches("think:").count() == 0,
+        "unexpected `think:` markers in lane_axi_curv.rs: the extracted \
+         axi-curvilinear mpi march loop carried none; a marker here means the \
+         loop moved again or the extraction picked up new code. Re-measure \
+         and update this anchor."
+    );
+    // kernel identity: the extracted loop MUST carry the merged
+    // curvilinear mpi kernel, the untouched serial kernel it falls back
+    // to on a plain launch, the termination tracker, and the progress
+    // heartbeat. if any of these is missing the module no longer holds
+    // the whole march and the byte-identity claim is broken. call-form
+    // tokens (with the opening paren): the module doc comment names the
+    // kernels in prose, so a bare-name scan would pass even if the code
+    // lost them. the paren form only matches the call sites, which is
+    // what the byte-identity claim rests on.
+    for kernel in [
+        "curv_step_merged(",
+        "advance2d_axi_curv(",
+        "term.keep_going(",
+        "term.snapshot(",
+        "term.measure(",
+        "p.tick(",
+    ] {
+        assert!(
+            src.contains(kernel),
+            "lane_axi_curv.rs is missing the axi-curvilinear march kernel \
+             marker `{kernel}`: the extracted loop no longer carries the \
+             full march, so the byte-identity of the extraction is broken. \
+             Re-extract the whole loop."
+        );
+    }
+    // absence from main.rs: the axi-curvilinear march loop body no
+    // longer lives in `run_case_axi_curv`. brace-match the fn body from
+    // its signature and assert neither march kernel nor the termination
+    // tracker call survives in it: the loop belongs in lane_axi_curv.rs
+    // now and main.rs delegates via the single `lane_axi_curv::march`
+    // call. scoping to the fn body (instead of the whole file) keeps an
+    // unrelated mention elsewhere from masking a stale loop body.
+    let main_src = cli_main_source();
+    let sig = "fn run_case_axi_curv(cfg: &CaseConfig, path: &str) -> i32 {";
+    let fn_start = main_src
+        .find(sig)
+        .expect("main.rs no longer carries the `run_case_axi_curv` signature");
+    // the fn body ends at the next top-level `fn ` (or end of file):
+    // fn items start at column 0 in this file, so this boundary cannot
+    // land inside the fn body. a string/char/comment-aware brace matcher
+    // is deliberately avoided here; absence scoping does not need one.
+    let body_end = main_src[fn_start + sig.len()..]
+        .find("\nfn ")
+        .map(|off| fn_start + sig.len() + off)
+        .unwrap_or(main_src.len());
+    assert!(
+        body_end > fn_start + sig.len(),
+        "run_case_axi_curv body boundary not found"
+    );
+    let body = &main_src[fn_start..body_end];
+    assert!(
+        !body.contains("curv_step_merged("),
+        "main.rs still calls `curv_step_merged(` inside `run_case_axi_curv` \
+         after the brick-6 extraction: the axi-curvilinear mpi march loop \
+         body did not fully leave the runner. The loop belongs in \
+         lane_axi_curv.rs now."
+    );
+    assert!(
+        !body.contains("advance2d_axi_curv("),
+        "main.rs still calls `advance2d_axi_curv(` inside `run_case_axi_curv` \
+         after the brick-6 extraction: the axi-curvilinear march loop body \
+         did not fully leave the runner. The loop belongs in lane_axi_curv.rs \
+         now."
+    );
+    assert!(
+        !body.contains("term.keep_going("),
+        "main.rs still marches `term.keep_going(` inside `run_case_axi_curv` \
+         after the brick-6 extraction: the axi-curvilinear march loop body \
+         did not fully leave the runner. The loop belongs in lane_axi_curv.rs \
+         now."
+    );
+    assert_eq!(
+        main_src.matches("lane_axi_curv::march").count(),
+        1,
+        "main.rs carries {} `lane_axi_curv::march` call sites; the brick-6 \
+         extraction wires exactly one. A different count means the call \
+         site drifted.",
+        main_src.matches("lane_axi_curv::march").count()
     );
 }
