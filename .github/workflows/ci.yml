@@ -243,6 +243,13 @@ jobs:
           # plane and on the conserved march (it asserts both in the test)
           check 1 mpi_np1_2t_matches_rust
           check 2 mpi_np1_2t_matches_rust
+          # the gather round-trip gate: carve slabs, gather, assert
+          # bit-identical reassembly of the full domain (verified 1.4s at
+          # np=1, 1.5s at np=2 on fd8c28f3a; was #[ignore]d with no step
+          # ever running it despite its comment claiming parity-smoke
+          # coverage)
+          check 1 mpi_gather_nf_fields_reassembles_exactly
+          check 2 mpi_gather_nf_fields_reassembles_exactly
           # the plain perfect-gas planar lane: the fortran heun march over
           # the rank slabs against the serial rust oracle, at np=1..4.
           # the reservoir gate proves the ghost moved the edge cell, and
