@@ -20,7 +20,23 @@ const end = idx >= 0 && idx + 1 < markers.length ? markers[idx + 1] : bundle.len
 const mod = { exports: {} };
 const ctx = { module: mod, exports: mod.exports, console, process };
 vm.createContext(ctx);
-vm.runInContext(bundle.slice(start, end) + "\nmodule.exports = katex;", ctx);
+// latex 1.x wraps each bundled module in esbuild's lazy __esm interop: the
+// katex slice declares `var init_katex = __esm({ ... })` and only assigns
+// `katex` once that initializer runs, and the __esm helper itself lives
+// earlier in the bundle, outside the slice. Shim the helper verbatim from
+// the bundle (it needs __getOwnPropNames) and invoke the initializer before
+// exporting. latex 0.1.0 assigns katex at top level and defines no
+// init_katex, so both the shim and the initializer call are inert there.
+const esmHelpers = `
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __esm = (fn, res) => function __init() {
+  return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+};
+`;
+const katexInit = `
+if (typeof init_katex === "function") init_katex();
+`;
+vm.runInContext(esmHelpers + bundle.slice(start, end) + katexInit + "\nmodule.exports = katex;", ctx);
 const katex = mod.exports;
 if (!katex || typeof katex.renderToString !== "function") {
   throw new Error("katex extraction failed");
