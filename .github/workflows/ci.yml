@@ -169,6 +169,31 @@ jobs:
           # implementation of the same scheme and is not part of this
           # comparison.
           cargo test -p nufor-cli --test mpi_cli_body_seam -- --nocapture
+      - name: MPI dispatch characterization fence (16 contract pins)
+        shell: bash
+        run: |
+          # the dispatch matrix pinned at the cli: every physics combo an
+          # mpirun -np 2 run serves on a named lane, refuses with a named
+          # exit code, or hands to the loud serial rank-0 fallback. the
+          # fence spawns mpirun itself and locates the openmpi runtime;
+          # threads stay serialized because concurrent mpirun sessions race
+          # the mpi init. retry up to 3 times like the other mpi gates: the
+          # prte teardown race can swallow a run's output. receipt: 16/16
+          # green at ab56df2, two consecutive runs ~26s each, zero flake.
+          ok=0
+          log=""
+          for attempt in 1 2 3; do
+            if log=$(cargo test -p nufor-cli --test mpi_dispatch_characterization -- --ignored --test-threads=1 --nocapture 2>&1); then
+              ok=1
+              break
+            fi
+            echo "attempt $attempt failed, retrying"
+          done
+          echo "$log" | tail -40
+          if [ "$ok" -ne 1 ]; then
+            echo "::error::dispatch characterization fence failed after 3 attempts"
+            exit 1
+          fi
       - name: MPI parity smoke (np=1 + np=2)
         shell: bash
         run: |
