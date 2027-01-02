@@ -215,8 +215,6 @@ contains
     real(RP) :: r2(nx_l+4, ny_), m2(nx_l+4, ny_), my2_(nx_l+4, ny_), e2_(nx_l+4, ny_)
     real(RP) :: dt2
     real(RP) :: dt1, dt
-    real(RP) :: solid_loc, solid_glob
-    logical :: body_scheme
     integer :: j, i
 
     do j = 1, ny_
@@ -240,19 +238,6 @@ contains
     end do
     call halo_exchange_cons(rin, min_, myin, ein, nx_l, ny_)
     call halo_exchange_mask(sl, nx_l, ny_)
-
-    ! the scheme choice must be global: the two-step heun runs one more
-    ! kernel stage than the single-step pack, and every stage ends in a
-    ! collective dt reduction, so ranks choosing different schemes
-    ! deadlock the communicator.
-    solid_loc = 0.0_RP
-    do j = 1, ny_
-      do i = 3, nx_l+2
-        if (sl(i,j)) solid_loc = 1.0_RP
-      end do
-    end do
-    call global_max(solid_loc, solid_glob, g_decomp)
-    body_scheme = (solid_glob > 0.5_RP)
 
     ! two-stage heun matching the serial advance2d_model_rk2: stage 1
     ! advances the input, the halo refreshes, stage 2 advances the
