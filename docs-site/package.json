@@ -94,10 +94,10 @@
     "globby": "^17.0.0",
     "hast-util-from-html": "^2.1.0",
     "hast-util-to-jsx-runtime": "^2.3.7",
-    "isomorphic-git": "^1.45.16",
+    "isomorphic-git": "^1.47.2",
     "lightningcss": "^1.31.1",
     "micromorph": "^0.4.5",
-    "minimatch": "^11.0.25",
+    "minimatch": "^11.0.31",
     "preact": "^10.28.2",
     "preact-render-to-string": "^6.8.4",
     "pretty-bytes": "^7.2.0",
@@ -128,7 +128,7 @@
     "@types/yargs": "^17.0.35",
     "esbuild": "^0.28.2",
     "prettier": "^3.10.3",
-    "tsx": "^4.23.16",
+    "tsx": "^4.23.18",
     "typescript": "^5.9.3"
   },
   "overrides": {
