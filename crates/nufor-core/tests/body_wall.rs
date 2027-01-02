@@ -13,7 +13,6 @@ fn circle_sdf(x: f64, y: f64) -> f64 {
 }
 
 #[test]
-#[ignore]
 fn body_wall_no_slip_layer_forms() {
     let g = grid2d(64, 64, 0.0, 1.0, 0.0, 1.0).unwrap();
     let (nx, ny) = (g.nx, g.ny);
@@ -130,7 +129,6 @@ fn body_wall_no_slip_layer_forms() {
 }
 
 #[test]
-#[ignore]
 fn body_wall_isothermal_drains_heat() {
     let g = grid2d(64, 64, 0.0, 1.0, 0.0, 1.0).unwrap();
     let (nx, ny) = (g.nx, g.ny);
